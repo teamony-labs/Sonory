@@ -17,7 +17,7 @@
       "@sonory/utils": "*"
    },
    "devDependencies": {
-      "@types/node": "24.13.4",
+      "@types/node": "24.19.4",
       "concurrently": "10.0.7",
       "lefthook": "2.1.12",
       "oxfmt": "0.67.0",
