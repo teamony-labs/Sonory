@@ -29,7 +29,7 @@
       "@hono/zod-validator": "^0.9.1",
       "@sonory/shared-types": "file:../../packages/shared-types",
       "@sonory/utils": "file:../../packages/utils",
-      "@supabase/supabase-js": "^2.116.0",
+      "@supabase/supabase-js": "^2.119.2",
       "hono": "^4.13.23",
       "vite": "^8.3.5",
       "zod": "^4.6.7"
