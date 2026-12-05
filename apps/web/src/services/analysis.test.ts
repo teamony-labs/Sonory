@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import type { ApiClient } from "./api-client"
 import {
+   callBackendAnalysis,
    convertAnalysisResult,
    generateClassificationResults,
 } from "./analysis"
@@ -55,5 +57,36 @@ describe("convertAnalysisResult", () => {
          })),
       })
       expect(results).toHaveLength(5)
+   })
+})
+
+describe("callBackendAnalysis", () => {
+   it("同期エンドポイントを1回呼んで分類結果を返す", async () => {
+      const post = vi.fn<ApiClient["post"]>().mockResolvedValue({
+         success: true,
+         data: {
+            classifications: [
+               { label: "風の音", confidence: 0.82 },
+               { label: "鳥の鳴き声", confidence: 0.45 },
+            ],
+         },
+      })
+
+      const client = { post } as unknown as ApiClient
+      const results = await callBackendAnalysis(
+         "audio-1",
+         "storage://sonory-audio/test.webm",
+         client,
+      )
+
+      expect(post).toHaveBeenCalledTimes(1)
+      expect(post).toHaveBeenCalledWith("/api/audio/audio-1/analyze", {
+         audioUrl: "storage://sonory-audio/test.webm",
+         topK: 5,
+      })
+      expect(results).toEqual([
+         { label: "風の音", confidence: 0.82 },
+         { label: "鳥の鳴き声", confidence: 0.45 },
+      ])
    })
 })

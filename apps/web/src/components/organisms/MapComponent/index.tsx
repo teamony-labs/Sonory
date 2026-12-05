@@ -145,15 +145,6 @@ export function MapComponent({
             position={position}
          />
 
-         {/* リアルタイム通知センター
-         <NotificationCenter
-            position="top"
-            maxNotifications={3}
-            autoHideDuration={5000}
-            onPinClick={handleNotificationPinClick}
-         />
-		 */}
-
          {/* デバッグ情報表示 */}
          {debugMode && (
             <DebugPanel

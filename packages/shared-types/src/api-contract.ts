@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { AudioFormatSchema, PythonAnalysisResultSchema } from "./audio.js"
+import { AudioFormatSchema } from "./audio.js"
 import {
    LocationCoordinatesSchema,
    MapBoundsSchema,
@@ -185,36 +185,6 @@ export const AudioUploadResultSchema = z.object({
    audioUrl: z.string(),
    audioFilePath: z.string(),
    metadata: AudioMetadataSchema,
-})
-
-export const UploadUrlDataSchema = z.object({
-   uploadUrl: z.string(),
-   filePath: z.string(),
-   expiresAt: z.string(),
-   maxFileSize: z.number(),
-})
-
-export const AnalysisJobResultSchema = z.object({
-   jobId: z.string(),
-   status: z.enum(["queued", "processing", "completed", "failed"]),
-   estimatedDuration: z.string().optional(),
-   statusUrl: z.string(),
-})
-
-export const AnalysisStatusSchema = z.object({
-   jobId: z.string(),
-   status: z.enum(["queued", "processing", "completed", "failed"]),
-   result: PythonAnalysisResultSchema.optional(),
-   error: z
-      .object({
-         message: z.string(),
-         code: z.string().optional(),
-      })
-      .optional(),
-   createdAt: z.string(),
-   startedAt: z.string().optional(),
-   completedAt: z.string().optional(),
-   retryCount: z.number(),
 })
 
 export type ApiWeatherData = z.infer<typeof ApiWeatherDataSchema>

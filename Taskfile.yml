@@ -19,9 +19,9 @@ tasks:
       - npx concurrently "npm run dev -w @sonory/api" "npm run dev -w @sonory/web" --names api,web --prefix-colors blue,green
 
   infra:
-    desc: audio-analyzer と Redis のコンテナを起動する
+    desc: audio-analyzer コンテナを起動する
     cmds:
-      - docker compose up -d audio-analyzer redis
+      - docker compose up -d audio-analyzer
 
   api:
     desc: API だけ起動する（:8787）

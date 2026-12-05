@@ -429,40 +429,24 @@ app.openapi(uploadPinRoute, async (c) => {
 
       const pin = await service.createPin(pinData)
 
-      logger.info("AI分析ジョブをキューに投入", { pinId: pin.id })
+      if (!metadata.aiAnalysis) {
+         logger.info("バックグラウンドでAI分析を実行", { pinId: pin.id })
 
-      c.executionCtx.waitUntil(
-         (async (): Promise<void> => {
-            try {
-               await audioService.scheduleAnalysis(
-                  uploadResult.audioId,
+         c.executionCtx.waitUntil(
+            audioService
+               .analyzeAndWriteBackToPin(
                   uploadResult.audioUrl,
                   uploadResult.audioFilePath,
                )
-
-               logger.info("AI分析ジョブ投入完了", {
-                  audioId: uploadResult.audioId,
-                  pinId: pin.id,
-               })
-
-               const isDevelopment =
-                  c.env.ENVIRONMENT === "development" || !c.env.ENVIRONMENT
-
-               if (isDevelopment) {
-                  logger.debug("開発環境: キュー処理を同期的に実行")
-                  await new Promise((resolve) => setTimeout(resolve, 500))
-                  const processedCount =
-                     await audioService.processAnalysisQueue()
-                  logger.debug("キュー処理完了", { processedCount })
-               }
-            } catch (error) {
-               logger.error("AI分析ジョブ投入エラー", {
-                  error: error instanceof Error ? error.message : String(error),
-                  stack: error instanceof Error ? error.stack : undefined,
-               })
-            }
-         })(),
-      )
+               .catch((error) => {
+                  logger.error("バックグラウンドAI分析エラー", {
+                     pinId: pin.id,
+                     error:
+                        error instanceof Error ? error.message : String(error),
+                  })
+               }),
+         )
+      }
 
       return c.json(
          {

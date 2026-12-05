@@ -19,7 +19,7 @@
       "format:fix": "oxfmt .",
       "type-check": "tsc --noEmit",
       "validate": "npm run lint && npm run type-check",
-      "test": "vitest --passWithNoTests",
+      "test": "vitest run --passWithNoTests",
       "test:watch": "vitest --watch",
       "precommit": "npm run lint:fix && npm run format:fix",
       "clean": "rm -rf dist .wrangler"

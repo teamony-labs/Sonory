@@ -2,7 +2,6 @@
  * マップデバッグ機能管理フック
  */
 
-import { useEffect } from "react"
 import { useDebugStore } from "@/store/useDebugStore"
 
 export interface UseMapDebugReturn {
@@ -25,11 +24,6 @@ export const useMapDebug = (): UseMapDebugReturn => {
       setDebugTimeOverride,
       setDebugMode,
    } = useDebugStore()
-
-   // HACK: 初期化時にdebugModeをfalseに強制設定 (デバッグモードがデフォルトで出てしまうため)
-   useEffect(() => {
-      setDebugMode(false)
-   }, [setDebugMode])
 
    return {
       debugMode,
