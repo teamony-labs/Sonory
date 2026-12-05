@@ -1,34 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
+import { callBackendAnalysis, convertAnalysisResult } from "./analysis"
 import type { ApiClient } from "./api-client"
-import {
-   callBackendAnalysis,
-   convertAnalysisResult,
-   generateClassificationResults,
-} from "./analysis"
-
-describe("generateClassificationResults", () => {
-   it("結果が空でない", () => {
-      const results = generateClassificationResults()
-      expect(results.length).toBeGreaterThan(0)
-   })
-
-   it("結果は信頼度の降順", () => {
-      const results = generateClassificationResults()
-      for (let i = 1; i < results.length; i++) {
-         expect(results[i - 1].confidence).toBeGreaterThanOrEqual(
-            results[i].confidence,
-         )
-      }
-   })
-
-   it("各結果にlabelとconfidenceがある", () => {
-      const results = generateClassificationResults()
-      for (const result of results) {
-         expect(result.label).toBeTruthy()
-         expect(typeof result.confidence).toBe("number")
-      }
-   })
-})
 
 describe("convertAnalysisResult", () => {
    it("classificationsをInferenceResult形式に変換", () => {
@@ -39,8 +11,8 @@ describe("convertAnalysisResult", () => {
          ],
       })
       expect(results).toHaveLength(2)
-      expect(results[0].label).toBe("鳥の声")
-      expect(results[0].confidence).toBe(0.9)
+      expect(results[0]?.label).toBe("鳥の声")
+      expect(results[0]?.confidence).toBe(0.9)
    })
 
    it("空のclassificationsはエラー", () => {

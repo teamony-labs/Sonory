@@ -145,8 +145,8 @@ export function MapComponent({
             position={position}
          />
 
-         {/* デバッグ情報表示 */}
-         {debugMode && (
+         {/* デバッグ情報表示（開発環境のみ） */}
+         {process.env.NODE_ENV === "development" && debugMode && (
             <DebugPanel
                position={position}
                permissionStatus={permissionStatus}

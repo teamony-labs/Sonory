@@ -37,12 +37,12 @@ export type AnalysisResultsViewProps = {
    uploadError?: string | null
    /** ピン作成エラーメッセージ（オプション） */
    pinCreationError?: string | null
-   /** フォールバック結果が使用されたか */
-   fallbackUsed?: boolean
    /** バックエンドAI分析結果（オプション） */
    backendAnalysisResult?: BackendAnalysisResult | null
    /** ピン配置ボタンのクリックハンドラー */
    onPlacePin: () => void
+   /** 再試行ボタンのクリックハンドラー */
+   onRetry: () => void
    /** 閉じるボタンのクリックハンドラー */
    onClose: () => void
    /** ピン作成ステータス */

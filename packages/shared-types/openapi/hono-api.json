@@ -958,6 +958,9 @@
                                     "id": {
                                        "type": "string"
                                     },
+                                    "isOwner": {
+                                       "type": "boolean"
+                                    },
                                     "location": {
                                        "type": "object",
                                        "properties": {
@@ -1370,6 +1373,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",
@@ -1829,6 +1835,9 @@
                                     "properties": {
                                        "id": {
                                           "type": "string"
+                                       },
+                                       "isOwner": {
+                                          "type": "boolean"
                                        },
                                        "location": {
                                           "type": "object",
@@ -2323,6 +2332,9 @@
                                        "id": {
                                           "type": "string"
                                        },
+                                       "isOwner": {
+                                          "type": "boolean"
+                                       },
                                        "location": {
                                           "type": "object",
                                           "properties": {
@@ -2725,6 +2737,9 @@
                                        "id": {
                                           "type": "string"
                                        },
+                                       "isOwner": {
+                                          "type": "boolean"
+                                       },
                                        "location": {
                                           "type": "object",
                                           "properties": {
@@ -3124,6 +3139,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",
@@ -3586,6 +3604,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",

@@ -21,7 +21,6 @@ export const useAudioProcessing = () => {
       results,
       error,
       clearResults,
-      fallbackUsed,
       backendAnalysisResult,
    } = useInferenceStore()
    const {
@@ -45,26 +44,25 @@ export const useAudioProcessing = () => {
          audioData: AudioData,
          currentPosition?: LocationData | null,
       ): Promise<{ success: boolean; error?: string }> => {
-         try {
-            // 初期メッセージ設定
-            setAnalysisMessage("音を聴いています...")
+         let slowTimerId: ReturnType<typeof setTimeout> | null = null
 
-            // 音声時間を実際のBlobから計算
+         try {
+            setAnalysisMessage("音声をアップロード中...")
+
             const duration = await new Promise<number>((resolve) => {
                const blobUrl = URL.createObjectURL(audioData.blob)
                const audio = new Audio(blobUrl)
                audio.onloadedmetadata = () => {
                   const actualDuration = audio.duration
-                  URL.revokeObjectURL(blobUrl) // メモリ解放
+                  URL.revokeObjectURL(blobUrl)
                   resolve(Number.isFinite(actualDuration) ? actualDuration : 10)
                }
                audio.onerror = () => {
-                  URL.revokeObjectURL(blobUrl) // メモリ解放
-                  resolve(10) // エラー時はデフォルト10秒
+                  URL.revokeObjectURL(blobUrl)
+                  resolve(10)
                }
             })
 
-            // 録音時間のバリデーション（9.9秒未満の場合はエラー）
             if (duration < 9.9) {
                setAnalysisMessage(
                   `録音時間が${duration.toFixed(1)}秒のため、マップピンを作成できません。10秒の録音が必要です。`,
@@ -85,55 +83,57 @@ export const useAudioProcessing = () => {
                   : undefined,
             }
 
-            // アップロードを試行（タイムアウト付き）
-            try {
-               const uploadPromise = uploadAudioToStorage(
-                  audioData.blob,
-                  metadata,
-               )
-               const timeoutPromise = new Promise<never>((_, reject) =>
-                  setTimeout(
-                     () => reject(new Error("アップロードタイムアウト")),
-                     10000,
-                  ),
-               )
+            // すでにアップロード済み（再試行時など）なら再アップロードを省く
+            const {
+               uploadedAudioUrl: existingUrl,
+               uploadedAudioId: existingId,
+            } = useRecorderStore.getState()
 
-               await Promise.race([uploadPromise, timeoutPromise])
-            } catch (uploadError) {
-               console.warn(
-                  "アップロードに失敗しました。オフライン分析を実行します:",
-                  uploadError,
-               )
-               toast.error(
-                  uploadError instanceof Error
-                     ? `音声のアップロードに失敗しました: ${uploadError.message}`
-                     : "音声のアップロードに失敗しました",
-               )
-               // アップロードに失敗してもAI分析は続行
+            if (!existingUrl || !existingId) {
+               try {
+                  const uploadPromise = uploadAudioToStorage(
+                     audioData.blob,
+                     metadata,
+                  )
+                  const timeoutPromise = new Promise<never>((_, reject) =>
+                     setTimeout(
+                        () =>
+                           reject(
+                              new Error("アップロードがタイムアウトしました"),
+                           ),
+                        15000,
+                     ),
+                  )
+
+                  await Promise.race([uploadPromise, timeoutPromise])
+               } catch (uploadErr) {
+                  const message =
+                     uploadErr instanceof Error
+                        ? uploadErr.message
+                        : "音声のアップロードに失敗しました"
+                  toast.error(`音声のアップロードに失敗しました: ${message}`)
+                  return { success: false, error: message }
+               }
             }
 
-            // 段階的にメッセージを変更（3段階）
-            setTimeout(() => {
-               setAnalysisMessage("パターンを探しています...")
+            setAnalysisMessage("AIで音を分析しています...")
+            slowTimerId = setTimeout(() => {
+               setAnalysisMessage("もうすぐ完了します...")
             }, 3000)
 
-            setTimeout(() => {
-               setAnalysisMessage("もうすぐ完了です...")
-            }, 6000)
-
-            // AI分析を実行
-            try {
-               await startInference(audioData)
-            } catch {
-               // フォールバック結果は useInferenceStore 内で自動的に生成される
-            }
+            await startInference(audioData)
 
             return { success: true }
          } catch (err) {
-            console.error("処理に失敗しました:", err)
+            const message =
+               err instanceof Error ? err.message : "分析処理に失敗しました"
             return {
                success: false,
-               error: err instanceof Error ? err.message : "不明なエラー",
+               error: message,
+            }
+         } finally {
+            if (slowTimerId !== null) {
+               clearTimeout(slowTimerId)
             }
          }
       },
@@ -147,7 +147,6 @@ export const useAudioProcessing = () => {
       results,
       error,
       clearResults,
-      fallbackUsed,
       backendAnalysisResult,
       uploadError,
       uploadedAudioUrl,
@@ -188,13 +187,7 @@ export const usePinPlacement = () => {
          uploadedAudioUrl: string | null,
          currentPosition: LocationData,
          results: Array<{ label: string; confidence: number }>,
-         fallbackUsed?: boolean,
       ): Promise<{ success: boolean; error?: string }> => {
-         // フォールバック（ダミー）結果は本物の解析結果として保存しない。
-         // 解析未完了として扱い、タイトルは暫定値になる（実際の結果は
-         // サーバー側の書き戻し処理とRealtime経由で後から反映される）
-         const analysisResult = fallbackUsed ? [] : results
-
          try {
             // アップロード済みURLを優先的に使用
             let audioUrl = uploadedAudioUrl
@@ -211,7 +204,7 @@ export const usePinPlacement = () => {
                   latitude: currentPosition.latitude,
                   longitude: currentPosition.longitude,
                },
-               analysisResult,
+               results,
                audioData.duration,
             )
 

@@ -106,7 +106,7 @@ export class PinService extends BaseService {
       this.log("info", "Getting pin by ID", { pinId: id })
 
       try {
-         const pin = await this.repository.findById(id)
+         const pin = await this.repository.findById(id, this.userId)
 
          if (!pin) {
             this.log("info", "Pin not found", { pinId: id })
@@ -217,9 +217,12 @@ export class PinService extends BaseService {
          this.validateBounds(query.bounds)
 
          const pins = await this.repository.findWithinBounds(query)
+         const pinsWithOwnership = await this.attachOwnership(pins)
 
-         this.log("info", "Found nearby pins", { count: pins.length })
-         return pins
+         this.log("info", "Found nearby pins", {
+            count: pinsWithOwnership.length,
+         })
+         return pinsWithOwnership
       } catch (error) {
          this.log("error", "Failed to get nearby pins", {
             bounds: query.bounds,
@@ -241,8 +244,11 @@ export class PinService extends BaseService {
 
       try {
          const pins = await this.repository.search(query)
-         this.log("info", "Search completed", { count: pins.length })
-         return pins
+         const pinsWithOwnership = await this.attachOwnership(pins)
+         this.log("info", "Search completed", {
+            count: pinsWithOwnership.length,
+         })
+         return pinsWithOwnership
       } catch (error) {
          this.log("error", "Failed to search pins", {
             query,
@@ -250,6 +256,29 @@ export class PinService extends BaseService {
          })
          throw error
       }
+   }
+
+   /**
+    * 各ピンに呼び出し元が所有者かどうかのフラグを付与する
+    */
+   private async attachOwnership(pins: SoundPinAPI[]): Promise<SoundPinAPI[]> {
+      if (pins.length === 0) {
+         return pins
+      }
+
+      if (!this.userId) {
+         return pins.map((pin) => ({ ...pin, isOwner: false }))
+      }
+
+      const ownedIds = await this.repository.findOwnedPinIds(
+         pins.map((pin) => pin.id),
+         this.userId,
+      )
+
+      return pins.map((pin) => ({
+         ...pin,
+         isOwner: ownedIds.has(pin.id),
+      }))
    }
 
    /**

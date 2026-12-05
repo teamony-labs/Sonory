@@ -484,7 +484,15 @@ app.openapi(nearbyPinsRoute, async (c) => {
 
    const pins = await service.getNearbyPins(nearbyQuery)
 
-   c.header("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300")
+   // 認証済みレスポンスにはユーザー固有の isOwner が含まれるため共有キャッシュに載せない
+   const isAuthenticated = c.get("userId") !== undefined
+   c.header("Vary", "Authorization")
+   c.header(
+      "Cache-Control",
+      isAuthenticated
+         ? "private, no-store"
+         : "public, s-maxage=120, stale-while-revalidate=300",
+   )
    c.header("X-API-Version", "1.0")
    c.header("X-Response-Time", Date.now().toString())
 

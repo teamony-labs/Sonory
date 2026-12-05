@@ -1,7 +1,7 @@
 /**
  * 音声分析サービス
  *
- * バックエンドのPython YAMNet APIとの通信、フォールバック生成を集約
+ * バックエンドの Python YAMNet API との通信を集約
  */
 
 import type {
@@ -17,44 +17,6 @@ interface APIClassification {
    label: string
    confidence: number
    category?: string
-}
-
-const FALLBACK_CLASSIFICATIONS: readonly InferenceResult[] = [
-   { label: "車の音", confidence: 0.85 },
-   { label: "バイクの音", confidence: 0.78 },
-   { label: "トラックの音", confidence: 0.72 },
-   { label: "交通音", confidence: 0.8 },
-   { label: "バスの音", confidence: 0.75 },
-   { label: "電車の音", confidence: 0.73 },
-   { label: "鳥の鳴き声", confidence: 0.82 },
-   { label: "雨音", confidence: 0.77 },
-   { label: "風の音", confidence: 0.73 },
-   { label: "人の声", confidence: 0.88 },
-   { label: "音楽", confidence: 0.85 },
-   { label: "工事の音", confidence: 0.79 },
-] as const
-
-/**
- * フォールバック用の音響分類結果を生成
- */
-export function generateClassificationResults(): InferenceResult[] {
-   const primaryIndex = Math.floor(
-      Math.random() * FALLBACK_CLASSIFICATIONS.length,
-   )
-   const primaryResult = FALLBACK_CLASSIFICATIONS[primaryIndex]
-
-   const otherResults = FALLBACK_CLASSIFICATIONS.filter(
-      (_, index) => index !== primaryIndex,
-   )
-      .slice(0, Math.floor(Math.random() * 3) + 1)
-      .map((result) => ({
-         ...result,
-         confidence: Math.random() * 0.4 + 0.1,
-      }))
-
-   return [primaryResult, ...otherResults].sort(
-      (a, b) => b.confidence - a.confidence,
-   )
 }
 
 /**

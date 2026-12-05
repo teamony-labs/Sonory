@@ -10,11 +10,21 @@ interface FakeAudioSource {
 const findAudioSourceMock = vi.fn<() => Promise<FakeAudioSource | null>>()
 const createAudioSignedUrlMock =
    vi.fn<() => Promise<{ url: string; expiresAt: string }>>()
+const findWithinBoundsMock =
+   vi.fn<
+      () => Promise<
+         Array<{ id: string; location: { lat: number; lng: number } }>
+      >
+   >()
+const findOwnedPinIdsMock =
+   vi.fn<(pinIds: string[], userId: string) => Promise<Set<string>>>()
 
 vi.mock("../repositories/pin.repository", () => ({
    PinRepository: class {
       findAudioSource = findAudioSourceMock
       createAudioSignedUrl = createAudioSignedUrlMock
+      findWithinBounds = findWithinBoundsMock
+      findOwnedPinIds = findOwnedPinIdsMock
    },
 }))
 
@@ -133,5 +143,49 @@ describe("PinService.getAudioUrl", () => {
          statusCode: 500,
       })
       expect(createAudioSignedUrlMock).not.toHaveBeenCalled()
+   })
+})
+
+describe("PinService.getNearbyPins", () => {
+   const sampleBounds = {
+      bounds: { north: 35.7, south: 35.6, east: 139.8, west: 139.6 },
+      limit: 50,
+   }
+
+   beforeEach(() => {
+      findWithinBoundsMock.mockReset()
+      findOwnedPinIdsMock.mockReset()
+   })
+
+   it("ログイン時は自分が所有するピンだけ isOwner: true にする", async () => {
+      findWithinBoundsMock.mockResolvedValue([
+         { id: "pin-own", location: { lat: 35.65, lng: 139.7 } },
+         { id: "pin-other", location: { lat: 35.66, lng: 139.71 } },
+      ])
+      findOwnedPinIdsMock.mockResolvedValue(new Set(["pin-own"]))
+
+      const service = new PinService(createFakeContext("user-1"))
+      const pins = await service.getNearbyPins(sampleBounds)
+
+      expect(findOwnedPinIdsMock).toHaveBeenCalledWith(
+         ["pin-own", "pin-other"],
+         "user-1",
+      )
+      expect(pins.map((p) => ({ id: p.id, isOwner: p.isOwner }))).toEqual([
+         { id: "pin-own", isOwner: true },
+         { id: "pin-other", isOwner: false },
+      ])
+   })
+
+   it("未ログイン時は所有者問い合わせをせず全ピン isOwner: false にする", async () => {
+      findWithinBoundsMock.mockResolvedValue([
+         { id: "pin-1", location: { lat: 35.65, lng: 139.7 } },
+      ])
+
+      const service = new PinService(createFakeContext())
+      const pins = await service.getNearbyPins(sampleBounds)
+
+      expect(findOwnedPinIdsMock).not.toHaveBeenCalled()
+      expect(pins[0]?.isOwner).toBe(false)
    })
 })

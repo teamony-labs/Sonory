@@ -448,6 +448,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -620,6 +621,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -789,6 +791,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -966,6 +969,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1132,6 +1136,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1298,6 +1303,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1467,6 +1473,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number

@@ -3,6 +3,7 @@ import { create } from "zustand"
 
 interface AuthState {
    isReady: boolean
+   userId: string | null
    isAnonymous: boolean
    email: string | null
    setSession: (session: Session | null) => void
@@ -15,11 +16,13 @@ interface AuthState {
  */
 export const useAuthStore = create<AuthState>()((set) => ({
    isReady: false,
+   userId: null,
    isAnonymous: true,
    email: null,
    setSession: (session) =>
       set({
          isReady: true,
+         userId: session?.user.id ?? null,
          isAnonymous: session?.user.is_anonymous ?? true,
          email: session?.user.email ?? null,
       }),

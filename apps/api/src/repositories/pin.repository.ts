@@ -424,7 +424,10 @@ export class PinRepository {
     * @param record - Database record
     * @returns Domain model
     */
-   private toDomainModel(record: SoundPinRecord): SoundPinAPI {
+   private toDomainModel(
+      record: SoundPinRecord,
+      isOwner?: boolean,
+   ): SoundPinAPI {
       const { lat, lng } = this.parseLocationData(record.location)
 
       // AI分析結果を新しいスキーマから取得
@@ -445,6 +448,7 @@ export class PinRepository {
 
       return {
          id: record.id,
+         ...(isOwner !== undefined ? { isOwner } : {}),
          // user_id は API レスポンスに含めない（api-contract.ts の SoundPinApiSchema 参照）。
          // DB には保存され、RLS の所有者判定に使われるが、クライアントへは渡さない。
          location: {
@@ -567,7 +571,7 @@ export class PinRepository {
             pinId: pinRecord.id,
             requestId: this.requestId,
          })
-         return this.toDomainModel(pinRecord)
+         return this.toDomainModel(pinRecord, true)
       } catch (error) {
          this.logger.error("Failed to create pin", {
             error: error instanceof Error ? error.message : String(error),
@@ -589,7 +593,10 @@ export class PinRepository {
     * @returns Pin if found, null otherwise
     * @throws APIException on database error
     */
-   async findById(id: string): Promise<SoundPinAPI | null> {
+   async findById(
+      id: string,
+      currentUserId?: string,
+   ): Promise<SoundPinAPI | null> {
       try {
          const { data: record, error } = await this.adminClient
             .from("sound_pins")
@@ -604,7 +611,9 @@ export class PinRepository {
             throw error
          }
 
-         return this.toDomainModel(record)
+         const isOwner =
+            currentUserId !== undefined && record.user_id === currentUserId
+         return this.toDomainModel(record, isOwner)
       } catch (error) {
          this.logger.error("Failed to find pin by ID", {
             error: error instanceof Error ? error.message : String(error),
@@ -742,7 +751,7 @@ export class PinRepository {
             pinId: id,
             requestId: this.requestId,
          })
-         return this.toDomainModel(record)
+         return this.toDomainModel(record, true)
       } catch (error) {
          this.logger.error("Failed to update pin", {
             error: error instanceof Error ? error.message : String(error),
@@ -801,6 +810,40 @@ export class PinRepository {
             500,
             error instanceof Error ? { message: error.message } : undefined,
          )
+      }
+   }
+
+   /**
+    * 指定されたピンIDのうち、指定ユーザーが所有するピンIDの集合を返す
+    *
+    * user_id 列自体はクライアントに返さず、所有者フラグの算出にのみ使う。
+    */
+   async findOwnedPinIds(
+      pinIds: string[],
+      userId: string,
+   ): Promise<Set<string>> {
+      if (pinIds.length === 0) {
+         return new Set()
+      }
+
+      try {
+         const { data, error } = await this.adminClient
+            .from("sound_pins")
+            .select("id")
+            .in("id", pinIds)
+            .eq("user_id", userId)
+
+         if (error) {
+            throw error
+         }
+
+         return new Set((data ?? []).map((row: { id: string }) => row.id))
+      } catch (error) {
+         this.logger.warn("Failed to resolve owned pin IDs", {
+            error: error instanceof Error ? error.message : String(error),
+            requestId: this.requestId,
+         })
+         return new Set()
       }
    }
 

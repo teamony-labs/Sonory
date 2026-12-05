@@ -2,10 +2,10 @@
    "name": "Sonory",
    "short_name": "Sonory",
    "description": "まわりの音をしずくのように録音して、AIが分類。地図に音の記録を残せるアプリです。",
-   "start_url": "/home",
+   "start_url": "/",
    "lang": "ja",
    "display": "standalone",
-   "background_color": "#ffffff",
+   "background_color": "#1a202c",
    "theme_color": "#1a202c",
    "orientation": "portrait",
    "scope": "/",
@@ -59,20 +59,6 @@
          "sizes": "512x512",
          "type": "image/png",
          "purpose": "maskable any"
-      }
-   ],
-   "screenshots": [
-      {
-         "src": "/screenshots/mobile-home.png",
-         "sizes": "720x1280",
-         "type": "image/png",
-         "form_factor": "narrow"
-      },
-      {
-         "src": "/screenshots/mobile-record.png",
-         "sizes": "720x1280",
-         "type": "image/png",
-         "form_factor": "narrow"
       }
    ]
 }
