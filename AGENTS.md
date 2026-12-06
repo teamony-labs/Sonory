@@ -80,7 +80,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 - スキーマ変更は必ず `apps/api/migrations/` に連番 SQL（`0002_*.sql` 等）として残し、`apps/api/src/db/schema.ts` と同期させる
 - ローカル適用は `task db:migrate`（`wrangler d1 migrations apply DB --local`）
 - 本番 / ステージング適用は `task db:migrate:staging` / `task db:migrate:production`
-- CI（`.github/workflows/db-migrations.yml`）は PR ごとにローカル D1 へのマイグレーション適用を検証する
+- CI（`.github/workflows/ci.yml`）は PR ごとにローカル D1 へのマイグレーション適用を検証する
 - 破壊的変更（列の削除、リネーム、制約追加）は先に新旧両対応コードをデプロイし、別 PR で後から適用する
 
 ## コメントは既存コードの密度に合わせる
@@ -198,8 +198,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 
 **Git フック（lefthook）**: pre-commit で変更パッケージのみ `oxlint --fix` / `oxfmt` / `tsc --noEmit`
 
-**CI (`.github/workflows/lint.yml`)**: `npm ci` → oxlint → oxfmt → tsc → vitest →
-Python 型生成の検証 → OpenAPI 生成型の整合性検証
+**CI (`.github/workflows/ci.yml`)**: 変更領域を検知し、Lint/Format・Type-check/Test・Web ビルド（Upwind）・API バンドル検証（Wrangler dry-run）・型/OpenAPI/D1 マイグレーション・Python（Ruff/MyPy/pytest/Docker）を並列実行し、`CI Pass` ジョブに集約する
 
 ## ローカル起動
 
