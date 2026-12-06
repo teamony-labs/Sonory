@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { AudioFormatSchema, PythonAnalysisResultSchema } from "./audio.js"
+import { AudioFormatSchema } from "./audio.js"
 import {
    LocationCoordinatesSchema,
    MapBoundsSchema,
@@ -61,7 +61,8 @@ export const SoundPinApiSchema = z.object({
    id: z.string(),
    // userId は意図的に公開しない。所有者 UUID が見えると、位置と時刻から
    // ピンを束ねて特定個人の行動範囲を推測できてしまうため。
-   // 所有者に基づく処理は API 内で service_role を使って完結させる。
+   // 所有者かどうかだけをリクエストの検証済み JWT と突き合わせて boolean で返す。
+   isOwner: z.boolean().optional(),
    location: LocationCoordinatesSchema,
    audio: SoundPinAudioSchema,
    weather: ApiWeatherDataSchema.optional(),
@@ -185,36 +186,6 @@ export const AudioUploadResultSchema = z.object({
    audioUrl: z.string(),
    audioFilePath: z.string(),
    metadata: AudioMetadataSchema,
-})
-
-export const UploadUrlDataSchema = z.object({
-   uploadUrl: z.string(),
-   filePath: z.string(),
-   expiresAt: z.string(),
-   maxFileSize: z.number(),
-})
-
-export const AnalysisJobResultSchema = z.object({
-   jobId: z.string(),
-   status: z.enum(["queued", "processing", "completed", "failed"]),
-   estimatedDuration: z.string().optional(),
-   statusUrl: z.string(),
-})
-
-export const AnalysisStatusSchema = z.object({
-   jobId: z.string(),
-   status: z.enum(["queued", "processing", "completed", "failed"]),
-   result: PythonAnalysisResultSchema.optional(),
-   error: z
-      .object({
-         message: z.string(),
-         code: z.string().optional(),
-      })
-      .optional(),
-   createdAt: z.string(),
-   startedAt: z.string().optional(),
-   completedAt: z.string().optional(),
-   retryCount: z.number(),
 })
 
 export type ApiWeatherData = z.infer<typeof ApiWeatherDataSchema>

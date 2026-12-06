@@ -296,6 +296,11 @@ export function useMapComponent({
                timeout: 10000,
                maximumAge: 60000,
             },
+            fitBoundsOptions: {
+               maxZoom: 18,
+               pitch: 50,
+               bearing: -20,
+            },
             trackUserLocation: false,
             showAccuracyCircle: false,
             showUserHeading: false,

@@ -20,6 +20,10 @@ import { APIException } from "../middleware/error"
 import { onOpenAPIValidationError } from "../middleware/validation"
 import { AudioService } from "../services/audio.service"
 import { PinService } from "../services/pin.service"
+import {
+   buildAudioStreamResponse,
+   buildRangeNotSatisfiableResponse,
+} from "../utils/audio-range"
 import type { Env, Variables } from "../types/api"
 import { logger } from "../utils/logger"
 
@@ -218,7 +222,7 @@ const getAudioUrlRoute = createRoute({
    middleware: [rateLimits.getAudioUrl, optionalAuth],
    tags: ["Pins"],
    summary: "音声URL取得",
-   description: "ピンの音声ファイルの署名付きURLを取得（1時間有効）",
+   description: "ピンの音声配信URLを取得",
    request: {
       params: z.object({
          id: z.string().uuid(),
@@ -231,7 +235,33 @@ const getAudioUrlRoute = createRoute({
                schema: ApiSuccessResponseSchema(PinAudioUrlSchema),
             },
          },
-         description: "音声の署名付きURL",
+         description: "音声の配信URL",
+      },
+      ...standardErrorResponses,
+   },
+})
+
+const streamAudioRoute = createRoute({
+   method: "get",
+   path: "/{id}/audio",
+   middleware: [rateLimits.getAudioUrl, optionalAuth],
+   tags: ["Pins"],
+   summary: "音声ファイル配信",
+   description: "R2 に保存されたピンの音声データを配信する",
+   request: {
+      params: z.object({
+         id: z.string().uuid(),
+      }),
+   },
+   responses: {
+      200: {
+         description: "音声データ",
+      },
+      206: {
+         description: "音声データ（部分取得）",
+      },
+      416: {
+         description: "要求されたバイト範囲が不正",
       },
       ...standardErrorResponses,
    },
@@ -429,40 +459,24 @@ app.openapi(uploadPinRoute, async (c) => {
 
       const pin = await service.createPin(pinData)
 
-      logger.info("AI分析ジョブをキューに投入", { pinId: pin.id })
+      if (!metadata.aiAnalysis) {
+         logger.info("バックグラウンドでAI分析を実行", { pinId: pin.id })
 
-      c.executionCtx.waitUntil(
-         (async (): Promise<void> => {
-            try {
-               await audioService.scheduleAnalysis(
-                  uploadResult.audioId,
+         c.executionCtx.waitUntil(
+            audioService
+               .analyzeAndWriteBackToPin(
                   uploadResult.audioUrl,
                   uploadResult.audioFilePath,
                )
-
-               logger.info("AI分析ジョブ投入完了", {
-                  audioId: uploadResult.audioId,
-                  pinId: pin.id,
-               })
-
-               const isDevelopment =
-                  c.env.ENVIRONMENT === "development" || !c.env.ENVIRONMENT
-
-               if (isDevelopment) {
-                  logger.debug("開発環境: キュー処理を同期的に実行")
-                  await new Promise((resolve) => setTimeout(resolve, 500))
-                  const processedCount =
-                     await audioService.processAnalysisQueue()
-                  logger.debug("キュー処理完了", { processedCount })
-               }
-            } catch (error) {
-               logger.error("AI分析ジョブ投入エラー", {
-                  error: error instanceof Error ? error.message : String(error),
-                  stack: error instanceof Error ? error.stack : undefined,
-               })
-            }
-         })(),
-      )
+               .catch((error) => {
+                  logger.error("バックグラウンドAI分析エラー", {
+                     pinId: pin.id,
+                     error:
+                        error instanceof Error ? error.message : String(error),
+                  })
+               }),
+         )
+      }
 
       return c.json(
          {
@@ -500,7 +514,15 @@ app.openapi(nearbyPinsRoute, async (c) => {
 
    const pins = await service.getNearbyPins(nearbyQuery)
 
-   c.header("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300")
+   // 認証済みレスポンスにはユーザー固有の isOwner が含まれるため共有キャッシュに載せない
+   const isAuthenticated = c.get("userId") !== undefined
+   c.header("Vary", "Cookie")
+   c.header(
+      "Cache-Control",
+      isAuthenticated
+         ? "private, no-store"
+         : "public, s-maxage=120, stale-while-revalidate=300",
+   )
    c.header("X-API-Version", "1.0")
    c.header("X-Response-Time", Date.now().toString())
 
@@ -604,6 +626,23 @@ app.openapi(getAudioUrlRoute, async (c) => {
       },
       200,
    )
+})
+
+app.openapi(streamAudioRoute, async (c) => {
+   const service = new PinService(c)
+   const { id } = c.req.valid("param")
+   const rangeHeader = c.req.header("range")
+
+   const result = await service.getAudioObject(
+      id,
+      rangeHeader ? c.req.raw.headers : undefined,
+   )
+
+   if (result.unsatisfiable) {
+      return buildRangeNotSatisfiableResponse(result.size)
+   }
+
+   return buildAudioStreamResponse(result.object, rangeHeader)
 })
 
 app.openapi(updatePinRoute, async (c) => {

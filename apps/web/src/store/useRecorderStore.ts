@@ -1,74 +1,6 @@
-import type { UploadAudioResponse } from "@sonory/shared-types"
 import { create } from "zustand"
-import { defaultApiClient } from "@/services/api-client"
+import { type AudioUploadMetadata, uploadAudioBlob } from "@/services/analysis"
 import type { AudioData, RecorderState } from "./types"
-
-/**
- * 音声メタデータの型定義
- *
- * @description
- * アップロード時に必要な音声ファイルのメタデータ
- */
-interface AudioMetadata {
-   duration: number
-   location?: {
-      lat: number
-      lng: number
-      accuracy?: number
-   }
-}
-
-/**
- * FormDataを作成する
- */
-function createUploadFormData(
-   audioBlob: Blob,
-   metadata: AudioMetadata,
-): FormData {
-   const formData = new FormData()
-   formData.append("audio", audioBlob, `audio-${Date.now()}.webm`)
-
-   if (metadata.location) {
-      formData.append(
-         "metadata",
-         JSON.stringify({
-            location: metadata.location,
-            duration: metadata.duration,
-         }),
-      )
-   }
-
-   return formData
-}
-
-/**
- * アップロードレスポンスを検証する
- */
-function validateUploadResponse(
-   result: unknown,
-): Pick<UploadAudioResponse["data"], "audioUrl" | "audioId"> {
-   if (
-      typeof result !== "object" ||
-      result === null ||
-      !("success" in result) ||
-      result.success !== true ||
-      !("data" in result) ||
-      typeof result.data !== "object" ||
-      result.data === null
-   ) {
-      throw new Error("アップロード結果が不正です")
-   }
-
-   const data = result.data as Record<string, unknown>
-   const audioUrl = data.audioUrl
-   const audioId = data.audioId
-
-   if (typeof audioUrl !== "string" || typeof audioId !== "string") {
-      throw new Error("アップロードレスポンスが不完全です")
-   }
-
-   return { audioUrl, audioId }
-}
 
 /**
  * 録音機能を管理するZustandストア
@@ -191,7 +123,7 @@ export const useRecorderStore = create<RecorderState>((set, _get) => ({
     */
    uploadAudioToStorage: async (
       audioBlob: Blob,
-      metadata: AudioMetadata,
+      metadata: AudioUploadMetadata,
    ): Promise<{ url: string; id: string }> => {
       try {
          set({
@@ -200,16 +132,11 @@ export const useRecorderStore = create<RecorderState>((set, _get) => ({
             uploadError: null,
          })
 
-         const formData = createUploadFormData(audioBlob, metadata)
-
-         // 生の fetch では Authorization ヘッダーが付かず 401 になる。
-         // 認証と 401 リトライは api-client が一元的に扱う
-         const result = await defaultApiClient.postFormData<unknown>(
-            "/api/audio/upload",
-            formData,
+         const { audioUrl, audioId } = await uploadAudioBlob(
+            audioBlob,
+            `audio-${Date.now()}.webm`,
+            metadata,
          )
-
-         const { audioUrl, audioId } = validateUploadResponse(result)
 
          set({
             uploadStatus: "success",

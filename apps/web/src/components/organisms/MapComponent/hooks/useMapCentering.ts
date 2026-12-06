@@ -34,7 +34,9 @@ export function useMapCentering({
    useEffect(() => {
       if (!map) return
 
-      const handleUserInteraction = (): void => {
+      const handleUserInteraction = (event: object): void => {
+         // プログラム的な flyTo / fitBounds のイベントはユーザー操作とみなさない
+         if (!("originalEvent" in event) || !event.originalEvent) return
          userInteractionRef.current = true
          lastInteractionTimeRef.current = Date.now()
       }
@@ -73,6 +75,7 @@ export function useMapCentering({
             center: [position.longitude, position.latitude],
             zoom: 18,
             pitch: 50,
+            bearing: -20,
             essential: true,
             duration: 2500,
          })
@@ -82,6 +85,7 @@ export function useMapCentering({
             center: [position.longitude, position.latitude],
             zoom: 18,
             pitch: 50,
+            bearing: -20,
             essential: true,
             duration: 2000,
          })

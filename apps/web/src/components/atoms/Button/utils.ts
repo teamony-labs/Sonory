@@ -14,6 +14,7 @@ export const buttonVariants = cva(
          intent: {
             accent: "bg-accent-600 text-white hover:bg-accent-500",
             done: "bg-done-600 text-white hover:bg-done-500",
+            danger: "bg-danger-600 text-white hover:bg-danger-500",
             secondary:
                "border border-white/10 bg-white/5 text-white hover:bg-white/10",
          },

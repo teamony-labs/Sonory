@@ -12,7 +12,11 @@ interface LibraryCredit {
 export const LIBRARY_CREDITS: LibraryCredit[] = [
    { name: "Next.js", description: "Webフロントエンドフレームワーク" },
    { name: "Mapbox GL JS", description: "地図表示" },
-   { name: "Supabase", description: "DB・認証・Realtime" },
+   {
+      name: "Cloudflare Workers / D1 / R2",
+      description: "API・DB・音声ストレージ",
+   },
+   { name: "Better Auth", description: "匿名・Google認証" },
    { name: "YAMNet (TensorFlow)", description: "環境音の分類" },
 ]
 

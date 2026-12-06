@@ -1,6 +1,8 @@
 "use client"
 
+import { Trash2 } from "lucide-react"
 import { type ReactElement, useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/atoms/Button"
 import { OtherResultsAccordion } from "@/components/molecules/OtherResultsAccordion"
 import {
@@ -9,6 +11,7 @@ import {
    SheetContent,
    SheetHeader,
 } from "@/components/molecules/Sheet"
+import { useDeletePin } from "@/hooks/usePinMutations"
 import { SoundWaveBackground } from "../../atoms/SoundWaveBackground"
 import { DebugInfo } from "./DebugInfo"
 import { PlaybackControls } from "./PlaybackControls"
@@ -41,6 +44,8 @@ export function PinAudioPlayer({
    onClose,
 }: PinAudioPlayerProps): ReactElement {
    const [open, setOpen] = useState(true)
+   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
+   const deletePinMutation = useDeletePin()
    const {
       audioLoadingStatus,
       playbackState,
@@ -56,6 +61,18 @@ export function PinAudioPlayer({
       progressPercentage,
       formatConfidence,
    } = usePinAudioPlayer(pin, () => setOpen(false))
+
+   const handleConfirmDelete = async (): Promise<void> => {
+      try {
+         await deletePinMutation.mutateAsync(pin.id)
+         toast.success("ピンを削除しました")
+         handleClose()
+      } catch (err) {
+         toast.error(
+            err instanceof Error ? err.message : "ピンの削除に失敗しました",
+         )
+      }
+   }
 
    return (
       <Sheet open={open} onClose={handleClose} onExited={onClose}>
@@ -140,6 +157,48 @@ export function PinAudioPlayer({
                         formatTime={formatTime}
                      />
                   </div>
+
+                  {pin.isOwner && (
+                     <div className="mb-4">
+                        {isConfirmingDelete ? (
+                           <div className="space-y-3 rounded-xl border border-danger-500/30 bg-danger-500/10 p-4">
+                              <p className="text-danger-300 text-sm leading-relaxed">
+                                 この音声ピンを削除しますか？この操作は取り消せません。
+                              </p>
+                              <div className="flex gap-2">
+                                 <Button
+                                    intent="danger"
+                                    size="sm"
+                                    onClick={handleConfirmDelete}
+                                    disabled={deletePinMutation.isPending}
+                                    className="flex-1"
+                                 >
+                                    {deletePinMutation.isPending
+                                       ? "削除中..."
+                                       : "削除する"}
+                                 </Button>
+                                 <Button
+                                    size="sm"
+                                    onClick={() => setIsConfirmingDelete(false)}
+                                    disabled={deletePinMutation.isPending}
+                                    className="flex-1"
+                                 >
+                                    やめる
+                                 </Button>
+                              </div>
+                           </div>
+                        ) : (
+                           <Button
+                              block
+                              onClick={() => setIsConfirmingDelete(true)}
+                              className="border-danger-500/30 bg-danger-500/10 text-danger-300 hover:bg-danger-500/20"
+                           >
+                              <Trash2 aria-hidden="true" className="h-4 w-4" />
+                              このピンを削除
+                           </Button>
+                        )}
+                     </div>
+                  )}
 
                   <Button block onClick={handleClose}>
                      閉じる

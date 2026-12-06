@@ -1,9 +1,5 @@
 import { create } from "zustand"
-import {
-   callBackendAnalysis,
-   generateClassificationResults,
-   uploadAudioToStorage,
-} from "../services/analysis"
+import { callBackendAnalysis, uploadAudioToStorage } from "../services/analysis"
 import type {
    AnalysisStatus,
    AudioData,
@@ -17,9 +13,8 @@ import { useRecorderStore } from "./useRecorderStore"
  * AI推論機能を管理するZustandストア
  *
  * @description
- * 音声データからAI推論を行い、結果を管理します。
- * Python YAMNetサービスをバックエンド経由で呼び出し、
- * 失敗時はフォールバック機能を使用します。
+ * 音声データをバックエンドの Python YAMNet サービスへ送り、分析結果を管理する。
+ * 失敗時はダミー結果を生成せず、エラー状態をそのまま画面へ伝える。
  */
 export const useInferenceStore = create<InferenceState>((set, _get) => ({
    results: [],
@@ -27,109 +22,78 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
    error: null,
    analysisStatus: "idle",
    backendAnalysisResult: null,
-   fallbackUsed: false,
    analysisError: null,
    lastAnalyzedAudioId: null,
 
-   /**
-    * 音声データから音響AI推論を開始します
-    */
    startInference: async (audioData: AudioData): Promise<void> => {
+      set({
+         results: [],
+         isInferring: true,
+         error: null,
+         analysisStatus: "analyzing",
+         backendAnalysisResult: null,
+         analysisError: null,
+         lastAnalyzedAudioId: audioData.id,
+      })
+
       try {
-         set({
-            isInferring: true,
-            error: null,
-            analysisStatus: "analyzing",
-            fallbackUsed: false,
-            analysisError: null,
-            lastAnalyzedAudioId: audioData.id,
-         })
+         const recorderState = useRecorderStore.getState()
+         let audioUrl = recorderState.uploadedAudioUrl
+         let audioId = recorderState.uploadedAudioId
 
-         let results: InferenceResult[]
-         let isUsingFallback = false
-         let resolvedAudioId = audioData.id
+         if (!audioUrl || !audioId) {
+            const uploaded = await uploadAudioToStorage(audioData)
+            audioUrl = uploaded.audioUrl
+            audioId = uploaded.audioId
+         }
 
-         try {
-            const recorderState = useRecorderStore.getState()
-            let audioUrl = recorderState.uploadedAudioUrl
-            let audioId = recorderState.uploadedAudioId
+         const results = await callBackendAnalysis(audioId, audioUrl)
 
-            if (!audioUrl || !audioId) {
-               const uploaded = await uploadAudioToStorage(audioData)
-               audioUrl = uploaded.audioUrl
-               audioId = uploaded.audioId
-            }
-
-            resolvedAudioId = audioId
-            results = await callBackendAnalysis(audioId, audioUrl)
-
-            const pythonResult: PythonAnalysisResult = {
-               classifications: results.map((r) => ({
-                  label: r.label,
-                  confidence: r.confidence,
-               })),
-            }
-
-            set({
-               analysisStatus: "success",
-               backendAnalysisResult: pythonResult,
-               lastAnalyzedAudioId: resolvedAudioId,
-            })
-         } catch (_backendError) {
-            isUsingFallback = true
-            results = generateClassificationResults()
-
-            set({
-               analysisStatus: "fallback",
-               fallbackUsed: true,
-               analysisError:
-                  _backendError instanceof Error
-                     ? _backendError.message
-                     : "バックエンドAPI接続失敗",
-            })
+         const pythonResult: PythonAnalysisResult = {
+            classifications: results.map((r) => ({
+               label: r.label,
+               confidence: r.confidence,
+            })),
          }
 
          set({
             results,
             isInferring: false,
-            error: isUsingFallback
-               ? new Error(
-                    "バックエンドAPI接続失敗。フォールバック結果を表示しています。",
-                 )
-               : null,
+            error: null,
+            analysisStatus: "success",
+            backendAnalysisResult: pythonResult,
+            analysisError: null,
+            lastAnalyzedAudioId: audioId,
          })
       } catch (err) {
-         const fallbackResults = generateClassificationResults()
          const errorMessage =
             err instanceof Error
-               ? `推論処理に失敗: ${err.message}. フォールバック結果を表示しています。`
-               : "推論処理に失敗しました。フォールバック結果を表示しています。"
+               ? err.message
+               : "AI分析に失敗しました。通信環境を確認してもう一度お試しください。"
 
          set({
-            results: fallbackResults,
+            results: [],
             isInferring: false,
             error: new Error(errorMessage),
             analysisStatus: "error",
-            fallbackUsed: true,
+            backendAnalysisResult: null,
             analysisError: errorMessage,
          })
       }
    },
 
-   /**
-    * バックエンドで音声分析を実行
-    */
    analyzeAudioWithBackend: async (
       audioId: string,
       audioUrl: string,
    ): Promise<InferenceResult[]> => {
-      try {
-         set({
-            analysisStatus: "analyzing",
-            analysisError: null,
-            lastAnalyzedAudioId: audioId,
-         })
+      set({
+         analysisStatus: "analyzing",
+         analysisError: null,
+         error: null,
+         lastAnalyzedAudioId: audioId,
+      })
 
+      try {
          const inferenceResults = await callBackendAnalysis(audioId, audioUrl)
          const pythonResult: PythonAnalysisResult = {
             classifications: inferenceResults.map((result) => ({
@@ -142,29 +106,26 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
             results: inferenceResults,
             backendAnalysisResult: pythonResult,
             analysisStatus: "success",
-            fallbackUsed: false,
             error: null,
+            analysisError: null,
          })
 
          return inferenceResults
-      } catch (error) {
+      } catch (err) {
          const errorMessage =
-            error instanceof Error
-               ? error.message
+            err instanceof Error
+               ? err.message
                : "バックエンド分析に失敗しました"
+         const analysisError = new Error(errorMessage)
 
          set({
+            results: [],
             analysisStatus: "error",
             analysisError: errorMessage,
-            fallbackUsed: true,
+            error: analysisError,
          })
 
-         const fallbackResults = generateClassificationResults()
-         set({
-            results: fallbackResults,
-            error: new Error(errorMessage),
-         })
-         return fallbackResults
+         throw analysisError
       }
    },
 
@@ -174,7 +135,6 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
          error: null,
          analysisStatus: "idle",
          backendAnalysisResult: null,
-         fallbackUsed: false,
          analysisError: null,
          lastAnalyzedAudioId: null,
       })
@@ -196,15 +156,10 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
       set({ backendAnalysisResult: result })
    },
 
-   setFallbackUsed: (used: boolean): void => {
-      set({ fallbackUsed: used })
-   },
-
    clearAnalysisState: (): void => {
       set({
          analysisStatus: "idle",
          backendAnalysisResult: null,
-         fallbackUsed: false,
          analysisError: null,
          lastAnalyzedAudioId: null,
       })

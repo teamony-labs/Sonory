@@ -13,25 +13,24 @@
 
 ## 構成
 
-| ディレクトリ                 | 内容                                              |
-| ---------------------------- | ------------------------------------------------- |
-| `apps/web`                   | Next.js（OpenNext + Cloudflare Workers）          |
-| `apps/api`                   | Hono（Cloudflare Workers）                        |
-| `apps/python-audio-analyzer` | YAMNet による環境音の分類                         |
-| `apps/api/supabase`          | Supabase（PostgreSQL + PostGIS + pgmq）のスキーマ |
+| ディレクトリ                 | 内容                                                            |
+| ---------------------------- | --------------------------------------------------------------- |
+| `apps/web`                   | Next.js（Arkor Upwind アダプター）                              |
+| `apps/api`                   | Hono（Cloudflare Workers / D1 / R2 / Durable Objects / Better Auth） |
+| `apps/python-audio-analyzer` | YAMNet による環境音の分類                                       |
 
 ## ローカル起動
 
-Node.js 22、[Task](https://taskfile.dev)、起動済みの Docker、Supabase プロジェクト（匿名サインインを有効化）が必要です。
+Node.js 22、[Task](https://taskfile.dev)、Mapbox トークンが必要です（音声解析も試す場合は起動済みの Docker も必要）。
 
 ```bash
-cp .env.example .env
 cp apps/api/.dev.vars.example apps/api/.dev.vars
 cp apps/web/.env.example apps/web/.env.local
-# それぞれに Supabase の URL とキーを設定する
+# apps/web/.env.local に NEXT_PUBLIC_MAPBOX_TOKEN を設定する
 
-task install   # 初回のみ。解析コンテナのビルドに時間がかかる
-task dev
+task install      # 初回のみ。解析コンテナのビルドに時間がかかる
+task db:migrate   # ローカル D1 にスキーマを適用
+task dev          # コンテナ + API :8787 + Web :3000
 ```
 
 - Web: http://localhost:3000

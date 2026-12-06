@@ -105,17 +105,19 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                      </div>
                   </section>
 
-                  <section className="space-y-3">
-                     <h3 className="font-semibold text-lg text-white">
-                        開発者向け
-                     </h3>
+                  {process.env.NODE_ENV === "development" && (
+                     <section className="space-y-3">
+                        <h3 className="font-semibold text-lg text-white">
+                           開発者向け
+                        </h3>
 
-                     <SettingToggle
-                        checked={debugMode}
-                        onChange={handleToggleDebugMode}
-                        label="デバッグモード"
-                     />
-                  </section>
+                        <SettingToggle
+                           checked={debugMode}
+                           onChange={handleToggleDebugMode}
+                           label="デバッグモード"
+                        />
+                     </section>
+                  )}
                </div>
             </SheetBody>
          </SheetContent>

@@ -1,32 +1,6 @@
-import { describe, expect, it } from "vitest"
-import {
-   convertAnalysisResult,
-   generateClassificationResults,
-} from "./analysis"
-
-describe("generateClassificationResults", () => {
-   it("結果が空でない", () => {
-      const results = generateClassificationResults()
-      expect(results.length).toBeGreaterThan(0)
-   })
-
-   it("結果は信頼度の降順", () => {
-      const results = generateClassificationResults()
-      for (let i = 1; i < results.length; i++) {
-         expect(results[i - 1].confidence).toBeGreaterThanOrEqual(
-            results[i].confidence,
-         )
-      }
-   })
-
-   it("各結果にlabelとconfidenceがある", () => {
-      const results = generateClassificationResults()
-      for (const result of results) {
-         expect(result.label).toBeTruthy()
-         expect(typeof result.confidence).toBe("number")
-      }
-   })
-})
+import { describe, expect, it, vi } from "vitest"
+import { callBackendAnalysis, convertAnalysisResult } from "./analysis"
+import type { ApiClient } from "./api-client"
 
 describe("convertAnalysisResult", () => {
    it("classificationsをInferenceResult形式に変換", () => {
@@ -37,8 +11,8 @@ describe("convertAnalysisResult", () => {
          ],
       })
       expect(results).toHaveLength(2)
-      expect(results[0].label).toBe("鳥の声")
-      expect(results[0].confidence).toBe(0.9)
+      expect(results[0]?.label).toBe("鳥の声")
+      expect(results[0]?.confidence).toBe(0.9)
    })
 
    it("空のclassificationsはエラー", () => {
@@ -55,5 +29,60 @@ describe("convertAnalysisResult", () => {
          })),
       })
       expect(results).toHaveLength(5)
+   })
+})
+
+describe("callBackendAnalysis", () => {
+   it("同期エンドポイントを1回呼んで分類結果を返す", async () => {
+      const post = vi.fn<ApiClient["post"]>().mockResolvedValue({
+         success: true,
+         data: {
+            classifications: [
+               { label: "風の音", confidence: 0.82 },
+               { label: "鳥の鳴き声", confidence: 0.45 },
+            ],
+         },
+      })
+
+      const client = { post } as unknown as ApiClient
+      const results = await callBackendAnalysis(
+         "audio-1",
+         "storage://sonory-audio/test.webm",
+         client,
+      )
+
+      expect(post).toHaveBeenCalledTimes(1)
+      expect(post).toHaveBeenCalledWith("/api/audio/audio-1/analyze", {
+         audioUrl: "storage://sonory-audio/test.webm",
+         topK: 5,
+      })
+      expect(results).toEqual([
+         { label: "風の音", confidence: 0.82 },
+         { label: "鳥の鳴き声", confidence: 0.45 },
+      ])
+   })
+
+   it("audioId に特殊文字やスラッシュが含まれても URL エンコードする", async () => {
+      const post = vi.fn<ApiClient["post"]>().mockResolvedValue({
+         success: true,
+         data: {
+            classifications: [{ label: "雨の音", confidence: 0.9 }],
+         },
+      })
+
+      const client = { post } as unknown as ApiClient
+      await callBackendAnalysis(
+         "user-1/2026-12-06/rec.webm",
+         "storage://sonory-audio/user-1/2026-12-06/rec.webm",
+         client,
+      )
+
+      expect(post).toHaveBeenCalledWith(
+         "/api/audio/user-1%2F2026-12-06%2Frec.webm/analyze",
+         {
+            audioUrl: "storage://sonory-audio/user-1/2026-12-06/rec.webm",
+            topK: 5,
+         },
+      )
    })
 })

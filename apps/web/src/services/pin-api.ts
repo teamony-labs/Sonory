@@ -110,6 +110,10 @@ export async function uploadPinWithAudio(
  */
 export async function fetchNearbyPins(
    bounds: MapBounds,
+   options?: {
+      limit?: number
+      categories?: string[]
+   },
    client: ApiClient = defaultApiClient,
 ): Promise<NearbyPinsResponse> {
    const params = new URLSearchParams({
@@ -117,8 +121,14 @@ export async function fetchNearbyPins(
       south: bounds.south.toString(),
       east: bounds.east.toString(),
       west: bounds.west.toString(),
-      limit: "50",
+      limit: String(options?.limit ?? 50),
    })
+
+   if (options?.categories && options.categories.length > 0) {
+      for (const category of options.categories) {
+         params.append("categories", category)
+      }
+   }
 
    return client.get<NearbyPinsResponse>(`/api/pins/nearby?${params}`)
 }

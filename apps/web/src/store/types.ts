@@ -26,12 +26,7 @@ export type UploadStatus = "idle" | "uploading" | "success" | "error"
 /**
  * 分析状態を表す型
  */
-export type AnalysisStatus =
-   | "idle"
-   | "analyzing"
-   | "success"
-   | "error"
-   | "fallback"
+export type AnalysisStatus = "idle" | "analyzing" | "success" | "error"
 
 /**
  * 音声データを表す型（フロントエンド固有：Blobを含む）
@@ -115,8 +110,6 @@ export type InferenceState = {
    analysisStatus: AnalysisStatus
    /** バックエンド分析結果 */
    backendAnalysisResult: PythonAnalysisResult | null
-   /** フォールバック使用フラグ */
-   fallbackUsed: boolean
    /** 分析エラー */
    analysisError: string | null
    /** 最後に分析した音声ID */
@@ -138,8 +131,6 @@ export type InferenceState = {
    setAnalysisStatus: (status: AnalysisStatus) => void
    /** バックエンド分析結果設定 */
    setBackendAnalysisResult: (result: PythonAnalysisResult) => void
-   /** フォールバック使用設定 */
-   setFallbackUsed: (used: boolean) => void
    /** 分析状態クリア */
    clearAnalysisState: () => void
 }

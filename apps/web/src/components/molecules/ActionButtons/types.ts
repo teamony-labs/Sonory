@@ -15,6 +15,8 @@ export type ActionButtonsProps = {
    hasPosition: boolean
    /** ピン配置ボタンのクリックハンドラー */
    onPlacePin: () => void
+   /** 再試行ボタンのクリックハンドラー */
+   onRetry?: () => void
    /** 閉じるボタンのクリックハンドラー */
    onClose: () => void
 }

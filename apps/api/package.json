@@ -19,7 +19,7 @@
       "format:fix": "oxfmt .",
       "type-check": "tsc --noEmit",
       "validate": "npm run lint && npm run type-check",
-      "test": "vitest --passWithNoTests",
+      "test": "vitest run --passWithNoTests",
       "test:watch": "vitest --watch",
       "precommit": "npm run lint:fix && npm run format:fix",
       "clean": "rm -rf dist .wrangler"
@@ -29,7 +29,8 @@
       "@hono/zod-validator": "^0.9.1",
       "@sonory/shared-types": "file:../../packages/shared-types",
       "@sonory/utils": "file:../../packages/utils",
-      "@supabase/supabase-js": "^2.120.0",
+      "better-auth": "^1.5.0",
+      "drizzle-orm": "^0.45.0",
       "hono": "^4.13.23",
       "vite": "^8.4.1",
       "zod": "^4.6.7"

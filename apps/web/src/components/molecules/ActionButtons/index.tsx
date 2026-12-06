@@ -33,14 +33,22 @@ export function ActionButtons({
    pinCreationStatus,
    hasPosition,
    onPlacePin,
+   onRetry,
    onClose,
 }: ActionButtonsProps) {
-   // 結果がない場合は閉じるボタンだけ表示
+   // 分析失敗時は再試行と閉じるを表示
    if (!hasResults) {
       return (
-         <Button intent="accent" block onClick={onClose}>
-            閉じる
-         </Button>
+         <>
+            {onRetry && (
+               <Button intent="accent" onClick={onRetry} className="flex-1">
+                  もう一度分析する
+               </Button>
+            )}
+            <Button onClick={onClose} className={onRetry ? "flex-1" : "w-full"}>
+               閉じる
+            </Button>
+         </>
       )
    }
 

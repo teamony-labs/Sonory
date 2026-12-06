@@ -22,7 +22,7 @@
                "Health"
             ],
             "summary": "基本ヘルスチェック",
-            "description": "Supabase接続確認付きの基本的なヘルスチェック",
+            "description": "D1 / R2 接続確認付きの基本的なヘルスチェック",
             "responses": {
                "200": {
                   "description": "サービス状態",
@@ -115,7 +115,7 @@
                "Health"
             ],
             "summary": "詳細ヘルスチェック",
-            "description": "管理者用の詳細なヘルスチェック",
+            "description": "D1 / R2 / Audio Analyzer の詳細ヘルスチェック",
             "responses": {
                "200": {
                   "description": "詳細サービス状態（正常時）",
@@ -284,179 +284,6 @@
             }
          }
       },
-      "/api/audio/upload-url": {
-         "post": {
-            "tags": [
-               "Audio"
-            ],
-            "summary": "Presigned URL生成",
-            "description": "Supabase Storageへの直接アップロード用Presigned URLを生成",
-            "requestBody": {
-               "required": true,
-               "content": {
-                  "application/json": {
-                     "schema": {
-                        "type": "object",
-                        "properties": {
-                           "fileName": {
-                              "type": "string"
-                           },
-                           "userId": {
-                              "type": "string"
-                           }
-                        },
-                        "required": [
-                           "fileName"
-                        ]
-                     }
-                  }
-               }
-            },
-            "responses": {
-               "200": {
-                  "description": "Presigned URLと関連情報",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    true
-                                 ]
-                              },
-                              "data": {
-                                 "type": "object",
-                                 "properties": {
-                                    "uploadUrl": {
-                                       "type": "string"
-                                    },
-                                    "filePath": {
-                                       "type": "string"
-                                    },
-                                    "expiresAt": {
-                                       "type": "string"
-                                    },
-                                    "maxFileSize": {
-                                       "type": "number"
-                                    }
-                                 },
-                                 "required": [
-                                    "uploadUrl",
-                                    "filePath",
-                                    "expiresAt",
-                                    "maxFileSize"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "data"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "400": {
-                  "description": "リクエスト不正",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "500": {
-                  "description": "サーバーエラー",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
       "/api/audio/upload": {
          "post": {
             "tags": [
@@ -473,9 +300,6 @@
                         "properties": {
                            "audio": {
                               "nullable": true
-                           },
-                           "userId": {
-                              "type": "string"
                            }
                         }
                      }
@@ -667,349 +491,13 @@
             }
          }
       },
-      "/api/audio/{filePath}": {
-         "delete": {
-            "tags": [
-               "Audio"
-            ],
-            "summary": "音声ファイル削除",
-            "description": "音声ファイルを削除",
-            "parameters": [
-               {
-                  "schema": {
-                     "type": "string"
-                  },
-                  "required": true,
-                  "name": "filePath",
-                  "in": "path"
-               }
-            ],
-            "responses": {
-               "200": {
-                  "description": "削除結果",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    true
-                                 ]
-                              },
-                              "data": {
-                                 "type": "object",
-                                 "properties": {
-                                    "deleted": {
-                                       "type": "boolean"
-                                    },
-                                    "deletedPath": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "deleted",
-                                    "deletedPath"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "data"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "400": {
-                  "description": "リクエスト不正",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "500": {
-                  "description": "サーバーエラー",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
-      "/api/audio/{audioId}/metadata": {
-         "get": {
-            "tags": [
-               "Audio"
-            ],
-            "summary": "音声メタデータ取得",
-            "description": "音声ファイルのメタデータを取得",
-            "parameters": [
-               {
-                  "schema": {
-                     "type": "string"
-                  },
-                  "required": true,
-                  "name": "audioId",
-                  "in": "path"
-               }
-            ],
-            "responses": {
-               "200": {
-                  "description": "メタデータ",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    true
-                                 ]
-                              },
-                              "data": {
-                                 "type": "object",
-                                 "properties": {
-                                    "id": {
-                                       "type": "string"
-                                    },
-                                    "filename": {
-                                       "type": "string"
-                                    },
-                                    "size": {
-                                       "type": "number"
-                                    },
-                                    "format": {
-                                       "type": "string",
-                                       "enum": [
-                                          "webm",
-                                          "mp3",
-                                          "wav",
-                                          "mp4",
-                                          "m4a",
-                                          "flac",
-                                          "ogg"
-                                       ]
-                                    },
-                                    "duration": {
-                                       "type": "number"
-                                    },
-                                    "url": {
-                                       "type": "string"
-                                    },
-                                    "uploadedAt": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "id",
-                                    "filename",
-                                    "size",
-                                    "format",
-                                    "duration",
-                                    "uploadedAt"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "data"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "400": {
-                  "description": "リクエスト不正",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "500": {
-                  "description": "サーバーエラー",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
       "/api/audio/{audioId}/analyze": {
          "post": {
             "tags": [
                "Audio"
             ],
-            "summary": "音声分析ジョブ投入",
-            "description": "音声分析ジョブを非同期で投入（Cloudflare Workers 30秒制限対応）",
+            "summary": "音声分析実行",
+            "description": "アップロード済みの音声を YAMNet で同期分析して結果を返す",
             "parameters": [
                {
                   "schema": {
@@ -1035,7 +523,9 @@
                               "type": "string"
                            },
                            "topK": {
-                              "type": "number"
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20
                            }
                         },
                         "required": [
@@ -1047,7 +537,7 @@
             },
             "responses": {
                "200": {
-                  "description": "ジョブ投入結果とステータスURL",
+                  "description": "YAMNet 分析結果",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -1062,436 +552,68 @@
                               "data": {
                                  "type": "object",
                                  "properties": {
-                                    "jobId": {
-                                       "type": "string"
-                                    },
-                                    "status": {
-                                       "type": "string",
-                                       "enum": [
-                                          "queued",
-                                          "processing",
-                                          "completed",
-                                          "failed"
-                                       ]
-                                    },
-                                    "estimatedDuration": {
-                                       "type": "string"
-                                    },
-                                    "statusUrl": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "jobId",
-                                    "status",
-                                    "statusUrl"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "data"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "400": {
-                  "description": "リクエスト不正",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "500": {
-                  "description": "サーバーエラー",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
-      "/api/audio/{audioId}/analysis/{jobId}/status": {
-         "get": {
-            "tags": [
-               "Audio"
-            ],
-            "summary": "分析ステータス取得",
-            "description": "分析ジョブのステータスと結果を取得",
-            "parameters": [
-               {
-                  "schema": {
-                     "type": "string"
-                  },
-                  "required": true,
-                  "name": "audioId",
-                  "in": "path"
-               },
-               {
-                  "schema": {
-                     "type": "string"
-                  },
-                  "required": true,
-                  "name": "jobId",
-                  "in": "path"
-               }
-            ],
-            "responses": {
-               "200": {
-                  "description": "ジョブステータスと分析結果",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    true
-                                 ]
-                              },
-                              "data": {
-                                 "type": "object",
-                                 "properties": {
-                                    "jobId": {
-                                       "type": "string"
-                                    },
-                                    "status": {
-                                       "type": "string",
-                                       "enum": [
-                                          "queued",
-                                          "processing",
-                                          "completed",
-                                          "failed"
-                                       ]
-                                    },
-                                    "result": {
-                                       "type": "object",
-                                       "properties": {
-                                          "classifications": {
-                                             "type": "array",
-                                             "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                   "label": {
-                                                      "type": "string"
-                                                   },
-                                                   "confidence": {
-                                                      "type": "number"
-                                                   }
-                                                },
-                                                "required": [
-                                                   "label",
-                                                   "confidence"
-                                                ]
+                                    "classifications": {
+                                       "type": "array",
+                                       "items": {
+                                          "type": "object",
+                                          "properties": {
+                                             "label": {
+                                                "type": "string"
+                                             },
+                                             "confidence": {
+                                                "type": "number"
                                              }
                                           },
-                                          "environment": {
-                                             "type": "object",
-                                             "properties": {
-                                                "primary_type": {
-                                                   "type": "string"
-                                                },
-                                                "type_scores": {
-                                                   "type": "object",
-                                                   "additionalProperties": {
-                                                      "type": "number"
-                                                   }
-                                                },
-                                                "description": {
-                                                   "type": "string"
-                                                }
-                                             },
-                                             "required": [
-                                                "primary_type",
-                                                "type_scores",
-                                                "description"
-                                             ]
-                                          },
-                                          "performance_metrics": {
-                                             "type": "object",
-                                             "properties": {
-                                                "yamnet_inference_time": {
-                                                   "type": "number"
-                                                },
-                                                "total_time": {
-                                                   "type": "number"
-                                                },
-                                                "processing_ratio": {
-                                                   "type": "number"
-                                                }
-                                             },
-                                             "required": [
-                                                "yamnet_inference_time",
-                                                "total_time",
-                                                "processing_ratio"
-                                             ]
-                                          }
-                                       },
-                                       "required": [
-                                          "classifications"
-                                       ]
+                                          "required": [
+                                             "label",
+                                             "confidence"
+                                          ]
+                                       }
                                     },
-                                    "error": {
+                                    "environment": {
                                        "type": "object",
                                        "properties": {
-                                          "message": {
+                                          "primary_type": {
                                              "type": "string"
                                           },
-                                          "code": {
+                                          "type_scores": {
+                                             "type": "object",
+                                             "additionalProperties": {
+                                                "type": "number"
+                                             }
+                                          },
+                                          "description": {
                                              "type": "string"
                                           }
                                        },
                                        "required": [
-                                          "message"
+                                          "primary_type",
+                                          "type_scores",
+                                          "description"
                                        ]
                                     },
-                                    "createdAt": {
-                                       "type": "string"
-                                    },
-                                    "startedAt": {
-                                       "type": "string"
-                                    },
-                                    "completedAt": {
-                                       "type": "string"
-                                    },
-                                    "retryCount": {
-                                       "type": "number"
+                                    "performance_metrics": {
+                                       "type": "object",
+                                       "properties": {
+                                          "yamnet_inference_time": {
+                                             "type": "number"
+                                          },
+                                          "total_time": {
+                                             "type": "number"
+                                          },
+                                          "processing_ratio": {
+                                             "type": "number"
+                                          }
+                                       },
+                                       "required": [
+                                          "yamnet_inference_time",
+                                          "total_time",
+                                          "processing_ratio"
+                                       ]
                                     }
                                  },
                                  "required": [
-                                    "jobId",
-                                    "status",
-                                    "createdAt",
-                                    "retryCount"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "data"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "400": {
-                  "description": "リクエスト不正",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "500": {
-                  "description": "サーバーエラー",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
-      "/api/audio/internal/process-queue": {
-         "post": {
-            "tags": [
-               "Internal"
-            ],
-            "summary": "キュー処理",
-            "description": "キューから分析ジョブを取得して処理（内部用・Cron Trigger用）",
-            "responses": {
-               "200": {
-                  "description": "処理結果",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    true
-                                 ]
-                              },
-                              "data": {
-                                 "type": "object",
-                                 "properties": {
-                                    "processedCount": {
-                                       "type": "number"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "processedCount",
-                                    "message"
+                                    "classifications"
                                  ]
                               }
                            },
@@ -1832,6 +954,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",
@@ -2245,6 +1370,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",
@@ -2704,6 +1832,9 @@
                                     "properties": {
                                        "id": {
                                           "type": "string"
+                                       },
+                                       "isOwner": {
+                                          "type": "boolean"
                                        },
                                        "location": {
                                           "type": "object",
@@ -3198,6 +2329,9 @@
                                        "id": {
                                           "type": "string"
                                        },
+                                       "isOwner": {
+                                          "type": "boolean"
+                                       },
                                        "location": {
                                           "type": "object",
                                           "properties": {
@@ -3600,6 +2734,9 @@
                                        "id": {
                                           "type": "string"
                                        },
+                                       "isOwner": {
+                                          "type": "boolean"
+                                       },
                                        "location": {
                                           "type": "object",
                                           "properties": {
@@ -3999,6 +3136,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",
@@ -4461,6 +3601,9 @@
                                  "properties": {
                                     "id": {
                                        "type": "string"
+                                    },
+                                    "isOwner": {
+                                       "type": "boolean"
                                     },
                                     "location": {
                                        "type": "object",
@@ -5074,7 +4217,7 @@
                "Pins"
             ],
             "summary": "音声URL取得",
-            "description": "ピンの音声ファイルの署名付きURLを取得（1時間有効）",
+            "description": "ピンの音声配信URLを取得",
             "parameters": [
                {
                   "schema": {
@@ -5088,7 +4231,7 @@
             ],
             "responses": {
                "200": {
-                  "description": "音声の署名付きURL",
+                  "description": "音声の配信URL",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -5267,6 +4410,229 @@
                         }
                      }
                   }
+               },
+               "500": {
+                  "description": "サーバーエラー",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      },
+      "/api/pins/{id}/audio": {
+         "get": {
+            "tags": [
+               "Pins"
+            ],
+            "summary": "音声ファイル配信",
+            "description": "R2 に保存されたピンの音声データを配信する",
+            "parameters": [
+               {
+                  "schema": {
+                     "type": "string",
+                     "format": "uuid"
+                  },
+                  "required": true,
+                  "name": "id",
+                  "in": "path"
+               }
+            ],
+            "responses": {
+               "200": {
+                  "description": "音声データ"
+               },
+               "206": {
+                  "description": "音声データ（部分取得）"
+               },
+               "400": {
+                  "description": "リクエスト不正",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "401": {
+                  "description": "認証が必要",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "404": {
+                  "description": "対象が見つからない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "416": {
+                  "description": "要求されたバイト範囲が不正"
                },
                "500": {
                   "description": "サーバーエラー",

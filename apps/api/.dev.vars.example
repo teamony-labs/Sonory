@@ -1,17 +1,9 @@
-# Supabase設定（必須）
-# プロジェクトのURLとキーを設定してください
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_KEY=your-service-key
+# wrangler dev のシークレット設定テンプレート
+# このファイルを apps/api/.dev.vars にコピーして使う（Git管理外）
 
-# CORS設定
-# 開発環境のフロントエンドURL
-CORS_ORIGIN=http://localhost:3000
+# Better Auth シークレット（32文字以上のランダム文字列）
+BETTER_AUTH_SECRET=replace-with-random-secret-at-least-32-chars
 
-# Python Audio Analyzer (YAMNet)
-# ローカル開発環境用
-PYTHON_AUDIO_ANALYZER_URL=http://localhost:8000
-PYTHON_AUDIO_ANALYZER_TIMEOUT=120000
-
-# 環境設定
-ENVIRONMENT=development
+# Google OAuth（任意: 設定すると Google アカウント連携が有効になる）
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

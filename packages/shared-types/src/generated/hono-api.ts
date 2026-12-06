@@ -13,7 +13,7 @@ export interface paths {
       }
       /**
        * 基本ヘルスチェック
-       * @description Supabase接続確認付きの基本的なヘルスチェック
+       * @description D1 / R2 接続確認付きの基本的なヘルスチェック
        */
       get: {
          parameters: {
@@ -70,7 +70,7 @@ export interface paths {
       }
       /**
        * 詳細ヘルスチェック
-       * @description 管理者用の詳細なヘルスチェック
+       * @description D1 / R2 / Audio Analyzer の詳細ヘルスチェック
        */
       get: {
          parameters: {
@@ -145,99 +145,6 @@ export interface paths {
       patch?: never
       trace?: never
    }
-   "/api/audio/upload-url": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      get?: never
-      put?: never
-      /**
-       * Presigned URL生成
-       * @description Supabase Storageへの直接アップロード用Presigned URLを生成
-       */
-      post: {
-         parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-         }
-         requestBody: {
-            content: {
-               "application/json": {
-                  fileName: string
-                  userId?: string
-               }
-            }
-         }
-         responses: {
-            /** @description Presigned URLと関連情報 */
-            200: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: true
-                     data: {
-                        uploadUrl: string
-                        filePath: string
-                        expiresAt: string
-                        maxFileSize: number
-                     }
-                  }
-               }
-            }
-            /** @description リクエスト不正 */
-            400: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description サーバーエラー */
-            500: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-         }
-      }
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
    "/api/audio/upload": {
       parameters: {
          query?: never
@@ -262,7 +169,6 @@ export interface paths {
             content: {
                "multipart/form-data": {
                   audio?: unknown
-                  userId?: string
                }
             }
          }
@@ -347,191 +253,6 @@ export interface paths {
       patch?: never
       trace?: never
    }
-   "/api/audio/{filePath}": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      get?: never
-      put?: never
-      post?: never
-      /**
-       * 音声ファイル削除
-       * @description 音声ファイルを削除
-       */
-      delete: {
-         parameters: {
-            query?: never
-            header?: never
-            path: {
-               filePath: string
-            }
-            cookie?: never
-         }
-         requestBody?: never
-         responses: {
-            /** @description 削除結果 */
-            200: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: true
-                     data: {
-                        deleted: boolean
-                        deletedPath: string
-                     }
-                  }
-               }
-            }
-            /** @description リクエスト不正 */
-            400: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description サーバーエラー */
-            500: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-         }
-      }
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
-   "/api/audio/{audioId}/metadata": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      /**
-       * 音声メタデータ取得
-       * @description 音声ファイルのメタデータを取得
-       */
-      get: {
-         parameters: {
-            query?: never
-            header?: never
-            path: {
-               audioId: string
-            }
-            cookie?: never
-         }
-         requestBody?: never
-         responses: {
-            /** @description メタデータ */
-            200: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: true
-                     data: {
-                        id: string
-                        filename: string
-                        size: number
-                        /** @enum {string} */
-                        format:
-                           | "webm"
-                           | "mp3"
-                           | "wav"
-                           | "mp4"
-                           | "m4a"
-                           | "flac"
-                           | "ogg"
-                        duration: number
-                        url?: string
-                        uploadedAt: string
-                     }
-                  }
-               }
-            }
-            /** @description リクエスト不正 */
-            400: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description サーバーエラー */
-            500: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-         }
-      }
-      put?: never
-      post?: never
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
    "/api/audio/{audioId}/analyze": {
       parameters: {
          query?: never
@@ -542,8 +263,8 @@ export interface paths {
       get?: never
       put?: never
       /**
-       * 音声分析ジョブ投入
-       * @description 音声分析ジョブを非同期で投入（Cloudflare Workers 30秒制限対応）
+       * 音声分析実行
+       * @description アップロード済みの音声を YAMNet で同期分析して結果を返す
        */
       post: {
          parameters: {
@@ -565,7 +286,7 @@ export interface paths {
             }
          }
          responses: {
-            /** @description ジョブ投入結果とステータスURL */
+            /** @description YAMNet 分析結果 */
             200: {
                headers: {
                   [name: string]: unknown
@@ -575,209 +296,22 @@ export interface paths {
                      /** @enum {boolean} */
                      success: true
                      data: {
-                        jobId: string
-                        /** @enum {string} */
-                        status: "queued" | "processing" | "completed" | "failed"
-                        estimatedDuration?: string
-                        statusUrl: string
-                     }
-                  }
-               }
-            }
-            /** @description リクエスト不正 */
-            400: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description サーバーエラー */
-            500: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-         }
-      }
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
-   "/api/audio/{audioId}/analysis/{jobId}/status": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      /**
-       * 分析ステータス取得
-       * @description 分析ジョブのステータスと結果を取得
-       */
-      get: {
-         parameters: {
-            query?: never
-            header?: never
-            path: {
-               audioId: string
-               jobId: string
-            }
-            cookie?: never
-         }
-         requestBody?: never
-         responses: {
-            /** @description ジョブステータスと分析結果 */
-            200: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: true
-                     data: {
-                        jobId: string
-                        /** @enum {string} */
-                        status: "queued" | "processing" | "completed" | "failed"
-                        result?: {
-                           classifications: {
-                              label: string
-                              confidence: number
-                           }[]
-                           environment?: {
-                              primary_type: string
-                              type_scores: {
-                                 [key: string]: number
-                              }
-                              description: string
+                        classifications: {
+                           label: string
+                           confidence: number
+                        }[]
+                        environment?: {
+                           primary_type: string
+                           type_scores: {
+                              [key: string]: number
                            }
-                           performance_metrics?: {
-                              yamnet_inference_time: number
-                              total_time: number
-                              processing_ratio: number
-                           }
+                           description: string
                         }
-                        error?: {
-                           message: string
-                           code?: string
+                        performance_metrics?: {
+                           yamnet_inference_time: number
+                           total_time: number
+                           processing_ratio: number
                         }
-                        createdAt: string
-                        startedAt?: string
-                        completedAt?: string
-                        retryCount: number
-                     }
-                  }
-               }
-            }
-            /** @description リクエスト不正 */
-            400: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description サーバーエラー */
-            500: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-         }
-      }
-      put?: never
-      post?: never
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
-   "/api/audio/internal/process-queue": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      get?: never
-      put?: never
-      /**
-       * キュー処理
-       * @description キューから分析ジョブを取得して処理（内部用・Cron Trigger用）
-       */
-      post: {
-         parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-         }
-         requestBody?: never
-         responses: {
-            /** @description 処理結果 */
-            200: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: true
-                     data: {
-                        processedCount: number
-                        message: string
                      }
                   }
                }
@@ -913,6 +447,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1085,6 +620,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1254,6 +790,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1431,6 +968,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1597,6 +1135,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1763,6 +1302,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -1932,6 +1472,7 @@ export interface paths {
                      success: true
                      data: {
                         id: string
+                        isOwner?: boolean
                         location: {
                            lat: number
                            lng: number
@@ -2180,7 +1721,7 @@ export interface paths {
       }
       /**
        * 音声URL取得
-       * @description ピンの音声ファイルの署名付きURLを取得（1時間有効）
+       * @description ピンの音声配信URLを取得
        */
       get: {
          parameters: {
@@ -2193,7 +1734,7 @@ export interface paths {
          }
          requestBody?: never
          responses: {
-            /** @description 音声の署名付きURL */
+            /** @description 音声の配信URL */
             200: {
                headers: {
                   [name: string]: unknown
@@ -2265,6 +1806,135 @@ export interface paths {
                      }
                   }
                }
+            }
+            /** @description サーバーエラー */
+            500: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+         }
+      }
+      put?: never
+      post?: never
+      delete?: never
+      options?: never
+      head?: never
+      patch?: never
+      trace?: never
+   }
+   "/api/pins/{id}/audio": {
+      parameters: {
+         query?: never
+         header?: never
+         path?: never
+         cookie?: never
+      }
+      /**
+       * 音声ファイル配信
+       * @description R2 に保存されたピンの音声データを配信する
+       */
+      get: {
+         parameters: {
+            query?: never
+            header?: never
+            path: {
+               id: string
+            }
+            cookie?: never
+         }
+         requestBody?: never
+         responses: {
+            /** @description 音声データ */
+            200: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content?: never
+            }
+            /** @description 音声データ（部分取得） */
+            206: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content?: never
+            }
+            /** @description リクエスト不正 */
+            400: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 認証が必要 */
+            401: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 対象が見つからない */
+            404: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 要求されたバイト範囲が不正 */
+            416: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content?: never
             }
             /** @description サーバーエラー */
             500: {

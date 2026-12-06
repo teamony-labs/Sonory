@@ -38,6 +38,7 @@ export type SoundPin = {
    primaryLabel: string
    primaryConfidence: number
    isPersisted?: boolean
+   isOwner?: boolean
    weather?: WeatherData
    timeTag?: "朝" | "昼" | "夕" | "夜"
    environment?: string

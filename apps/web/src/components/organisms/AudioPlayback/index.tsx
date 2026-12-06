@@ -54,7 +54,6 @@ export function AudioPlayback({
       results,
       error,
       clearResults,
-      fallbackUsed,
       backendAnalysisResult,
       uploadError,
       uploadedAudioUrl,
@@ -104,7 +103,6 @@ export function AudioPlayback({
          uploadedAudioUrl,
          currentPosition,
          results,
-         fallbackUsed,
       )
 
       if (result.success) {
@@ -180,9 +178,9 @@ export function AudioPlayback({
                                  error={error}
                                  uploadError={uploadError}
                                  pinCreationError={pinCreationError}
-                                 fallbackUsed={fallbackUsed}
                                  backendAnalysisResult={backendAnalysisResult}
                                  onPlacePin={handlePlacePin}
+                                 onRetry={handleContinue}
                                  onClose={handleClose}
                                  pinCreationStatus={pinCreationStatus}
                                  hasPosition={!!currentPosition}

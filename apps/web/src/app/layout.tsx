@@ -16,6 +16,16 @@ const siteUrl =
    process.env.NEXT_PUBLIC_SITE_URL ??
    "https://sonory-web-production.workers.dev"
 
+const jsonLd = JSON.stringify({
+   "@context": "https://schema.org",
+   "@type": "WebApplication",
+   name: "Sonory",
+   url: siteUrl,
+   applicationCategory: "Productivity",
+   operatingSystem: "All",
+   browserRequirements: "Requires JavaScript",
+}).replace(/</g, "\\u003c")
+
 export const metadata: Metadata = {
    title: "Sonory",
    description:
@@ -154,6 +164,7 @@ export default function RootLayout({
             {/* プリロード重要リソース */}
             <link rel="preconnect" href="https://api.mapbox.com" />
             <link rel="preconnect" href="https://api.open-meteo.com" />
+            <script type="application/ld+json">{jsonLd}</script>
          </head>
          <body
             className={`${arialRoundedMTPro.variable} touch-manipulation antialiased`}
