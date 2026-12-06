@@ -72,8 +72,5 @@ export function createAuth(env: Env) {
             },
          }),
       ],
-      advanced: {
-         useSecureCookies: baseURL.startsWith("https://"),
-      },
    })
 }
