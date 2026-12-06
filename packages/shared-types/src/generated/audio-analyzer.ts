@@ -187,6 +187,7 @@ export interface components {
       Body_analyze_audio_upload_api_v1_analyze_audio_upload_post: {
          /**
           * File
+          * Format: binary
           * @description 音声ファイル
           */
          file: string
