@@ -8,38 +8,30 @@ interface FakeAudioSource {
 }
 
 const findAudioSourceMock = vi.fn<() => Promise<FakeAudioSource | null>>()
-const createAudioSignedUrlMock =
-   vi.fn<() => Promise<{ url: string; expiresAt: string }>>()
-const findWithinBoundsMock =
-   vi.fn<
-      () => Promise<
-         Array<{ id: string; location: { lat: number; lng: number } }>
-      >
-   >()
-const findOwnedPinIdsMock =
-   vi.fn<(pinIds: string[], userId: string) => Promise<Set<string>>>()
+const findWithinBoundsMock = vi.fn<
+   (
+      query: unknown,
+      currentUserId?: string,
+   ) => Promise<
+      Array<{
+         id: string
+         isOwner: boolean
+         location: { lat: number; lng: number }
+      }>
+   >
+>()
 
 vi.mock("../repositories/pin.repository", () => ({
    PinRepository: class {
       findAudioSource = findAudioSourceMock
-      createAudioSignedUrl = createAudioSignedUrlMock
       findWithinBounds = findWithinBoundsMock
-      findOwnedPinIds = findOwnedPinIdsMock
    },
 }))
 
-vi.mock("./supabase", () => ({
-   getSupabaseAdmin: () => ({}),
-   getSupabaseUserClient: () => ({}),
-}))
-
-// vi.mock is hoisted, so importing after the mock declarations keeps the
-// module under test wired to the mocked PinRepository/supabase clients.
 const { PinService } = await import("./pin.service")
 
 type ServiceContext = ConstructorParameters<typeof PinService>[0]
 
-/** userId をセットした最小限の fake Hono context */
 function createFakeContext(userId?: string): ServiceContext {
    const vars = new Map<string, unknown>()
    if (userId !== undefined) {
@@ -57,48 +49,33 @@ function createFakeContext(userId?: string): ServiceContext {
 describe("PinService.getAudioUrl", () => {
    beforeEach(() => {
       findAudioSourceMock.mockReset()
-      createAudioSignedUrlMock.mockReset()
    })
 
-   it("公開中のピンはURLを返す", async () => {
+   it("公開中のピンは配信URLを返す", async () => {
       findAudioSourceMock.mockResolvedValue({
          userId: null,
          status: "active",
          filePath: "pins/pin-1/audio.webm",
       })
-      createAudioSignedUrlMock.mockResolvedValue({
-         url: "https://storage.example.com/signed",
-         expiresAt: "2026-01-01T00:00:00.000Z",
-      })
 
       const service = new PinService(createFakeContext())
       const result = await service.getAudioUrl("pin-1")
 
-      expect(result).toEqual({
-         url: "https://storage.example.com/signed",
-         expiresAt: "2026-01-01T00:00:00.000Z",
-      })
+      expect(result.url).toBe("/api/pins/pin-1/audio")
       expect(findAudioSourceMock).toHaveBeenCalledWith("pin-1")
-      expect(createAudioSignedUrlMock).toHaveBeenCalledWith(
-         "pins/pin-1/audio.webm",
-      )
    })
 
-   it("所有者が非公開ピンにアクセスするとURLを返す", async () => {
+   it("所有者が非公開ピンにアクセスすると配信URLを返す", async () => {
       findAudioSourceMock.mockResolvedValue({
          userId: "owner-1",
          status: "processing",
          filePath: "pins/pin-2/audio.webm",
       })
-      createAudioSignedUrlMock.mockResolvedValue({
-         url: "https://storage.example.com/signed-2",
-         expiresAt: "2026-01-01T01:00:00.000Z",
-      })
 
       const service = new PinService(createFakeContext("owner-1"))
       const result = await service.getAudioUrl("pin-2")
 
-      expect(result.url).toBe("https://storage.example.com/signed-2")
+      expect(result.url).toBe("/api/pins/pin-2/audio")
    })
 
    it("他人の非公開ピンは404を投げる", async () => {
@@ -113,7 +90,6 @@ describe("PinService.getAudioUrl", () => {
       await expect(service.getAudioUrl("pin-2")).rejects.toMatchObject({
          statusCode: 404,
       })
-      expect(createAudioSignedUrlMock).not.toHaveBeenCalled()
    })
 
    it("存在しないピンは404を投げる", async () => {
@@ -127,7 +103,6 @@ describe("PinService.getAudioUrl", () => {
       await expect(service.getAudioUrl("missing")).rejects.toMatchObject({
          statusCode: 404,
       })
-      expect(createAudioSignedUrlMock).not.toHaveBeenCalled()
    })
 
    it("ファイルパスが求まらない場合は500を投げる", async () => {
@@ -142,7 +117,6 @@ describe("PinService.getAudioUrl", () => {
       await expect(service.getAudioUrl("pin-3")).rejects.toMatchObject({
          statusCode: 500,
       })
-      expect(createAudioSignedUrlMock).not.toHaveBeenCalled()
    })
 })
 
@@ -154,38 +128,37 @@ describe("PinService.getNearbyPins", () => {
 
    beforeEach(() => {
       findWithinBoundsMock.mockReset()
-      findOwnedPinIdsMock.mockReset()
    })
 
-   it("ログイン時は自分が所有するピンだけ isOwner: true にする", async () => {
+   it("ログインユーザーの userId をリポジトリに渡して周辺ピンを取得する", async () => {
       findWithinBoundsMock.mockResolvedValue([
-         { id: "pin-own", location: { lat: 35.65, lng: 139.7 } },
-         { id: "pin-other", location: { lat: 35.66, lng: 139.71 } },
+         { id: "pin-own", isOwner: true, location: { lat: 35.65, lng: 139.7 } },
+         {
+            id: "pin-other",
+            isOwner: false,
+            location: { lat: 35.66, lng: 139.71 },
+         },
       ])
-      findOwnedPinIdsMock.mockResolvedValue(new Set(["pin-own"]))
 
       const service = new PinService(createFakeContext("user-1"))
       const pins = await service.getNearbyPins(sampleBounds)
 
-      expect(findOwnedPinIdsMock).toHaveBeenCalledWith(
-         ["pin-own", "pin-other"],
-         "user-1",
-      )
+      expect(findWithinBoundsMock).toHaveBeenCalledWith(sampleBounds, "user-1")
       expect(pins.map((p) => ({ id: p.id, isOwner: p.isOwner }))).toEqual([
          { id: "pin-own", isOwner: true },
          { id: "pin-other", isOwner: false },
       ])
    })
 
-   it("未ログイン時は所有者問い合わせをせず全ピン isOwner: false にする", async () => {
+   it("未ログイン時は undefined で周辺ピンを取得する", async () => {
       findWithinBoundsMock.mockResolvedValue([
-         { id: "pin-1", location: { lat: 35.65, lng: 139.7 } },
+         { id: "pin-1", isOwner: false, location: { lat: 35.65, lng: 139.7 } },
       ])
 
       const service = new PinService(createFakeContext())
       const pins = await service.getNearbyPins(sampleBounds)
 
-      expect(findOwnedPinIdsMock).not.toHaveBeenCalled()
+      expect(findWithinBoundsMock).toHaveBeenCalledWith(sampleBounds, undefined)
       expect(pins[0]?.isOwner).toBe(false)
    })
 })

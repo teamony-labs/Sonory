@@ -22,7 +22,7 @@
                "Health"
             ],
             "summary": "基本ヘルスチェック",
-            "description": "Supabase接続確認付きの基本的なヘルスチェック",
+            "description": "D1 / R2 接続確認付きの基本的なヘルスチェック",
             "responses": {
                "200": {
                   "description": "サービス状態",
@@ -115,7 +115,7 @@
                "Health"
             ],
             "summary": "詳細ヘルスチェック",
-            "description": "管理者用の詳細なヘルスチェック",
+            "description": "D1 / R2 / Audio Analyzer の詳細ヘルスチェック",
             "responses": {
                "200": {
                   "description": "詳細サービス状態（正常時）",
@@ -4220,7 +4220,7 @@
                "Pins"
             ],
             "summary": "音声URL取得",
-            "description": "ピンの音声ファイルの署名付きURLを取得（1時間有効）",
+            "description": "ピンの音声配信URLを取得",
             "parameters": [
                {
                   "schema": {
@@ -4234,7 +4234,7 @@
             ],
             "responses": {
                "200": {
-                  "description": "音声の署名付きURL",
+                  "description": "音声の配信URL",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -4269,6 +4269,223 @@
                         }
                      }
                   }
+               },
+               "400": {
+                  "description": "リクエスト不正",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "401": {
+                  "description": "認証が必要",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "404": {
+                  "description": "対象が見つからない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "500": {
+                  "description": "サーバーエラー",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      },
+      "/api/pins/{id}/audio": {
+         "get": {
+            "tags": [
+               "Pins"
+            ],
+            "summary": "音声ファイル配信",
+            "description": "R2 に保存されたピンの音声データを配信する",
+            "parameters": [
+               {
+                  "schema": {
+                     "type": "string",
+                     "format": "uuid"
+                  },
+                  "required": true,
+                  "name": "id",
+                  "in": "path"
+               }
+            ],
+            "responses": {
+               "200": {
+                  "description": "音声データ"
                },
                "400": {
                   "description": "リクエスト不正",

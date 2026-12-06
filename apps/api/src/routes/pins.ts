@@ -218,7 +218,7 @@ const getAudioUrlRoute = createRoute({
    middleware: [rateLimits.getAudioUrl, optionalAuth],
    tags: ["Pins"],
    summary: "音声URL取得",
-   description: "ピンの音声ファイルの署名付きURLを取得（1時間有効）",
+   description: "ピンの音声配信URLを取得",
    request: {
       params: z.object({
          id: z.string().uuid(),
@@ -231,7 +231,27 @@ const getAudioUrlRoute = createRoute({
                schema: ApiSuccessResponseSchema(PinAudioUrlSchema),
             },
          },
-         description: "音声の署名付きURL",
+         description: "音声の配信URL",
+      },
+      ...standardErrorResponses,
+   },
+})
+
+const streamAudioRoute = createRoute({
+   method: "get",
+   path: "/{id}/audio",
+   middleware: [rateLimits.getAudioUrl, optionalAuth],
+   tags: ["Pins"],
+   summary: "音声ファイル配信",
+   description: "R2 に保存されたピンの音声データを配信する",
+   request: {
+      params: z.object({
+         id: z.string().uuid(),
+      }),
+   },
+   responses: {
+      200: {
+         description: "音声データ",
       },
       ...standardErrorResponses,
    },
@@ -486,7 +506,7 @@ app.openapi(nearbyPinsRoute, async (c) => {
 
    // 認証済みレスポンスにはユーザー固有の isOwner が含まれるため共有キャッシュに載せない
    const isAuthenticated = c.get("userId") !== undefined
-   c.header("Vary", "Authorization")
+   c.header("Vary", "Cookie")
    c.header(
       "Cache-Control",
       isAuthenticated
@@ -596,6 +616,23 @@ app.openapi(getAudioUrlRoute, async (c) => {
       },
       200,
    )
+})
+
+app.openapi(streamAudioRoute, async (c) => {
+   const service = new PinService(c)
+   const { id } = c.req.valid("param")
+
+   const object = await service.getAudioObject(id)
+   const headers = new Headers()
+   headers.set("Content-Type", object.httpMetadata?.contentType ?? "audio/webm")
+   headers.set("Content-Length", String(object.size))
+   headers.set("Accept-Ranges", "bytes")
+   headers.set("Cache-Control", "private, max-age=3600")
+
+   return new Response(object.body, {
+      status: 200,
+      headers,
+   })
 })
 
 app.openapi(updatePinRoute, async (c) => {

@@ -1,6 +1,7 @@
 import { app } from "./app"
 import type { Env } from "./types/env"
 
+export { PinBroadcaster } from "./durable-objects/pin-broadcaster"
 export type { Env, Variables } from "./types/env"
 
 /**

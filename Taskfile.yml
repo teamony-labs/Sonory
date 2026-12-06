@@ -81,17 +81,24 @@ tasks:
       - npx turbo clean
       - docker compose down -v --rmi local
 
-  db:dump:
-    desc: 実DBのスキーマを /tmp/sonory-schema-dump.sql にダンプする
+  db:migrate:
+    desc: ローカル D1 にマイグレーションを適用する
+    dir: apps/api
     cmds:
-      - |
-        set -a; . apps/api/.env.db; set +a
-        npx supabase db dump --db-url "$SUPABASE_DB_URL" -f /tmp/sonory-schema-dump.sql
+      - npx wrangler d1 migrations apply DB --local
 
-  db:check:
-    desc: migrations/ が schema.sql に記録されているか検証する
+  db:migrate:staging:
+    desc: ステージング D1 にマイグレーションを適用する
+    dir: apps/api
     cmds:
-      - apps/api/supabase/tools/check_schema_sync.sh
+      - npx wrangler d1 migrations apply DB --remote --env staging
+
+  db:migrate:production:
+    desc: 本番 D1 にマイグレーションを適用する
+    dir: apps/api
+    prompt: 本番 D1 にマイグレーションを適用します。続けますか？
+    cmds:
+      - npx wrangler d1 migrations apply DB --remote --env production
 
   deploy:staging:
     desc: Web と API をステージングにデプロイする

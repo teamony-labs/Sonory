@@ -1,29 +1,34 @@
-import type { Session } from "@supabase/supabase-js"
 import { create } from "zustand"
+
+export interface AuthSessionUser {
+   id: string
+   isAnonymous: boolean
+   email: string | null
+}
 
 interface AuthState {
    isReady: boolean
    userId: string | null
    isAnonymous: boolean
    email: string | null
-   setSession: (session: Session | null) => void
+   setSession: (user: AuthSessionUser | null) => void
 }
 
 /**
  * 認証状態のストア
  *
- * 正は Supabase のセッション。`onAuthStateChange` から更新するだけで永続化しない。
+ * 正は Better Auth のサーバーセッション。起動時と認証操作後に更新するだけで永続化しない。
  */
 export const useAuthStore = create<AuthState>()((set) => ({
    isReady: false,
    userId: null,
    isAnonymous: true,
    email: null,
-   setSession: (session) =>
+   setSession: (user) =>
       set({
          isReady: true,
-         userId: session?.user.id ?? null,
-         isAnonymous: session?.user.is_anonymous ?? true,
-         email: session?.user.email ?? null,
+         userId: user?.id ?? null,
+         isAnonymous: user?.isAnonymous ?? true,
+         email: user?.email ?? null,
       }),
 }))

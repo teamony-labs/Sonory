@@ -7,7 +7,7 @@ import {
    linkGoogleAccount,
    signInWithGoogle,
    signOutToAnonymous,
-} from "@/services/supabase"
+} from "@/services/auth"
 import { useAuthStore } from "@/store/useAuthStore"
 import { useDebugStore } from "@/store/useDebugStore"
 import type { NotificationSettings } from "@/store/useRealtimeStore"

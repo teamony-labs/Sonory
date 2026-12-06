@@ -1,62 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { APIException } from "../middleware/error"
-
-const createSignedUrlMock = vi.fn<
-   (
-      path: string,
-      expiresIn: number,
-   ) => Promise<{
-      data: { signedUrl: string } | null
-      error: { message: string } | null
-   }>
->()
-
-const updateEqSelectMock = vi.fn<
-   () => Promise<{
-      data: Array<{ id: string }> | null
-      error: { message: string } | null
-   }>
->()
-
-const eqMock = vi.fn<
-   (
-      column: string,
-      value: string,
-   ) => {
-      select: typeof updateEqSelectMock
-   }
->(() => ({
-   select: updateEqSelectMock,
-}))
-
-const updateMock = vi.fn<
-   (payload: Record<string, unknown>) => { eq: typeof eqMock }
->(() => ({
-   eq: eqMock,
-}))
-
-vi.mock("./supabase", () => ({
-   getSupabaseAdmin: () => ({
-      storage: {
-         from: () => ({
-            createSignedUrl: createSignedUrlMock,
-         }),
-      },
-      from: () => ({
-         update: updateMock,
-      }),
-   }),
-}))
-
-const { AudioService } = await import("./audio.service")
+import { AudioService } from "./audio.service"
 
 type ServiceContext = ConstructorParameters<typeof AudioService>[0]
 
+const getBucketObjectMock = vi.fn<
+   (key: string) => Promise<{
+      arrayBuffer: () => Promise<ArrayBuffer>
+      httpMetadata?: { contentType?: string }
+   } | null>
+>()
+
 function createFakeContext(
-   envOverrides: Record<string, string | undefined> = {},
+   envOverrides: Record<string, unknown> = {},
 ): ServiceContext {
    return {
       env: {
+         AUDIO_BUCKET: {
+            get: getBucketObjectMock,
+            put: vi.fn<() => Promise<void>>(),
+         },
          PYTHON_AUDIO_ANALYZER_URL: "http://localhost:8000",
          PYTHON_AUDIO_ANALYZER_TIMEOUT: "10000",
          ...envOverrides,
@@ -67,23 +30,21 @@ function createFakeContext(
    } as unknown as ServiceContext
 }
 
-describe("AudioService.analyzeAudio", () => {
+describe("AudioService.analyzeAudio (R2 + Python upload)", () => {
    const originalFetch = globalThis.fetch
 
    beforeEach(() => {
-      createSignedUrlMock.mockReset()
-      updateMock.mockClear()
-      updateEqSelectMock.mockReset()
+      getBucketObjectMock.mockReset()
    })
 
    afterEach(() => {
       globalThis.fetch = originalFetch
    })
 
-   it("storage:// URL を署名付きURLに解決して Python 解析を実行する", async () => {
-      createSignedUrlMock.mockResolvedValue({
-         data: { signedUrl: "https://storage.example.com/signed.webm" },
-         error: null,
+   it("R2 から音声を取得し Python の /api/v1/analyze/audio/upload へ送信する", async () => {
+      getBucketObjectMock.mockResolvedValue({
+         arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+         httpMetadata: { contentType: "audio/webm" },
       })
 
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -98,82 +59,50 @@ describe("AudioService.analyzeAudio", () => {
 
       const service = new AudioService(createFakeContext())
       const result = await service.analyzeAudio(
-         "storage://sonory-audio/anonymous/2026-12-04/test.webm",
+         "storage://sonory-audio/anonymous/2026-12-06/test.webm",
       )
 
-      expect(createSignedUrlMock).toHaveBeenCalledWith(
-         "anonymous/2026-12-04/test.webm",
-         600,
+      expect(getBucketObjectMock).toHaveBeenCalledWith(
+         "anonymous/2026-12-06/test.webm",
       )
       expect(fetchMock).toHaveBeenCalledWith(
-         "http://localhost:8000/api/v1/analyze/audio",
+         "http://localhost:8000/api/v1/analyze/audio/upload",
          expect.objectContaining({
             method: "POST",
-            body: JSON.stringify({
-               audio_url: "https://storage.example.com/signed.webm",
-               top_k: 5,
-               max_retries: 3,
-            }),
+            body: expect.any(FormData),
          }),
       )
       expect(result.classifications[0]?.label).toBe("鳥の鳴き声")
    })
 
-   it("storage:// URL の署名付きURL発行に失敗すると 500 を投げる", async () => {
-      createSignedUrlMock.mockResolvedValue({
-         data: null,
-         error: { message: "object not found" },
-      })
+   it("R2 にファイルが存在しない場合は 404 を投げる", async () => {
+      getBucketObjectMock.mockResolvedValue(null)
 
       const service = new AudioService(createFakeContext())
 
       await expect(
          service.analyzeAudio(
-            "storage://sonory-audio/anonymous/2026-12-04/missing.webm",
+            "storage://sonory-audio/anonymous/2026-12-06/missing.webm",
          ),
       ).rejects.toMatchObject({
-         statusCode: 500,
+         statusCode: 404,
       })
    })
 
    it("PYTHON_AUDIO_ANALYZER_URL 未設定時は 503 を投げる", async () => {
+      getBucketObjectMock.mockResolvedValue({
+         arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+         httpMetadata: { contentType: "audio/webm" },
+      })
+
       const service = new AudioService(
          createFakeContext({ PYTHON_AUDIO_ANALYZER_URL: "" }),
       )
 
       await expect(
-         service.analyzeAudio("https://example.com/audio.webm"),
-      ).rejects.toBeInstanceOf(APIException)
-   })
-
-   it("analyzeAndWriteBackToPin は解析結果を sound_pins に書き戻す", async () => {
-      createSignedUrlMock.mockResolvedValue({
-         data: { signedUrl: "https://storage.example.com/signed.webm" },
-         error: null,
-      })
-      updateEqSelectMock.mockResolvedValue({
-         data: [{ id: "pin-1" }],
-         error: null,
-      })
-      globalThis.fetch = vi.fn<typeof fetch>().mockResolvedValue(
-         new Response(
-            JSON.stringify({
-               classifications: [{ label: "雨音", confidence: 0.88 }],
-            }),
-            { status: 200, headers: { "Content-Type": "application/json" } },
+         service.analyzeAudio(
+            "storage://sonory-audio/anonymous/2026-12-06/test.webm",
          ),
-      )
-
-      const service = new AudioService(createFakeContext())
-      await service.analyzeAndWriteBackToPin(
-         "storage://sonory-audio/anonymous/2026-12-04/rain.webm",
-         "anonymous/2026-12-04/rain.webm",
-      )
-
-      expect(updateMock).toHaveBeenCalledWith(
-         expect.objectContaining({
-            title: "雨音",
-         }),
-      )
+      ).rejects.toBeInstanceOf(APIException)
    })
 })

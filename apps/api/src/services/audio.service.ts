@@ -5,16 +5,19 @@ import type {
 } from "@sonory/shared-types"
 import { ERROR_CODES } from "@sonory/shared-types"
 import { joinUrl } from "@sonory/utils"
+import { eq } from "drizzle-orm"
+import { drizzle } from "drizzle-orm/d1"
+import * as schema from "../db/schema"
+import { soundPins } from "../db/schema"
 import { APIException } from "../middleware/error"
 import { BaseService } from "./base.service"
-import { getSupabaseAdmin } from "./supabase"
 
 /**
- * 音声ファイル処理サービス
+ * 音声ファイル処理サービス（Cloudflare R2 + Python YAMNet）
  *
  * @description
- * Supabase Storage への音声アップロードと、
- * Python YAMNet サービスによる同期分析を提供する。
+ * R2 バケットへの音声アップロードと、
+ * R2 から直接読み出した音声バイトを Python YAMNet サービスへ送る同期分析を提供する。
  */
 export class AudioService extends BaseService {
    private readonly bucketName = "sonory-audio"
@@ -25,73 +28,57 @@ export class AudioService extends BaseService {
       return "AudioService"
    }
 
-   private get supabaseClient() {
-      return getSupabaseAdmin(this.env)
-   }
-
    /**
-    * 音声ファイルを Supabase Storage にアップロードする
+    * 音声ファイルを Cloudflare R2 にアップロードする
     */
    async uploadAudio(file: File, userId?: string): Promise<AudioUploadResult> {
       try {
          this.validateAudioFile(file)
 
-         const fileName = this.generateFileName(file, userId)
-         const filePath = this.generateFilePath(fileName, userId)
+         const resolvedUserId = userId ?? this.userId
+         const fileName = this.generateFileName(file, resolvedUserId)
+         const filePath = this.generateFilePath(fileName, resolvedUserId)
 
-         this.log("info", "Starting audio upload", {
+         this.log("info", "Starting R2 audio upload", {
             fileName,
             filePath,
             fileSize: file.size,
             fileType: file.type,
          })
 
-         const { data, error } = await this.supabaseClient.storage
-            .from(this.bucketName)
-            .upload(filePath, file, {
-               contentType: file.type,
-               upsert: false,
-            })
-
-         if (error) {
-            this.log("error", "Supabase upload error", {
-               error: error.message,
-               filePath,
-            })
-            throw new APIException(
-               ERROR_CODES.STORAGE_ERROR,
-               `Upload failed: ${error.message}`,
-               500,
-            )
-         }
+         const arrayBuffer = await file.arrayBuffer()
+         await this.env.AUDIO_BUCKET.put(filePath, arrayBuffer, {
+            httpMetadata: {
+               contentType: file.type || "audio/webm",
+            },
+         })
 
          const placeholderUrl = `storage://${this.bucketName}/${filePath}`
 
          const metadata: AudioMetadata = {
-            id: data.id || filePath,
+            id: filePath,
             filename: fileName,
             size: file.size,
-            format: this.extractFormat(file),
+            format: this.detectAudioFormat(file),
             duration: 0,
             url: placeholderUrl,
             uploadedAt: new Date().toISOString(),
          }
 
          const result: AudioUploadResult = {
-            audioId: data.id || filePath,
+            audioId: filePath,
             audioUrl: placeholderUrl,
             audioFilePath: filePath,
             metadata,
          }
 
-         this.log("info", "Audio upload completed", {
-            audioId: result.audioId,
+         this.log("info", "R2 audio upload completed", {
             audioFilePath: result.audioFilePath,
          })
 
          return result
       } catch (error) {
-         this.log("error", "Audio upload failed", {
+         this.log("error", "R2 audio upload failed", {
             error: error instanceof Error ? error.message : String(error),
          })
 
@@ -109,22 +96,47 @@ export class AudioService extends BaseService {
    }
 
    /**
-    * 音声URL（またはストレージパス）を署名付きURLに解決し、Python YAMNet で同期分析する
+    * R2 上の音声ファイルを読み出し、Python YAMNet サービスへ直接送信して同期分析する
     */
    async analyzeAudio(
       audioUrl: string,
       audioFilePath?: string,
       topK = 5,
    ): Promise<PythonAnalysisResult> {
-      const playableUrl = await this.resolvePlayableAudioUrl(
-         audioUrl,
-         audioFilePath,
+      const filePath =
+         audioFilePath ?? this.extractFilePathFromAudioUrl(audioUrl)
+
+      if (!filePath) {
+         throw new APIException(
+            ERROR_CODES.INVALID_AUDIO_FORMAT,
+            "Audio file path could not be resolved",
+            400,
+         )
+      }
+
+      const object = await this.env.AUDIO_BUCKET.get(filePath)
+      if (!object) {
+         throw new APIException(
+            ERROR_CODES.STORAGE_ERROR,
+            "Audio file not found in storage",
+            404,
+         )
+      }
+
+      const audioBuffer = await object.arrayBuffer()
+      const contentType = object.httpMetadata?.contentType ?? "audio/webm"
+      const fileName = filePath.split("/").pop() ?? "audio.webm"
+
+      return this.analyzeAudioBytesWithPython(
+         audioBuffer,
+         fileName,
+         contentType,
+         topK,
       )
-      return this.analyzeAudioWithPython(playableUrl, topK)
    }
 
    /**
-    * 音声を分析し、一致する sound_pins レコードへ結果を書き戻す
+    * 音声を分析し、一致する D1 の sound_pins レコードへ結果を書き戻す
     */
    async analyzeAndWriteBackToPin(
       audioUrl: string,
@@ -139,10 +151,12 @@ export class AudioService extends BaseService {
    }
 
    /**
-    * Python YAMNet サービスで音声分析を実行する
+    * Python YAMNet サービスのファイルアップロード解析エンドポイントを呼ぶ
     */
-   async analyzeAudioWithPython(
-      audioUrl: string,
+   async analyzeAudioBytesWithPython(
+      audioBuffer: ArrayBuffer,
+      fileName: string,
+      contentType: string,
       topK = 5,
    ): Promise<PythonAnalysisResult> {
       const pythonServiceUrl = this.env.PYTHON_AUDIO_ANALYZER_URL
@@ -158,24 +172,28 @@ export class AudioService extends BaseService {
       }
 
       try {
-         this.log("info", "Starting Python YAMNet analysis", {
+         this.log("info", "Starting Python YAMNet upload analysis", {
             pythonServiceUrl,
+            fileName,
             topK,
          })
 
+         const formData = new FormData()
+         formData.append(
+            "file",
+            new Blob([audioBuffer], { type: contentType }),
+            fileName,
+         )
+         formData.append("top_k", String(topK))
+
          const response = await fetch(
-            joinUrl(pythonServiceUrl, "/api/v1/analyze/audio"),
+            joinUrl(pythonServiceUrl, "/api/v1/analyze/audio/upload"),
             {
                method: "POST",
                headers: {
-                  "Content-Type": "application/json",
                   "User-Agent": "Sonory-API-Gateway/1.0",
                },
-               body: JSON.stringify({
-                  audio_url: audioUrl,
-                  top_k: topK,
-                  max_retries: 3,
-               }),
+               body: formData,
                signal: AbortSignal.timeout(timeout),
             },
          )
@@ -278,11 +296,6 @@ export class AudioService extends BaseService {
       }
       if (type.includes("wav") || name.endsWith(".wav")) return "wav"
 
-      const extension = name.split(".").pop()
-      if (extension === "webm") return "webm"
-      if (extension === "mp3") return "mp3"
-      if (extension === "wav") return "wav"
-
       return "webm"
    }
 
@@ -300,97 +313,36 @@ export class AudioService extends BaseService {
       return `${prefix}-${timestamp}-${randomId}.${extension}`
    }
 
-   private extractFormat(
-      file: File,
-   ): "webm" | "mp3" | "wav" | "mp4" | "m4a" | "flac" | "ogg" {
-      return this.detectAudioFormat(file)
-   }
-
-   private async resolvePlayableAudioUrl(
-      audioUrl: string,
-      audioFilePath?: string,
-   ): Promise<string> {
-      const filePath =
-         audioFilePath ?? this.extractFilePathFromAudioUrl(audioUrl)
-
-      if (!filePath) {
-         return audioUrl
-      }
-
-      const { data, error } = await this.supabaseClient.storage
-         .from(this.bucketName)
-         .createSignedUrl(filePath, 600)
-
-      if (error || !data) {
-         if (audioUrl.startsWith("storage://")) {
-            throw new APIException(
-               ERROR_CODES.STORAGE_ERROR,
-               `Failed to create signed URL: ${error?.message ?? "Unknown error"}`,
-               500,
-            )
-         }
-
-         this.log(
-            "warn",
-            "Failed to create signed URL, falling back to provided audioUrl",
-            {
-               filePath,
-               error: error?.message,
-            },
-         )
-         return audioUrl
-      }
-
-      return data.signedUrl
-   }
-
    private async writeBackToPin(
       filePath: string | null,
       analysisResult: PythonAnalysisResult,
    ): Promise<void> {
       if (!filePath) {
-         this.log(
-            "warn",
-            "Skipping pin write-back: could not resolve file path",
-            {},
-         )
          return
       }
 
       const topClassification = analysisResult.classifications[0]
+      const db = drizzle(this.env.DB, { schema })
 
-      const { data, error } = await this.supabaseClient
-         .from("sound_pins")
-         .update({
-            ai_analysis_result: {
-               classifications: analysisResult.classifications.map(
-                  (c) => c.label,
-               ),
-               analyzed_at: new Date().toISOString(),
-               ...(topClassification
-                  ? {
-                       topic: topClassification.label,
-                       confidence: topClassification.confidence,
-                    }
-                  : {}),
-            },
-            ...(topClassification ? { title: topClassification.label } : {}),
-         })
-         .eq("audio_file_path", filePath)
-         .select("id")
-
-      if (error) {
-         this.log("error", "Failed to write back analysis result to pin", {
-            filePath,
-            error: error.message,
-         })
-         return
+      const aiPayload = {
+         classifications: analysisResult.classifications.map((c) => c.label),
+         analyzed_at: new Date().toISOString(),
+         ...(topClassification
+            ? {
+                 topic: topClassification.label,
+                 confidence: topClassification.confidence,
+              }
+            : {}),
       }
 
-      this.log("info", "Pin write-back completed", {
-         filePath,
-         matchedCount: data?.length ?? 0,
-      })
+      await db
+         .update(soundPins)
+         .set({
+            aiAnalysisResult: JSON.stringify(aiPayload),
+            updatedAt: new Date().toISOString(),
+            ...(topClassification ? { title: topClassification.label } : {}),
+         })
+         .where(eq(soundPins.audioKey, filePath))
    }
 
    private extractFilePathFromAudioUrl(url: string): string | null {
@@ -399,14 +351,6 @@ export class AudioService extends BaseService {
          return match?.[1] ?? null
       }
 
-      try {
-         const urlObj = new URL(url)
-         const pathMatch = urlObj.pathname.match(
-            /\/object\/(?:sign|public)\/([^?]+)/,
-         )
-         return pathMatch?.[1]?.replace(`${this.bucketName}/`, "") ?? null
-      } catch {
-         return null
-      }
+      return url.includes("/") ? url : null
    }
 }

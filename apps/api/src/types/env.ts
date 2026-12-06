@@ -1,12 +1,18 @@
+import type { PinBroadcaster } from "../durable-objects/pin-broadcaster"
+
 /**
- * Cloudflare Workers 環境変数の型定義。
+ * Cloudflare Workers バインディングと環境変数の型定義。
  */
 export interface Env {
-   ENVIRONMENT: "development" | "production"
+   DB: D1Database
+   AUDIO_BUCKET: R2Bucket
+   PIN_BROADCASTER: DurableObjectNamespace<PinBroadcaster>
+   ENVIRONMENT: "development" | "staging" | "production"
    CORS_ORIGIN?: string
-   SUPABASE_URL: string
-   SUPABASE_ANON_KEY: string
-   SUPABASE_SERVICE_KEY?: string
+   BETTER_AUTH_URL?: string
+   BETTER_AUTH_SECRET?: string
+   GOOGLE_CLIENT_ID?: string
+   GOOGLE_CLIENT_SECRET?: string
    PYTHON_AUDIO_ANALYZER_URL: string
    PYTHON_AUDIO_ANALYZER_TIMEOUT: string
 }
@@ -14,9 +20,9 @@ export interface Env {
 /**
  * Hono コンテキスト変数の型定義。
  *
- * 認証ミドルウェアが検証済みユーザーの UUID をここにセットする。
+ * 認証ミドルウェアが検証済みユーザーの ID をここにセットする。
  */
 export interface Variables {
-   /** 認証済みユーザーのUUID。未認証時は undefined */
+   /** 認証済みユーザーID。未認証時は undefined */
    userId?: string
 }

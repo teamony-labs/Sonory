@@ -6,7 +6,7 @@ const withPWA = require("@ducanh2912/next-pwa").default({
    skipWaiting: true,
    runtimeCaching: [
       {
-         urlPattern: /^https?.*/,
+         urlPattern: /^https?:\/\/(?!.*\/api\/).*/,
          handler: "NetworkFirst",
          options: {
             cacheName: "offlineCache",

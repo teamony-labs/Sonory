@@ -2,12 +2,14 @@ import { OpenAPIHono } from "@hono/zod-openapi"
 import { logger as honoLogger } from "hono/logger"
 import { requestId } from "hono/request-id"
 import { timing } from "hono/timing"
+import { createAuth } from "./lib/auth"
 import { getCorsMiddleware } from "./middleware/cors"
 import { errorHandler } from "./middleware/error"
 import { openApiDocumentConfig } from "./openapi-config"
 import audioRoutes from "./routes/audio"
 import { healthRoutes } from "./routes/health"
 import pinsRoutes from "./routes/pins"
+import realtimeRoutes from "./routes/realtime"
 import type { Env, Variables } from "./types/env"
 import { logger } from "./utils/logger"
 
@@ -69,9 +71,16 @@ export function createApp(): OpenAPIHono<{
       })
    })
 
+   // Better Auth（匿名ログイン・Google OAuth・セッション管理）
+   app.on(["GET", "POST"], "/api/auth/*", (c) => {
+      const auth = createAuth(c.env)
+      return auth.handler(c.req.raw)
+   })
+
    app.route("/api/health", healthRoutes)
    app.route("/api/audio", audioRoutes)
    app.route("/api/pins", pinsRoutes)
+   app.route("/api/realtime", realtimeRoutes)
 
    app.doc("/api/openapi.json", openApiDocumentConfig)
 

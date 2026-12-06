@@ -13,7 +13,7 @@ export interface paths {
       }
       /**
        * 基本ヘルスチェック
-       * @description Supabase接続確認付きの基本的なヘルスチェック
+       * @description D1 / R2 接続確認付きの基本的なヘルスチェック
        */
       get: {
          parameters: {
@@ -70,7 +70,7 @@ export interface paths {
       }
       /**
        * 詳細ヘルスチェック
-       * @description 管理者用の詳細なヘルスチェック
+       * @description D1 / R2 / Audio Analyzer の詳細ヘルスチェック
        */
       get: {
          parameters: {
@@ -1722,7 +1722,7 @@ export interface paths {
       }
       /**
        * 音声URL取得
-       * @description ピンの音声ファイルの署名付きURLを取得（1時間有効）
+       * @description ピンの音声配信URLを取得
        */
       get: {
          parameters: {
@@ -1735,7 +1735,7 @@ export interface paths {
          }
          requestBody?: never
          responses: {
-            /** @description 音声の署名付きURL */
+            /** @description 音声の配信URL */
             200: {
                headers: {
                   [name: string]: unknown
@@ -1750,6 +1750,121 @@ export interface paths {
                      }
                   }
                }
+            }
+            /** @description リクエスト不正 */
+            400: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 認証が必要 */
+            401: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 対象が見つからない */
+            404: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description サーバーエラー */
+            500: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+         }
+      }
+      put?: never
+      post?: never
+      delete?: never
+      options?: never
+      head?: never
+      patch?: never
+      trace?: never
+   }
+   "/api/pins/{id}/audio": {
+      parameters: {
+         query?: never
+         header?: never
+         path?: never
+         cookie?: never
+      }
+      /**
+       * 音声ファイル配信
+       * @description R2 に保存されたピンの音声データを配信する
+       */
+      get: {
+         parameters: {
+            query?: never
+            header?: never
+            path: {
+               id: string
+            }
+            cookie?: never
+         }
+         requestBody?: never
+         responses: {
+            /** @description 音声データ */
+            200: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content?: never
             }
             /** @description リクエスト不正 */
             400: {

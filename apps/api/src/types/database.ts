@@ -1,66 +1,44 @@
 /**
- * Database record types for Supabase tables
+ * D1 の sound_pins テーブルに保存する AI 分析 JSON の型
  */
+export interface SoundPinAiAnalysisJson {
+   transcription?: string
+   emotion?: string
+   topic?: string
+   language?: string
+   confidence?: number
+   summary?: string
+   classifications?: string[]
+   analyzed_at?: string
+}
 
 /**
- * Raw database record for sound_pins table
+ * ピン作成時のリポジトリ入力型
  */
-export interface SoundPinRecord {
-   id: string
-   /**
-    * 所有者の UUID。
-    *
-    * ユーザークライアント経由の読み取りでは列権限により取得できないため省略される。
-    * service_role で読んだ場合のみ値が入る。
-    */
-   user_id?: string | null
-   location: string // PostGIS geography stored as WKT or GeoJSON string
-   audio_url: string
-   audio_file_path: string | null // Permanent file path in storage
-   audio_duration: number
-   audio_format: "webm" | "mp3" | "wav"
-   weather_temperature: number | null
-   weather_condition: string | null
-   weather_wind_speed: number | null
-   weather_humidity: number | null
-   time_tag: "朝" | "昼" | "夕" | "夜" | null
+export interface SoundPinCreateInput {
+   userId: string
+   lat: number
+   lng: number
+   accuracy: number | null
+   audioKey: string
+   audioDuration: number
+   audioFormat: "webm" | "mp3" | "wav"
+   weatherTemperature: number | null
+   weatherCondition: string | null
+   weatherWindSpeed: number | null
+   weatherHumidity: number | null
+   timeTag: "朝" | "昼" | "夕" | "夜" | null
+   aiAnalysisResult: SoundPinAiAnalysisJson | null
    status: "active" | "processing" | "deleted" | "reported"
    title: string | null
-   device_info: string | null
-   created_at: string
-   updated_at: string
-   deleted_at: string | null
-   ai_analysis_result: {
-      transcription?: string
-      emotion?: string
-      topic?: string
-      language?: string
-      confidence?: number
-      summary?: string
-      classifications?: string[]
-      analyzed_at?: string
-   } | null
+   deviceInfo: string | null
 }
 
 /**
- * PostGIS Point type
+ * ピン更新時のリポジトリ入力型
  */
-export interface PostGISPoint {
-   type: "Point"
-   coordinates: [number, number] // [longitude, latitude]
+export interface SoundPinUpdateInput {
+   title?: string | null
+   status?: "active" | "processing" | "deleted" | "reported"
+   aiAnalysisResult?: SoundPinAiAnalysisJson | null
 }
-
-/**
- * Insert data for sound_pins table
- */
-export type SoundPinInsert = Omit<
-   SoundPinRecord,
-   "id" | "created_at" | "updated_at" | "deleted_at"
->
-
-/**
- * Update data for sound_pins table
- */
-export type SoundPinUpdate = Partial<
-   Omit<SoundPinRecord, "id" | "created_at" | "updated_at">
->
