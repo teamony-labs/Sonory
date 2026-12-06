@@ -5,7 +5,7 @@ on:
       branches: [main]
       paths:
          - "apps/api/migrations/**"
-         - "apps/api/wrangler.toml"
+         - "apps/api/wrangler.jsonc"
          - ".github/workflows/db-migrations.yml"
    workflow_dispatch:
 
