@@ -77,7 +77,7 @@ jobs:
                 fi
               }
 
-              TS=$(match_area '^(apps/(web|api)/|packages/|package(-lock)?\.json$|turbo\.json$|\.github/workflows/ci\.yml$)')
+              TS=$(match_area '^(apps/(web|api)/|packages/|package(-lock)?\.json$|turbo\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$|\.github/workflows/ci\.yml$)')
               WEB=$(match_area '^(apps/web/|packages/(shared-types|utils|config)/|package(-lock)?\.json$|turbo\.json$|\.github/workflows/ci\.yml$)')
               API=$(match_area '^(apps/api/|packages/(shared-types|utils|config)/|package(-lock)?\.json$|turbo\.json$|\.github/workflows/ci\.yml$)')
               CONTRACTS=$(match_area '^(apps/api/|packages/(shared-types|python-types)/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)')
