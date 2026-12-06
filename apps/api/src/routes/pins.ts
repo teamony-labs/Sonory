@@ -20,6 +20,10 @@ import { APIException } from "../middleware/error"
 import { onOpenAPIValidationError } from "../middleware/validation"
 import { AudioService } from "../services/audio.service"
 import { PinService } from "../services/pin.service"
+import {
+   buildAudioStreamResponse,
+   buildRangeNotSatisfiableResponse,
+} from "../utils/audio-range"
 import type { Env, Variables } from "../types/api"
 import { logger } from "../utils/logger"
 
@@ -252,6 +256,12 @@ const streamAudioRoute = createRoute({
    responses: {
       200: {
          description: "音声データ",
+      },
+      206: {
+         description: "音声データ（部分取得）",
+      },
+      416: {
+         description: "要求されたバイト範囲が不正",
       },
       ...standardErrorResponses,
    },
@@ -621,18 +631,18 @@ app.openapi(getAudioUrlRoute, async (c) => {
 app.openapi(streamAudioRoute, async (c) => {
    const service = new PinService(c)
    const { id } = c.req.valid("param")
+   const rangeHeader = c.req.header("range")
 
-   const object = await service.getAudioObject(id)
-   const headers = new Headers()
-   headers.set("Content-Type", object.httpMetadata?.contentType ?? "audio/webm")
-   headers.set("Content-Length", String(object.size))
-   headers.set("Accept-Ranges", "bytes")
-   headers.set("Cache-Control", "private, max-age=3600")
+   const result = await service.getAudioObject(
+      id,
+      rangeHeader ? c.req.raw.headers : undefined,
+   )
 
-   return new Response(object.body, {
-      status: 200,
-      headers,
-   })
+   if (result.unsatisfiable) {
+      return buildRangeNotSatisfiableResponse(result.size)
+   }
+
+   return buildAudioStreamResponse(result.object, rangeHeader)
 })
 
 app.openapi(updatePinRoute, async (c) => {

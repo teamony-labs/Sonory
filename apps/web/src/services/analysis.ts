@@ -120,7 +120,7 @@ export async function callBackendAnalysis(
    client: ApiClient = defaultApiClient,
 ): Promise<InferenceResult[]> {
    const result = await client.post<AnalyzeAudioResponse>(
-      `/api/audio/${audioId}/analyze`,
+      `/api/audio/${encodeURIComponent(audioId)}/analyze`,
       { audioUrl, topK: 5 },
    )
 

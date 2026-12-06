@@ -8,7 +8,7 @@ import {
    type UpdatePinRequest,
 } from "@sonory/shared-types"
 import type { Context } from "hono"
-import { getGeoCellName } from "../durable-objects/geo-cell"
+import { getBroadcastGeoCellNames } from "../durable-objects/geo-cell"
 import { APIException } from "../middleware/error"
 import { PinRepository } from "../repositories/pin.repository"
 import type {
@@ -56,6 +56,7 @@ export class PinService extends BaseService {
       }
 
       const pinInput = this.toCreateInput(request, this.userId)
+      this.assertOwnedAudioKey(pinInput.audioKey, this.userId)
       const createdPin = await this.repository.create(pinInput)
 
       this.broadcastPinCreated(createdPin)
@@ -135,11 +136,40 @@ export class PinService extends BaseService {
    }
 
    /**
-    * ピンの音声を R2 から直接取得する（可視性チェック済み）
+    * ピンの音声を R2 から直接取得する（可視性チェック・Range 対応済み）
     */
-   async getAudioObject(id: string): Promise<R2ObjectBody> {
+   async getAudioObject(
+      id: string,
+      rangeHeaders?: Headers,
+   ): Promise<
+      | { object: R2ObjectBody; unsatisfiable?: false }
+      | { unsatisfiable: true; size: number }
+   > {
       const filePath = await this.resolveVisibleAudioKey(id)
-      const object = await this.env.AUDIO_BUCKET.get(filePath)
+      const hasRangeHeader = Boolean(rangeHeaders?.get("range"))
+
+      let object: R2ObjectBody | null
+      try {
+         object = await this.env.AUDIO_BUCKET.get(
+            filePath,
+            hasRangeHeader && rangeHeaders
+               ? { range: rangeHeaders }
+               : undefined,
+         )
+      } catch (error) {
+         if (hasRangeHeader) {
+            const head = await this.env.AUDIO_BUCKET.head(filePath)
+            if (!head) {
+               throw new APIException(
+                  ERROR_CODES.STORAGE_ERROR,
+                  "Audio file not found in storage",
+                  404,
+               )
+            }
+            return { unsatisfiable: true, size: head.size }
+         }
+         throw error
+      }
 
       if (!object) {
          throw new APIException(
@@ -149,7 +179,7 @@ export class PinService extends BaseService {
          )
       }
 
-      return object
+      return { object }
    }
 
    async reportPin(id: string, reason: string): Promise<boolean> {
@@ -189,35 +219,41 @@ export class PinService extends BaseService {
          return
       }
 
-      const cellName = getGeoCellName(pin.location.lat, pin.location.lng)
-      const stub = this.env.PIN_BROADCASTER.getByName(cellName)
-
-      const broadcastPromise = stub
-         .broadcastPinCreated({
-            type: "new_pin",
-            pin: {
-               id: pin.id,
-               location: {
-                  lat: pin.location.lat,
-                  lng: pin.location.lng,
-               },
-               ...(pin.title ? { title: pin.title } : {}),
-               ...(pin.aiAnalysis?.categories.topic
-                  ? { primaryLabel: pin.aiAnalysis.categories.topic }
-                  : {}),
-               ...(pin.aiAnalysis?.categories.confidence !== undefined
-                  ? { confidence: pin.aiAnalysis.categories.confidence }
-                  : {}),
-               createdAt: pin.createdAt,
+      const cellNames = getBroadcastGeoCellNames(
+         pin.location.lat,
+         pin.location.lng,
+      )
+      const payload = {
+         type: "new_pin" as const,
+         pin: {
+            id: pin.id,
+            location: {
+               lat: pin.location.lat,
+               lng: pin.location.lng,
             },
-         })
-         .catch((error) => {
-            this.log("warn", "Failed to broadcast pin creation", {
-               pinId: pin.id,
-               cellName,
-               error: error instanceof Error ? error.message : String(error),
+            ...(pin.title ? { title: pin.title } : {}),
+            ...(pin.aiAnalysis?.categories.topic
+               ? { primaryLabel: pin.aiAnalysis.categories.topic }
+               : {}),
+            ...(pin.aiAnalysis?.categories.confidence !== undefined
+               ? { confidence: pin.aiAnalysis.categories.confidence }
+               : {}),
+            createdAt: pin.createdAt,
+         },
+      }
+
+      const broadcastPromise = Promise.allSettled(
+         cellNames.map((cellName) => {
+            const stub = this.env.PIN_BROADCASTER.getByName(cellName)
+            return stub.broadcastPinCreated(payload).catch((error) => {
+               this.log("warn", "Failed to broadcast pin creation", {
+                  pinId: pin.id,
+                  cellName,
+                  error: error instanceof Error ? error.message : String(error),
+               })
             })
-         })
+         }),
+      )
 
       try {
          this.ctx.executionCtx.waitUntil(broadcastPromise)
@@ -314,6 +350,27 @@ export class PinService extends BaseService {
             ERROR_CODES.INVALID_AUDIO_FORMAT,
             `Invalid audio format: must be one of ${validFormats.join(", ")}`,
             400,
+         )
+      }
+   }
+
+   private assertOwnedAudioKey(audioKey: string, userId: string): void {
+      if (!audioKey) {
+         throw new APIException(
+            ERROR_CODES.INVALID_AUDIO_FORMAT,
+            "Audio file path is required",
+            400,
+         )
+      }
+
+      if (
+         audioKey.split("/").includes("..") ||
+         !audioKey.startsWith(`${userId}/`)
+      ) {
+         throw new APIException(
+            ERROR_CODES.FORBIDDEN,
+            "他のユーザーの音声ファイルは使用できません",
+            403,
          )
       }
    }

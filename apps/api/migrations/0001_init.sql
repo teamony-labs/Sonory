@@ -75,7 +75,8 @@ CREATE TABLE IF NOT EXISTS pin_reports (
   pin_id TEXT NOT NULL REFERENCES sound_pins(id) ON DELETE CASCADE,
   reporter_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
   reason TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  UNIQUE(pin_id, reporter_user_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_session_user_id ON session(user_id);

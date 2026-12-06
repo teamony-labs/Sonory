@@ -1,4 +1,10 @@
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import {
+   integer,
+   real,
+   sqliteTable,
+   text,
+   uniqueIndex,
+} from "drizzle-orm/sqlite-core"
 
 export const user = sqliteTable("user", {
    id: text("id").primaryKey(),
@@ -85,17 +91,26 @@ export const soundPins = sqliteTable("sound_pins", {
    deletedAt: text("deleted_at"),
 })
 
-export const pinReports = sqliteTable("pin_reports", {
-   id: text("id").primaryKey(),
-   pinId: text("pin_id")
-      .notNull()
-      .references(() => soundPins.id, { onDelete: "cascade" }),
-   reporterUserId: text("reporter_user_id").references(() => user.id, {
-      onDelete: "set null",
-   }),
-   reason: text("reason").notNull(),
-   createdAt: text("created_at").notNull(),
-})
+export const pinReports = sqliteTable(
+   "pin_reports",
+   {
+      id: text("id").primaryKey(),
+      pinId: text("pin_id")
+         .notNull()
+         .references(() => soundPins.id, { onDelete: "cascade" }),
+      reporterUserId: text("reporter_user_id").references(() => user.id, {
+         onDelete: "set null",
+      }),
+      reason: text("reason").notNull(),
+      createdAt: text("created_at").notNull(),
+   },
+   (table) => [
+      uniqueIndex("idx_pin_reports_pin_reporter").on(
+         table.pinId,
+         table.reporterUserId,
+      ),
+   ],
+)
 
 export type SoundPinRow = typeof soundPins.$inferSelect
 export type SoundPinInsertRow = typeof soundPins.$inferInsert

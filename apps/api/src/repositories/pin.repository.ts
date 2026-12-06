@@ -4,7 +4,7 @@ import {
    type SearchPinsQuery,
    type SoundPinAPI,
 } from "@sonory/shared-types"
-import { and, desc, eq, gte, lte, ne } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm"
 import { type DrizzleD1Database, drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import { pinReports, type SoundPinRow, soundPins } from "../db/schema"
@@ -327,35 +327,35 @@ export class PinRepository {
    ): Promise<SoundPinAPI[]> {
       try {
          const limit = query.limit ?? 50
+         const conditions = [
+            eq(soundPins.status, "active"),
+            gte(soundPins.lat, query.bounds.south),
+            lte(soundPins.lat, query.bounds.north),
+            gte(soundPins.lng, query.bounds.west),
+            lte(soundPins.lng, query.bounds.east),
+         ]
+
+         if (query.categories && query.categories.length > 0) {
+            const topicExpr = sql<
+               string | null
+            >`json_extract(${soundPins.aiAnalysisResult}, '$.topic')`
+            const categoryCondition = or(
+               inArray(topicExpr, query.categories),
+               inArray(soundPins.title, query.categories),
+            )
+            if (categoryCondition) {
+               conditions.push(categoryCondition)
+            }
+         }
+
          const rows = await this.db
             .select()
             .from(soundPins)
-            .where(
-               and(
-                  eq(soundPins.status, "active"),
-                  gte(soundPins.lat, query.bounds.south),
-                  lte(soundPins.lat, query.bounds.north),
-                  gte(soundPins.lng, query.bounds.west),
-                  lte(soundPins.lng, query.bounds.east),
-               ),
-            )
+            .where(and(...conditions))
             .orderBy(desc(soundPins.createdAt))
             .limit(limit)
 
-         let filtered = rows
-         if (query.categories && query.categories.length > 0) {
-            const categorySet = new Set(query.categories)
-            filtered = rows.filter((row) => {
-               const analysis = this.parseAiAnalysis(row.aiAnalysisResult)
-               return (
-                  (analysis.topic !== undefined &&
-                     categorySet.has(analysis.topic)) ||
-                  (row.title !== null && categorySet.has(row.title))
-               )
-            })
-         }
-
-         return filtered.map((row) => this.toDomainModel(row, currentUserId))
+         return rows.map((row) => this.toDomainModel(row, currentUserId))
       } catch (error) {
          this.logger.error("Failed to find pins within bounds", {
             error: error instanceof Error ? error.message : String(error),
@@ -399,6 +399,17 @@ export class PinRepository {
             )
          }
 
+         if (query.categories && query.categories.length > 0) {
+            const topicExpr = sql<
+               string | null
+            >`json_extract(${soundPins.aiAnalysisResult}, '$.topic')`
+            conditions.push(inArray(topicExpr, query.categories))
+         }
+
+         if (query.weather && query.weather.length > 0) {
+            conditions.push(inArray(soundPins.weatherCondition, query.weather))
+         }
+
          const rows = await this.db
             .select()
             .from(soundPins)
@@ -407,28 +418,7 @@ export class PinRepository {
             .limit(query.limit ?? 50)
             .offset(query.offset ?? 0)
 
-         let filtered = rows
-         if (query.categories && query.categories.length > 0) {
-            const categorySet = new Set(query.categories)
-            filtered = filtered.filter((row) => {
-               const analysis = this.parseAiAnalysis(row.aiAnalysisResult)
-               return (
-                  analysis.topic !== undefined &&
-                  categorySet.has(analysis.topic)
-               )
-            })
-         }
-
-         if (query.weather && query.weather.length > 0) {
-            const weatherSet = new Set(query.weather)
-            filtered = filtered.filter(
-               (row) =>
-                  row.weatherCondition !== null &&
-                  weatherSet.has(row.weatherCondition),
-            )
-         }
-
-         return filtered.map((row) => this.toDomainModel(row, currentUserId))
+         return rows.map((row) => this.toDomainModel(row, currentUserId))
       } catch (error) {
          this.logger.error("Failed to search pins", {
             error: error instanceof Error ? error.message : String(error),
@@ -489,13 +479,18 @@ export class PinRepository {
             return false
          }
 
-         await this.db.insert(pinReports).values({
-            id: crypto.randomUUID(),
-            pinId,
-            reporterUserId: reporterUserId ?? null,
-            reason,
-            createdAt: new Date().toISOString(),
-         })
+         await this.db
+            .insert(pinReports)
+            .values({
+               id: crypto.randomUUID(),
+               pinId,
+               reporterUserId: reporterUserId ?? null,
+               reason,
+               createdAt: new Date().toISOString(),
+            })
+            .onConflictDoNothing({
+               target: [pinReports.pinId, pinReports.reporterUserId],
+            })
 
          return true
       } catch (error) {

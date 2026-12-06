@@ -21,10 +21,19 @@ const findWithinBoundsMock = vi.fn<
    >
 >()
 
+const createPinMock = vi.fn<
+   (input: unknown) => Promise<{
+      id: string
+      location: { lat: number; lng: number }
+      createdAt: string
+   }>
+>()
+
 vi.mock("../repositories/pin.repository", () => ({
    PinRepository: class {
       findAudioSource = findAudioSourceMock
       findWithinBounds = findWithinBoundsMock
+      create = createPinMock
    },
 }))
 
@@ -160,5 +169,66 @@ describe("PinService.getNearbyPins", () => {
 
       expect(findWithinBoundsMock).toHaveBeenCalledWith(sampleBounds, undefined)
       expect(pins[0]?.isOwner).toBe(false)
+   })
+})
+
+describe("PinService.createPin R2 キー所有チェック", () => {
+   beforeEach(() => {
+      createPinMock.mockReset()
+   })
+
+   it("自分の R2 キーを指定したピン作成を許可する", async () => {
+      createPinMock.mockResolvedValue({
+         id: "pin-own",
+         location: { lat: 35.68, lng: 139.76 },
+         createdAt: "2026-12-06T00:00:00Z",
+      })
+      const service = new PinService(createFakeContext("user-a"))
+
+      const created = await service.createPin({
+         location: { lat: 35.68, lng: 139.76 },
+         audio: {
+            url: "storage://sonory-audio/user-a/2026-12-06/mine.webm",
+            duration: 10,
+            format: "webm",
+         },
+         audio_file_path: "user-a/2026-12-06/mine.webm",
+      })
+
+      expect(created.id).toBe("pin-own")
+      expect(createPinMock).toHaveBeenCalledTimes(1)
+   })
+
+   it("他人の R2 キーを指定したピン作成を 403 で拒否する", async () => {
+      const service = new PinService(createFakeContext("user-a"))
+
+      await expect(
+         service.createPin({
+            location: { lat: 35.68, lng: 139.76 },
+            audio: {
+               url: "storage://sonory-audio/user-b/2026-12-06/secret.webm",
+               duration: 10,
+               format: "webm",
+            },
+            audio_file_path: "user-b/2026-12-06/secret.webm",
+         }),
+      ).rejects.toMatchObject({
+         statusCode: 403,
+      })
+      expect(createPinMock).not.toHaveBeenCalled()
+   })
+
+   it("パストラバーサルを含む R2 キーを 403 で拒否する", async () => {
+      const service = new PinService(createFakeContext("user-a"))
+
+      await expect(
+         service.createPin({
+            location: { lat: 35.68, lng: 139.76 },
+            audio_file_path: "user-a/../user-b/2026-12-06/secret.webm",
+         }),
+      ).rejects.toMatchObject({
+         statusCode: 403,
+      })
+      expect(createPinMock).not.toHaveBeenCalled()
    })
 })

@@ -300,9 +300,6 @@
                         "properties": {
                            "audio": {
                               "nullable": true
-                           },
-                           "userId": {
-                              "type": "string"
                            }
                         }
                      }
@@ -4487,6 +4484,9 @@
                "200": {
                   "description": "音声データ"
                },
+               "206": {
+                  "description": "音声データ（部分取得）"
+               },
                "400": {
                   "description": "リクエスト不正",
                   "content": {
@@ -4630,6 +4630,9 @@
                         }
                      }
                   }
+               },
+               "416": {
+                  "description": "要求されたバイト範囲が不正"
                },
                "500": {
                   "description": "サーバーエラー",

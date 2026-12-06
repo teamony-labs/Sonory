@@ -5,7 +5,7 @@ import type {
 } from "@sonory/shared-types"
 import { ERROR_CODES } from "@sonory/shared-types"
 import { joinUrl } from "@sonory/utils"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import { soundPins } from "../db/schema"
@@ -31,13 +31,20 @@ export class AudioService extends BaseService {
    /**
     * 音声ファイルを Cloudflare R2 にアップロードする
     */
-   async uploadAudio(file: File, userId?: string): Promise<AudioUploadResult> {
+   async uploadAudio(file: File): Promise<AudioUploadResult> {
       try {
          this.validateAudioFile(file)
 
-         const resolvedUserId = userId ?? this.userId
-         const fileName = this.generateFileName(file, resolvedUserId)
-         const filePath = this.generateFilePath(fileName, resolvedUserId)
+         if (!this.userId) {
+            throw new APIException(
+               ERROR_CODES.UNAUTHORIZED,
+               "認証セッションが必要です",
+               401,
+            )
+         }
+
+         const fileName = this.generateFileName(file, this.userId)
+         const filePath = this.generateFilePath(fileName, this.userId)
 
          this.log("info", "Starting R2 audio upload", {
             fileName,
@@ -53,10 +60,11 @@ export class AudioService extends BaseService {
             },
          })
 
+         const audioId = crypto.randomUUID()
          const placeholderUrl = `storage://${this.bucketName}/${filePath}`
 
          const metadata: AudioMetadata = {
-            id: filePath,
+            id: audioId,
             filename: fileName,
             size: file.size,
             format: this.detectAudioFormat(file),
@@ -66,7 +74,7 @@ export class AudioService extends BaseService {
          }
 
          const result: AudioUploadResult = {
-            audioId: filePath,
+            audioId,
             audioUrl: placeholderUrl,
             audioFilePath: filePath,
             metadata,
@@ -114,7 +122,10 @@ export class AudioService extends BaseService {
          )
       }
 
-      if (this.userId && !filePath.startsWith(`${this.userId}/`)) {
+      if (
+         filePath.split("/").includes("..") ||
+         (this.userId && !filePath.startsWith(`${this.userId}/`))
+      ) {
          throw new APIException(
             ERROR_CODES.FORBIDDEN,
             "他のユーザーの音声ファイルは分析できません",
@@ -343,6 +354,13 @@ export class AudioService extends BaseService {
             : {}),
       }
 
+      const whereCondition = this.userId
+         ? and(
+              eq(soundPins.audioKey, filePath),
+              eq(soundPins.userId, this.userId),
+           )
+         : eq(soundPins.audioKey, filePath)
+
       await db
          .update(soundPins)
          .set({
@@ -350,7 +368,7 @@ export class AudioService extends BaseService {
             updatedAt: new Date().toISOString(),
             ...(topClassification ? { title: topClassification.label } : {}),
          })
-         .where(eq(soundPins.audioKey, filePath))
+         .where(whereCondition)
    }
 
    private extractFilePathFromAudioUrl(url: string): string | null {

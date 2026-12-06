@@ -119,4 +119,63 @@ describe("AudioService.analyzeAudio (R2 + Python upload)", () => {
       })
       expect(getBucketObjectMock).not.toHaveBeenCalled()
    })
+
+   it("パストラバーサルを含む音声ファイルパスを 403 で拒否する", async () => {
+      const service = new AudioService(createFakeContext({}, "user-a"))
+
+      await expect(
+         service.analyzeAudio(
+            "storage://sonory-audio/user-a/../user-b/secret.webm",
+         ),
+      ).rejects.toMatchObject({
+         statusCode: 403,
+      })
+      expect(getBucketObjectMock).not.toHaveBeenCalled()
+   })
+})
+
+describe("AudioService.uploadAudio", () => {
+   it("スラッシュを含まない UUID の audioId を返し、認証ユーザーのプレフィックスで保存する", async () => {
+      const putMock = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+      const ctx = createFakeContext(
+         {
+            AUDIO_BUCKET: {
+               get: getBucketObjectMock,
+               put: putMock,
+            },
+         },
+         "user-123",
+      )
+      const service = new AudioService(ctx)
+      const file = new File([new Uint8Array([1, 2, 3])], "rec.webm", {
+         type: "audio/webm",
+      })
+
+      const result = await service.uploadAudio(file)
+
+      expect(result.audioId).not.toContain("/")
+      expect(result.audioId).toMatch(
+         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      )
+      expect(result.metadata.id).toBe(result.audioId)
+      expect(result.audioFilePath.startsWith("user-123/")).toBe(true)
+      expect(putMock).toHaveBeenCalledWith(
+         result.audioFilePath,
+         expect.any(ArrayBuffer),
+         expect.objectContaining({
+            httpMetadata: { contentType: "audio/webm" },
+         }),
+      )
+   })
+
+   it("未認証の場合は 401 を投げる", async () => {
+      const service = new AudioService(createFakeContext())
+      const file = new File([new Uint8Array([1, 2, 3])], "rec.webm", {
+         type: "audio/webm",
+      })
+
+      await expect(service.uploadAudio(file)).rejects.toMatchObject({
+         statusCode: 401,
+      })
+   })
 })

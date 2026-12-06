@@ -61,4 +61,28 @@ describe("callBackendAnalysis", () => {
          { label: "鳥の鳴き声", confidence: 0.45 },
       ])
    })
+
+   it("audioId に特殊文字やスラッシュが含まれても URL エンコードする", async () => {
+      const post = vi.fn<ApiClient["post"]>().mockResolvedValue({
+         success: true,
+         data: {
+            classifications: [{ label: "雨の音", confidence: 0.9 }],
+         },
+      })
+
+      const client = { post } as unknown as ApiClient
+      await callBackendAnalysis(
+         "user-1/2026-12-06/rec.webm",
+         "storage://sonory-audio/user-1/2026-12-06/rec.webm",
+         client,
+      )
+
+      expect(post).toHaveBeenCalledWith(
+         "/api/audio/user-1%2F2026-12-06%2Frec.webm/analyze",
+         {
+            audioUrl: "storage://sonory-audio/user-1/2026-12-06/rec.webm",
+            topK: 5,
+         },
+      )
+   })
 })

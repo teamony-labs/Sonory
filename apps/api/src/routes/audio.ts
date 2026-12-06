@@ -43,7 +43,6 @@ const uploadRoute = createRoute({
             "multipart/form-data": {
                schema: z.object({
                   audio: z.any(),
-                  userId: z.string().optional(),
                }),
             },
          },
@@ -107,16 +106,13 @@ app.openapi(uploadRoute, async (c) => {
    try {
       const formData = c.req.valid("form") as {
          audio?: File | string
-         userId?: string
       }
       const fileEntry = formData.audio
-      const userIdEntry = formData.userId
 
       const file =
          fileEntry && typeof fileEntry === "object" && "name" in fileEntry
             ? (fileEntry as File)
             : null
-      const userId = typeof userIdEntry === "string" ? userIdEntry : null
 
       if (!file) {
          throw new APIException(
@@ -134,7 +130,7 @@ app.openapi(uploadRoute, async (c) => {
          )
       }
 
-      const result = await audioService.uploadAudio(file, userId || undefined)
+      const result = await audioService.uploadAudio(file)
 
       return c.json(
          {

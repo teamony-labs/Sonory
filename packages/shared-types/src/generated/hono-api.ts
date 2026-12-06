@@ -169,7 +169,6 @@ export interface paths {
             content: {
                "multipart/form-data": {
                   audio?: unknown
-                  userId?: string
                }
             }
          }
@@ -1866,6 +1865,13 @@ export interface paths {
                }
                content?: never
             }
+            /** @description 音声データ（部分取得） */
+            206: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content?: never
+            }
             /** @description リクエスト不正 */
             400: {
                headers: {
@@ -1922,6 +1928,13 @@ export interface paths {
                      }
                   }
                }
+            }
+            /** @description 要求されたバイト範囲が不正 */
+            416: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content?: never
             }
             /** @description サーバーエラー */
             500: {
