@@ -56,6 +56,19 @@ describe("resolveR2RangeBounds", () => {
          end: 999,
       })
    })
+
+   it("Workers/Miniflare が suffix: undefined を含むオブジェクトを返しても offset/length を正しく扱う", () => {
+      const workersLikeRange = {
+         offset: 0,
+         length: 2,
+         suffix: undefined,
+      } as unknown as R2Range
+
+      expect(resolveR2RangeBounds(workersLikeRange, 100)).toEqual({
+         start: 0,
+         end: 1,
+      })
+   })
 })
 
 describe("isUnsatisfiableByteRange", () => {
@@ -101,9 +114,10 @@ describe("buildAudioStreamResponse", () => {
       expect(res.headers.get("Accept-Ranges")).toBe("bytes")
    })
 
-   it("充足不能な Range では 416 を返し本文ストリームをキャンセルする", () => {
+   it("充足不能な Range では R2 がクランプ済み range を返しても 416 を返し本文ストリームをキャンセルする", () => {
       const { object, cancelSpy } = createFakeR2Object({
          size: 1000,
+         range: { offset: 0, length: 1000 },
       })
 
       const res = buildAudioStreamResponse(object, "bytes=2000-")

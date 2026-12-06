@@ -17,7 +17,7 @@ export function resolveR2RangeBounds(
       return null
    }
 
-   if ("suffix" in range) {
+   if ("suffix" in range && typeof range.suffix === "number") {
       const suffix = Math.min(range.suffix, totalSize)
       if (suffix <= 0) {
          return null
@@ -25,14 +25,19 @@ export function resolveR2RangeBounds(
       return { start: totalSize - suffix, end: totalSize - 1 }
    }
 
-   const start = range.offset ?? 0
+   const start =
+      "offset" in range && typeof range.offset === "number" ? range.offset : 0
    if (start < 0 || start >= totalSize) {
       return null
    }
 
+   const length =
+      "length" in range && typeof range.length === "number"
+         ? range.length
+         : undefined
    const end =
-      range.length !== undefined
-         ? Math.min(start + range.length - 1, totalSize - 1)
+      length !== undefined
+         ? Math.min(start + length - 1, totalSize - 1)
          : totalSize - 1
 
    if (end < start) {
@@ -108,6 +113,11 @@ export function buildAudioStreamResponse(
    headers.set("Cache-Control", "private, max-age=3600")
 
    if (rangeHeader) {
+      if (isUnsatisfiableByteRange(rangeHeader, object.size)) {
+         void object.body.cancel().catch(() => undefined)
+         return buildRangeNotSatisfiableResponse(object.size)
+      }
+
       const bounds = resolveR2RangeBounds(object.range, object.size)
       if (bounds) {
          headers.set(
@@ -120,11 +130,6 @@ export function buildAudioStreamResponse(
             status: 206,
             headers,
          })
-      }
-
-      if (isUnsatisfiableByteRange(rangeHeader, object.size)) {
-         void object.body.cancel().catch(() => undefined)
-         return buildRangeNotSatisfiableResponse(object.size)
       }
    }
 
