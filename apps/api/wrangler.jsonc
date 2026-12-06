@@ -1,0 +1,126 @@
+{
+   "$schema": "../../node_modules/wrangler/config-schema.json",
+   "name": "sonory-api",
+   "main": "src/index.ts",
+   "compatibility_date": "2026-05-29",
+   "compatibility_flags": ["nodejs_compat"],
+   "d1_databases": [
+      {
+         "binding": "DB",
+         "database_name": "sonory-db-dev",
+         "database_id": "00000000-0000-0000-0000-000000000000",
+         "migrations_dir": "migrations",
+      },
+   ],
+   "r2_buckets": [
+      {
+         "binding": "AUDIO_BUCKET",
+         "bucket_name": "sonory-audio-dev",
+      },
+   ],
+   "durable_objects": {
+      "bindings": [
+         {
+            "name": "PIN_BROADCASTER",
+            "class_name": "PinBroadcaster",
+         },
+      ],
+   },
+   "migrations": [
+      {
+         "tag": "v1",
+         "new_sqlite_classes": ["PinBroadcaster"],
+      },
+   ],
+   // 機密情報はローカルでは .dev.vars、本番/ステージングでは wrangler secret put で設定:
+   // BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+   "vars": {
+      "ENVIRONMENT": "development",
+      "PYTHON_AUDIO_ANALYZER_URL": "http://localhost:8000",
+      "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
+      "CORS_ORIGIN": "http://localhost:3000",
+      "BETTER_AUTH_URL": "http://localhost:3000",
+   },
+   "env": {
+      "staging": {
+         "name": "sonory-api-staging",
+         "workers_dev": false,
+         "preview_urls": false,
+         "routes": [
+            {
+               "pattern": "s-api-stg.ojoxux.com",
+               "custom_domain": true,
+            },
+         ],
+         "d1_databases": [
+            {
+               "binding": "DB",
+               "database_name": "sonory-db-staging",
+               "database_id": "67701d9e-5db0-4276-826c-0e0b546fc967",
+               "migrations_dir": "migrations",
+            },
+         ],
+         "r2_buckets": [
+            {
+               "binding": "AUDIO_BUCKET",
+               "bucket_name": "sonory-audio-staging",
+            },
+         ],
+         "durable_objects": {
+            "bindings": [
+               {
+                  "name": "PIN_BROADCASTER",
+                  "class_name": "PinBroadcaster",
+               },
+            ],
+         },
+         "vars": {
+            "ENVIRONMENT": "staging",
+            "PYTHON_AUDIO_ANALYZER_URL": "",
+            "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
+            "CORS_ORIGIN": "https://s-stg.ojoxux.com",
+            "BETTER_AUTH_URL": "https://s-stg.ojoxux.com",
+         },
+      },
+      "production": {
+         "name": "sonory-api-production",
+         "workers_dev": false,
+         "preview_urls": false,
+         "routes": [
+            {
+               "pattern": "s-api.ojoxux.com",
+               "custom_domain": true,
+            },
+         ],
+         "d1_databases": [
+            {
+               "binding": "DB",
+               "database_name": "sonory-db-production",
+               "database_id": "1f291b45-d95d-4afe-bcc9-39bf73e48063",
+               "migrations_dir": "migrations",
+            },
+         ],
+         "r2_buckets": [
+            {
+               "binding": "AUDIO_BUCKET",
+               "bucket_name": "sonory-audio-production",
+            },
+         ],
+         "durable_objects": {
+            "bindings": [
+               {
+                  "name": "PIN_BROADCASTER",
+                  "class_name": "PinBroadcaster",
+               },
+            ],
+         },
+         "vars": {
+            "ENVIRONMENT": "production",
+            "PYTHON_AUDIO_ANALYZER_URL": "",
+            "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
+            "CORS_ORIGIN": "https://s.ojoxux.com",
+            "BETTER_AUTH_URL": "https://s.ojoxux.com",
+         },
+      },
+   },
+}

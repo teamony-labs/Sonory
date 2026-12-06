@@ -214,3 +214,6 @@ secrets/*.pem
 docs
 # Claude Code のエージェント用 worktree
 .claude/worktrees/
+
+# ローカルバックアップ（Supabase 抽出データ等）
+backups/
