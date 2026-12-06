@@ -1,4 +1,8 @@
+import { createRequire } from "node:module"
 import type { NextConfig } from "next"
+
+const require = createRequire(import.meta.url)
+const onVercel = process.env.VERCEL !== undefined && process.env.VERCEL !== ""
 
 const withPWA = require("@ducanh2912/next-pwa").default({
    dest: "public",
@@ -21,19 +25,23 @@ const withPWA = require("@ducanh2912/next-pwa").default({
 })
 
 const nextConfig: NextConfig = {
-   /* config options here */
    reactStrictMode: true,
-   // 👇 next dev による AGENTS.md/CLAUDE.md の自動生成を無効化
+   // next dev / upwind dev による AGENTS.md の自動生成を無効化
    agentRules: false,
-   // 👇 Next.js 16 Turbopack 対応
+   // Next.js 16 Turbopack 対応
    turbopack: {},
-   // 👇 Mapbox 環境変数（任意）
+   // Arkor Upwind アダプター（.arkor/ にデプロイバンドルを出力）
+   ...(onVercel
+      ? {}
+      : {
+           adapterPath: require.resolve("@stayingupwind/adapter"),
+        }),
    env: {
       NEXT_PUBLIC_MAPBOX_TOKEN: process.env.NEXT_PUBLIC_MAPBOX_TOKEN,
       // クライアントから package.json を読めないためここでバージョンを渡す
       NEXT_PUBLIC_APP_VERSION: require("./package.json").version,
    },
-   // 👇 開発環境でのAPI プロキシ設定
+   // API プロキシ設定（同一オリジンで Better Auth Cookie を通す）
    async rewrites() {
       const apiBaseUrl = (
          process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787"

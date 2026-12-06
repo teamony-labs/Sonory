@@ -1,8 +1,10 @@
 # Sonory Web - アプリケーション固有の .gitignore
 # 共通設定はルートレベルの .gitignore で管理
 
-# Next.js固有
+# Next.js / Arkor Upwind
 next-env.d.ts
+.arkor/
+.upwind/
 
 # プロジェクト固有の一時ファイル
 /public/temp/

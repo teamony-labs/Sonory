@@ -15,7 +15,7 @@
 
 | ディレクトリ                 | 内容                                                            |
 | ---------------------------- | --------------------------------------------------------------- |
-| `apps/web`                   | Next.js（OpenNext + Cloudflare Workers）                        |
+| `apps/web`                   | Next.js（Arkor Upwind アダプター）                              |
 | `apps/api`                   | Hono（Cloudflare Workers / D1 / R2 / Durable Objects / Better Auth） |
 | `apps/python-audio-analyzer` | YAMNet による環境音の分類                                       |
 

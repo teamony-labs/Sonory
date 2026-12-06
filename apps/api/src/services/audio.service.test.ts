@@ -13,6 +13,7 @@ const getBucketObjectMock = vi.fn<
 
 function createFakeContext(
    envOverrides: Record<string, unknown> = {},
+   userId?: string,
 ): ServiceContext {
    return {
       env: {
@@ -24,7 +25,7 @@ function createFakeContext(
          PYTHON_AUDIO_ANALYZER_TIMEOUT: "10000",
          ...envOverrides,
       },
-      get: () => undefined,
+      get: (key: string) => (key === "userId" ? userId : undefined),
       set: () => undefined,
       req: { header: () => undefined },
    } as unknown as ServiceContext
@@ -104,5 +105,18 @@ describe("AudioService.analyzeAudio (R2 + Python upload)", () => {
             "storage://sonory-audio/anonymous/2026-12-06/test.webm",
          ),
       ).rejects.toBeInstanceOf(APIException)
+   })
+
+   it("他人の音声ファイルパスを指定すると 403 を投げる", async () => {
+      const service = new AudioService(createFakeContext({}, "user-a"))
+
+      await expect(
+         service.analyzeAudio(
+            "storage://sonory-audio/user-b/2026-12-06/secret.webm",
+         ),
+      ).rejects.toMatchObject({
+         statusCode: 403,
+      })
+      expect(getBucketObjectMock).not.toHaveBeenCalled()
    })
 })

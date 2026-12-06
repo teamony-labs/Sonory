@@ -1,8 +1,8 @@
 # Sonory 開発ガイド
 
 周囲の環境音を10秒録音し、AIが分類して地図上に記録するアプリ。
-Turborepo モノレポ。Web は Next.js (OpenNext + Cloudflare Workers)、API は Hono (Workers)、
-解析は Python (YAMNet)、DB は Supabase (PostgreSQL + PostGIS + pgmq)。
+Turborepo モノレポ。Web は Next.js (Arkor Upwind)、API は Hono (Cloudflare Workers)、
+解析は Python (YAMNet)、DB / Storage / Realtime / 認証は Cloudflare D1 (Drizzle) / R2 / Durable Objects / Better Auth。
 
 このファイルが実体。`CLAUDE.md` はここを参照するだけ。
 
@@ -27,7 +27,6 @@ const createPinRoute = createRoute({
 - 読み取り系は `optionalAuth`（未ログインでも地図を見られる必要がある）
 - 書き込み系は `requireAuth`
 - レート制限は認証より **前**。安いチェックを先に通し、認証処理自体も保護する
-- 内部処理専用は `requireInternalDispatch`
 
 > **事故:** `pins.ts` 10ルートと `audio.ts` 7ルートが認証もレート制限も未適用のまま5ヶ月放置。
 > `DELETE /api/audio/{filePath}` は誰でも任意の音声ファイルを削除できた。
@@ -64,56 +63,25 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 > どれも生成されておらず、`AppHeader` の入りのアニメーションは存在しないまま動いていた。
 > 設定ファイルは `apps/web/` と `packages/config/` の2箇所にあり、どちらも死んでいた。
 
-## DB アクセスは service_role とユーザークライアントを使い分ける
+## DB・ストレージアクセスと所有者チェック
 
-| 用途                   | クライアント               | 理由                                           |
-| ---------------------- | -------------------------- | ---------------------------------------------- |
-| 所有者に基づく書き込み | `getSupabaseUserClient(c)` | RLS の `auth.uid() = user_id` を効かせる       |
-| 読み取り・内部処理     | `getSupabaseAdmin(env)`    | RLS をバイパス。既に条件で絞っている場合に使う |
+- **ユーザーID (`sound_pins.user_id`) は API レスポンスに絶対に含めない**
+  - 代わりに、リクエストの検証済みセッション（Better Auth）と照合した `isOwner: boolean` のみを返す
+  - `GET /api/pins/nearby` は認証済みレスポンスに `Cache-Control: private, no-store` と `Vary: Cookie` を付け、共有キャッシュでの混線を防ぐ
+- **更新・削除は SQL の WHERE 句で `user_id = ownerUserId` を必ず強制する**（[pin.repository.ts](apps/api/src/repositories/pin.repository.ts)）
+- **音声解析（`POST /api/audio/{audioId}/analyze`）は自分の R2 パス（`${userId}/...`）以外は 403 で拒否する**
+- Workers 環境では **D1 バインディングとリクエストヘッダーがリクエストスコープ** のため、`createAuth(env)` やリポジトリをモジュールスコープでキャッシュしない
 
-**`sound_pins.user_id` は列レベルで `anon` / `authenticated` から SELECT 権限を剥奪している。**
-ユーザークライアントでは `WHERE user_id = ...` を書くことすらできない。
-所有者で絞る処理は `service_role` で行い、`userId` は検証済み JWT から導出する。
-
-Workers 環境では **リクエストごとに JWT が異なる**。
-ユーザークライアントをモジュールスコープでキャッシュしてはいけない。
-
-> **事故:** `user_id` が公開読み取りで返っており、位置と時刻からピンを束ねて
+> **事故:** 旧構成で `user_id` が公開読み取りで返っており、位置と時刻からピンを束ねて
 > 個人の行動範囲を推測できる状態だった。
 
-## スキーマの正は `apps/api/supabase/schema.sql`
+## D1 スキーマの正は `apps/api/migrations/` と `apps/api/src/db/schema.ts`
 
-- スキーマ変更は必ず `apps/api/supabase/migrations/` にファイルとして残す
-- **SQL Editor で直接変更しない**
-- **マージする前に適用する。** CI は `migrations/` が `schema.sql` の履歴に載っているかを見る
-- 適用後は実DBをダンプし、`schema.sql` を突き合わせて更新する
-- 変更前に `apps/api/supabase/tools/` の読み取り専用クエリで実DBの現状を確認する
-
-破壊的変更（列の削除、リネーム、制約の追加、権限の剥奪）だけは順序が逆になる。
-先に新旧両対応のコードをデプロイし、**別PRで**あとから適用する。
-1本のPRに追加と破壊を混ぜない。
-
-新しいファイルは `npx supabase migration new <name>` で作る（14桁のUTC）。
-適用は Dashboard の SQL Editor に貼る。各ファイルは末尾で自身を
-`supabase_migrations.schema_migrations` に登録する。
-
-`schema.sql` の更新は実DBのダンプを正として該当箇所を書き換える。
-
-`task db:dump` で `/tmp/sonory-schema-dump.sql` に出力される（`apps/api/.env.db` を読む）。
-
-**ダンプをそのまま `schema.sql` にしない。** postgis が `public` にあるため
-6000行超のうち約2700行が `st_*` への GRANT になり、アプリのスキーマが埋もれる。
-
-> **事故:** 手動実行と SQL Editor 直叩きでファイルと実DBが乖離し、
-> `anon` キーだけで到達できる書き込み経路が6つ開いていた。
->
-> **事故:** 「適用したら `schema.sql` を再生成する」と README に書いてあったが
-> 守られず、8本流した時点で乖離した。適用とマージが別々の出来事だったため。
-> 現在は CI でマージの条件にしている。
->
-> **事故:** `user_id` の列権限を剥奪したマイグレーションを適用した直後、
-> まだ `.select("*")` を使っていた `DELETE` / `PUT` が「permission denied」で
-> 落ちた。破壊的変更をコードより先に流したため。
+- スキーマ変更は必ず `apps/api/migrations/` に連番 SQL（`0002_*.sql` 等）として残し、`apps/api/src/db/schema.ts` と同期させる
+- ローカル適用は `task db:migrate`（`wrangler d1 migrations apply DB --local`）
+- 本番 / ステージング適用は `task db:migrate:staging` / `task db:migrate:production`
+- CI（`.github/workflows/db-migrations.yml`）は PR ごとにローカル D1 へのマイグレーション適用を検証する
+- 破壊的変更（列の削除、リネーム、制約追加）は先に新旧両対応コードをデプロイし、別 PR で後から適用する
 
 ## コメントは既存コードの密度に合わせる
 
@@ -129,19 +97,15 @@ Workers 環境では **リクエストごとに JWT が異なる**。
 
 ## 環境変数の置き場所を間違えない
 
-| ファイル              | 読むもの                        |
-| --------------------- | ------------------------------- |
-| `apps/web/.env.local` | Next.js（`NEXT_PUBLIC_*`）      |
-| `apps/api/.dev.vars`  | wrangler（`SUPABASE_*` など）   |
-| `apps/api/.env.db`    | `supabase db dump` の接続文字列 |
-| ルート `.env`         | docker compose のみ             |
+| ファイル              | 読むもの                                           |
+| --------------------- | -------------------------------------------------- |
+| `apps/web/.env.local` | Next.js / Upwind（`NEXT_PUBLIC_*`）                |
+| `apps/api/.dev.vars`  | wrangler（`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_*`） |
+| ルート `.env`         | docker compose（`audio-analyzer` 用）              |
 
-いずれも隣の `.example` をコピーして作る。`.env.db` は例が無いので
-`SUPABASE_DB_URL=` の1行を書く（Session pooler、ポート 5432）。
+いずれも隣の `.example` をコピーして作る。
 
-`next dev` は `apps/web` を cwd に起動するため、**ルートの `.env` は Next.js に届かない。**
-
-> **事故:** `NEXT_PUBLIC_SUPABASE_*` がどこにも定義されておらず、Realtime が一度も動いていなかった。
+`upwind dev` / `next dev` は `apps/web` を cwd に起動するため、**ルートの `.env` は Next.js に届かない。**
 
 ---
 
@@ -197,7 +161,7 @@ Workers 環境では **リクエストごとに JWT が異なる**。
 ## セキュリティ
 
 - 機密情報は環境変数で管理し、クライアントに露出しない
-- **`SUPABASE_SERVICE_KEY` は RLS をバイパスする。web 側に持ち込まない**
+- **`BETTER_AUTH_SECRET` / `GOOGLE_CLIENT_SECRET` などのシークレットは API 側のみで管理し、web 側に持ち込まない**
 - ユーザー入力は `zod` でスキーマバリデーション
 - `dangerouslySetInnerHTML` を避ける
 - `.env.*` は Git 管理外。サンプルは `.env.example`
@@ -240,18 +204,12 @@ Python 型生成の検証 → OpenAPI 生成型の整合性検証
 ## ローカル起動
 
 ```bash
-task dev    # コンテナ + API :8787 + Web :3000
-task down   # コンテナを停止（API と Web は Ctrl+C で止まる）
+task db:migrate # 初回・マイグレーション追加時（ローカル D1 へ適用）
+task dev        # 解析コンテナ + API :8787 + Web :3000 (Upwind)
+task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
 ```
 
-解析キューは Cron Trigger で消費されるが、`wrangler dev` は Cron を自動実行しない。
-さらに `scheduled` ハンドラは `ENVIRONMENT=development` で早期 return する。
-手で叩く場合:
-
-```bash
-curl -X POST http://localhost:8787/api/audio/internal/process-queue \
-  -H 'Host: scheduled.sonory.internal' -H 'x-sonory-scheduled: true'
-```
+解析は `POST /api/audio/{audioId}/analyze` から R2 の音声バイトを直接 `audio-analyzer`（`/api/v1/analyze/audio/upload`）へ同期送信して完了する（キュー・Cron は廃止済み）。
 
 `wrangler dev` で HTTPS の fetch だけが `internal error; reference = ...` で失敗する場合、
 workerd が CA 証明書を見つけられていない（NixOS 等）。`SSL_CERT_FILE` を設定する。

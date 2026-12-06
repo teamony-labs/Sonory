@@ -114,6 +114,14 @@ export class AudioService extends BaseService {
          )
       }
 
+      if (this.userId && !filePath.startsWith(`${this.userId}/`)) {
+         throw new APIException(
+            ERROR_CODES.FORBIDDEN,
+            "他のユーザーの音声ファイルは分析できません",
+            403,
+         )
+      }
+
       const object = await this.env.AUDIO_BUCKET.get(filePath)
       if (!object) {
          throw new APIException(
