@@ -44,11 +44,19 @@
    "env": {
       "staging": {
          "name": "sonory-api-staging",
+         "workers_dev": false,
+         "preview_urls": false,
+         "routes": [
+            {
+               "pattern": "s-api-stg.ojoxux.com",
+               "custom_domain": true,
+            },
+         ],
          "d1_databases": [
             {
                "binding": "DB",
                "database_name": "sonory-db-staging",
-               "database_id": "replace-with-staging-d1-id",
+               "database_id": "67701d9e-5db0-4276-826c-0e0b546fc967",
                "migrations_dir": "migrations",
             },
          ],
@@ -68,20 +76,27 @@
          },
          "vars": {
             "ENVIRONMENT": "staging",
-            "PYTHON_AUDIO_ANALYZER_URL": "https://python-audio-analyzer.onrender.com",
+            "PYTHON_AUDIO_ANALYZER_URL": "",
             "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
-            "CORS_ORIGIN": "https://sonory-web-staging.workers.dev",
-            "BETTER_AUTH_URL": "https://sonory-web-staging.workers.dev",
+            "CORS_ORIGIN": "https://s-stg.ojoxux.com",
+            "BETTER_AUTH_URL": "https://s-stg.ojoxux.com",
          },
       },
       "production": {
          "name": "sonory-api-production",
-         "workers_dev": true,
+         "workers_dev": false,
+         "preview_urls": false,
+         "routes": [
+            {
+               "pattern": "s-api.ojoxux.com",
+               "custom_domain": true,
+            },
+         ],
          "d1_databases": [
             {
                "binding": "DB",
                "database_name": "sonory-db-production",
-               "database_id": "replace-with-production-d1-id",
+               "database_id": "1f291b45-d95d-4afe-bcc9-39bf73e48063",
                "migrations_dir": "migrations",
             },
          ],
@@ -101,10 +116,10 @@
          },
          "vars": {
             "ENVIRONMENT": "production",
-            "PYTHON_AUDIO_ANALYZER_URL": "https://python-audio-analyzer.onrender.com",
+            "PYTHON_AUDIO_ANALYZER_URL": "",
             "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
-            "CORS_ORIGIN": "https://sonory-web-production.workers.dev",
-            "BETTER_AUTH_URL": "https://sonory-web-production.workers.dev",
+            "CORS_ORIGIN": "https://s.ojoxux.com",
+            "BETTER_AUTH_URL": "https://s.ojoxux.com",
          },
       },
    },
