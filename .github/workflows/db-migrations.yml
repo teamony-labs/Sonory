@@ -6,6 +6,7 @@ on:
       paths:
          - "apps/api/migrations/**"
          - "apps/api/wrangler.toml"
+         - ".github/workflows/db-migrations.yml"
    workflow_dispatch:
 
 jobs:
@@ -26,4 +27,4 @@ jobs:
 
          - name: Apply D1 migrations locally
            working-directory: apps/api
-           run: npx wrangler d1 migrations apply DB --local --yes
+           run: npx wrangler d1 migrations apply DB --local --force
