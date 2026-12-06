@@ -12,9 +12,7 @@ const arialRoundedMTPro = localFont({
    display: "swap",
 })
 
-const siteUrl =
-   process.env.NEXT_PUBLIC_SITE_URL ??
-   "https://sonory-web-production.workers.dev"
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://s.ojoxux.com"
 
 const jsonLd = JSON.stringify({
    "@context": "https://schema.org",
