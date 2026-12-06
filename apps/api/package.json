@@ -29,7 +29,7 @@
       "@hono/zod-validator": "^0.9.1",
       "@sonory/shared-types": "file:../../packages/shared-types",
       "@sonory/utils": "file:../../packages/utils",
-      "better-auth": "^1.5.0",
+      "better-auth": "^1.7.29",
       "drizzle-orm": "^0.45.4",
       "hono": "^4.13.23",
       "vite": "^8.4.1",
