@@ -17,12 +17,14 @@ const DEV_FALLBACK_SECRET = "sonory-dev-secret-change-in-production-min-32chars"
  */
 export function createAuth(env: Env) {
    const db = drizzle(env.DB, { schema })
-   const isProduction = env.ENVIRONMENT === "production"
+   const isHosted = env.ENVIRONMENT !== "development"
    const secret =
-      env.BETTER_AUTH_SECRET || (isProduction ? "" : DEV_FALLBACK_SECRET)
+      env.BETTER_AUTH_SECRET || (isHosted ? "" : DEV_FALLBACK_SECRET)
 
-   if (isProduction && !secret) {
-      throw new Error("BETTER_AUTH_SECRET is required in production")
+   if (isHosted && !secret) {
+      throw new Error(
+         `BETTER_AUTH_SECRET is required in ${env.ENVIRONMENT} environment`,
+      )
    }
 
    const baseURL = env.BETTER_AUTH_URL || "http://localhost:3000"
@@ -70,8 +72,5 @@ export function createAuth(env: Env) {
             },
          }),
       ],
-      advanced: {
-         useSecureCookies: isProduction,
-      },
    })
 }
