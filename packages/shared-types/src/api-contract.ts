@@ -109,12 +109,6 @@ export const CreatePinRequestSchema = z.object({
    deviceInfo: z.string().optional(),
 })
 
-export const UpdatePinRequestSchema = z.object({
-   title: z.string().max(200).optional(),
-   status: z.enum(["active", "processing", "deleted", "reported"]).optional(),
-   aiAnalysis: AiAnalysisSchema.optional(),
-})
-
 export const NearbyPinsQueryParamsSchema = z.object({
    north: z.coerce.number().min(-90).max(90),
    south: z.coerce.number().min(-90).max(90),
@@ -124,46 +118,10 @@ export const NearbyPinsQueryParamsSchema = z.object({
    categories: z.array(z.string()).optional(),
 })
 
-export const SearchPinsQueryParamsSchema = z.object({
-   lat: z.coerce.number().min(-90).max(90).optional(),
-   lng: z.coerce.number().min(-180).max(180).optional(),
-   radius: z.coerce.number().positive().optional(),
-   startTime: z.string().datetime().optional(),
-   endTime: z.string().datetime().optional(),
-   categories: z.array(z.string()).optional(),
-   weather: z.array(z.string()).optional(),
-   limit: z.coerce.number().positive().max(100).optional(),
-   offset: z.coerce.number().nonnegative().optional(),
-})
-
 export const NearbyPinsQuerySchema = z.object({
    bounds: MapBoundsSchema,
    limit: z.number().positive().max(100).default(50),
    categories: z.array(z.string()).optional(),
-})
-
-export const SearchPinsQuerySchema = z.object({
-   location: z
-      .object({
-         lat: z.number(),
-         lng: z.number(),
-         radius: z.number().positive(),
-      })
-      .optional(),
-   timeRange: z
-      .object({
-         start: z.string().datetime(),
-         end: z.string().datetime(),
-      })
-      .optional(),
-   categories: z.array(z.string()).optional(),
-   weather: z.array(z.string()).optional(),
-   limit: z.number().positive().max(100).default(50),
-   offset: z.number().nonnegative().default(0),
-})
-
-export const ReportPinRequestSchema = z.object({
-   reason: z.string().min(10).max(1000),
 })
 
 export const PinAudioUrlSchema = z.object({
@@ -192,6 +150,4 @@ export type ApiWeatherData = z.infer<typeof ApiWeatherDataSchema>
 export type ApiError = z.infer<typeof ApiErrorSchema>
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>
 export type CreatePinRequest = z.infer<typeof CreatePinRequestSchema>
-export type UpdatePinRequest = z.infer<typeof UpdatePinRequestSchema>
 export type NearbyPinsQuery = z.infer<typeof NearbyPinsQuerySchema>
-export type SearchPinsQuery = z.infer<typeof SearchPinsQuerySchema>

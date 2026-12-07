@@ -108,8 +108,6 @@ export type InferenceState = {
    error: Error | null
    /** 分析状態 */
    analysisStatus: AnalysisStatus
-   /** バックエンド分析結果 */
-   backendAnalysisResult: PythonAnalysisResult | null
    /** 分析エラー */
    analysisError: string | null
    /** 最後に分析した音声ID */
@@ -122,15 +120,8 @@ export type InferenceState = {
    setResults: (results: InferenceResult[]) => void
    /** 推論エラーの設定 */
    setError: (error: Error | null) => void
-   /** バックエンドで音声分析 */
-   analyzeAudioWithBackend: (
-      audioId: string,
-      audioUrl: string,
-   ) => Promise<InferenceResult[]>
    /** 分析状態設定 */
    setAnalysisStatus: (status: AnalysisStatus) => void
-   /** バックエンド分析結果設定 */
-   setBackendAnalysisResult: (result: PythonAnalysisResult) => void
    /** 分析状態クリア */
    clearAnalysisState: () => void
 }

@@ -6,45 +6,6 @@
       "version": "0.1.0"
    },
    "paths": {
-      "/api/v1/analyze/audio": {
-         "post": {
-            "summary": "音響分析実行",
-            "description": "音声ファイルをYAMNetで分析し、日本語カテゴリと環境タイプを返却します",
-            "operationId": "analyze_audio_url_api_v1_analyze_audio_post",
-            "requestBody": {
-               "content": {
-                  "application/json": {
-                     "schema": {
-                        "$ref": "#/components/schemas/AudioAnalysisRequest"
-                     }
-                  }
-               },
-               "required": true
-            },
-            "responses": {
-               "200": {
-                  "description": "Successful Response",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "$ref": "#/components/schemas/AnalysisResult"
-                        }
-                     }
-                  }
-               },
-               "422": {
-                  "description": "Validation Error",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "$ref": "#/components/schemas/HTTPValidationError"
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
       "/api/v1/analyze/audio/upload": {
          "post": {
             "summary": "音響分析実行（ファイルアップロード）",
@@ -96,27 +57,6 @@
                      "application/json": {
                         "schema": {
                            "$ref": "#/components/schemas/HealthResponse"
-                        }
-                     }
-                  }
-               }
-            }
-         }
-      },
-      "/api/v1/stats": {
-         "get": {
-            "summary": "分析統計取得",
-            "description": "音響分析の統計情報を取得します",
-            "operationId": "get_analysis_stats_api_v1_stats_get",
-            "responses": {
-               "200": {
-                  "description": "Successful Response",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "additionalProperties": true,
-                           "type": "object",
-                           "title": "Response Get Analysis Stats Api V1 Stats Get"
                         }
                      }
                   }
@@ -175,40 +115,6 @@
             ],
             "title": "AnalysisResult",
             "description": "総合分析結果\n\n音響分析の完全な結果を表現します。"
-         },
-         "AudioAnalysisRequest": {
-            "properties": {
-               "audio_url": {
-                  "type": "string",
-                  "maxLength": 2083,
-                  "minLength": 1,
-                  "format": "uri",
-                  "title": "Audio Url",
-                  "description": "音声ファイルのURL"
-               },
-               "top_k": {
-                  "type": "integer",
-                  "maximum": 20.0,
-                  "minimum": 1.0,
-                  "title": "Top K",
-                  "description": "返却する上位分類結果数",
-                  "default": 5
-               },
-               "max_retries": {
-                  "type": "integer",
-                  "maximum": 10.0,
-                  "minimum": 0.0,
-                  "title": "Max Retries",
-                  "description": "最大リトライ回数",
-                  "default": 3
-               }
-            },
-            "type": "object",
-            "required": [
-               "audio_url"
-            ],
-            "title": "AudioAnalysisRequest",
-            "description": "音響分析リクエスト（URL指定）\n\n音声URLを指定して分析を要求するためのスキーマ。"
          },
          "AudioMetadata": {
             "properties": {

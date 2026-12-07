@@ -113,8 +113,6 @@ export function useRealtime(
       updateUserLocation,
    } = useRealtimeStore()
 
-   // const { mergeLocalAndPersistedPins } = useSoundPinStore()
-
    // 前回の購読情報を保持
    const lastSubscriptionRef = useRef<{
       channelId: string
@@ -229,23 +227,29 @@ export function useRealtime(
    }, [autoRequestPermission, isConnected])
 
    // 新しい通知の処理
-   useEffect(() => {
-      const unreadNotifications = recentNotifications.filter((n) => !n.isRead)
+   const notifyNewPinsEvent = useEffectEvent(
+      (notifications: typeof recentNotifications) => {
+         const unreadNotifications = notifications.filter((n) => !n.isRead)
 
-      for (const notification of unreadNotifications) {
-         if (notification.type === "new_pin" && notification.data) {
-            // PWA通知を送信
-            sendNewPinNotification(
-               {
-                  id: notification.pinId,
-                  title: notification.data.title,
-                  primaryLabel: notification.data.primaryLabel,
-                  location: notification.location,
-               },
-               notification.distance,
-            )
+         for (const notification of unreadNotifications) {
+            if (notification.type === "new_pin" && notification.data) {
+               sendNewPinNotification(
+                  {
+                     id: notification.pinId,
+                     title: notification.data.title,
+                     primaryLabel: notification.data.primaryLabel,
+                     location: notification.location,
+                  },
+                  notification.distance,
+                  !notificationSettings.soundEnabled,
+               )
+            }
          }
-      }
+      },
+   )
+
+   useEffect(() => {
+      notifyNewPinsEvent(recentNotifications)
    }, [recentNotifications])
 
    // クリーンアップ
@@ -306,19 +310,4 @@ export function useMapRealtime(userLocation: LocationData | null) {
       ...realtime,
       updateSubscription,
    }
-}
-
-/**
- * 通知のみのリアルタイムフック
- *
- * @description
- * 地図表示を伴わない通知のみの機能を提供します。
- * 設定画面やバックグラウンド処理で使用することを想定しています。
- */
-export function useNotificationRealtime() {
-   return useRealtime({
-      autoConnect: true,
-      autoRequestPermission: false,
-      autoSubscribeOnBoundsChange: false,
-   })
 }

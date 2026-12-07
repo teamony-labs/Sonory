@@ -2,7 +2,7 @@
 
 import type mapboxgl from "mapbox-gl"
 import { useCallback, useEffect, useRef } from "react"
-import type { GeoJSONLineStringFeature, LocationData } from "../mapbox.types"
+import type { LocationData } from "../mapbox.types"
 
 interface UseMapCenteringOptions {
    map: mapboxgl.Map | null
@@ -89,26 +89,6 @@ export function useMapCentering({
             essential: true,
             duration: 2000,
          })
-      }
-
-      if (map.getSource("user-path")) {
-         const source = map.getSource("user-path") as mapboxgl.GeoJSONSource
-
-         const newCoord: [number, number] = [
-            position.longitude,
-            position.latitude,
-         ]
-
-         const pathData: GeoJSONLineStringFeature = {
-            type: "Feature",
-            properties: {},
-            geometry: {
-               type: "LineString",
-               coordinates: [newCoord],
-            },
-         }
-
-         source.setData(pathData)
       }
    }, [map, position, mapStyleLoaded])
 

@@ -19,8 +19,3 @@ export type AppMiddleware = MiddlewareHandler<{
    Bindings: Env
    Variables: Variables & { requestId: string }
 }>
-
-/**
- * ルートハンドラーの型定義
- */
-export type AppHandler = (c: AppContext) => Response | Promise<Response>

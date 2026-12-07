@@ -36,5 +36,4 @@ export interface UsePinAudioPlayerReturn {
    handleSeek: (event: React.MouseEvent<HTMLDivElement>) => void
    handleClose: () => void
    progressPercentage: number
-   formatConfidence: (confidence: number) => string
 }

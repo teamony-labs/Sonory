@@ -6,7 +6,6 @@ YAMNetClassifierとAudioProcessorを統合した音響分析サービス。
 """
 
 import time
-from pathlib import Path
 from typing import Any
 
 import structlog
@@ -65,74 +64,15 @@ class AudioAnalyzer:
     YAMNetとAudioProcessorを統合し、音響分析の全体フローを管理します。
     """
 
-    def __init__(self, yamnet_manager: YAMNetManager, audio_timeout: float = 30.0):
+    def __init__(self, yamnet_manager: YAMNetManager):
         """
         AudioAnalyzerを初期化
 
         Args:
             yamnet_manager: 初期化済みのYAMNetManager
-            audio_timeout: 音声処理のタイムアウト（秒）
         """
         self.yamnet_manager = yamnet_manager
-        self.audio_processor = AudioProcessor(timeout=audio_timeout)
-        self._analyzer_stats = {
-            "total_analyses": 0,
-            "successful_analyses": 0,
-            "failed_analyses": 0,
-            "total_processing_time": 0.0,
-        }
-
-    async def analyze_audio_from_url(
-        self, audio_url: str, top_k: int = 5, max_retries: int = 3
-    ) -> AnalysisResult:
-        """
-        URLから音声を取得して分析
-
-        Args:
-            audio_url: 音声ファイルのURL
-            top_k: 返却する上位分類結果数
-            max_retries: 最大リトライ回数
-
-        Returns:
-            音響分析結果
-
-        Raises:
-            ValueError: URL形式が不正
-            RuntimeError: 分析処理に失敗
-        """
-        logger.info("Starting audio analysis from URL", url=audio_url, top_k=top_k)
-
-        start_time = time.time()
-        self._analyzer_stats["total_analyses"] += 1
-
-        try:
-            # 音声を前処理
-            processed_audio = await self.audio_processor.process_audio_from_url(
-                audio_url, max_retries=max_retries
-            )
-
-            # YAMNet分析を実行
-            result = await self._perform_analysis(processed_audio, top_k)
-
-            processing_time = time.time() - start_time
-            result.performance_metrics["total_time"] = processing_time
-
-            self._analyzer_stats["successful_analyses"] += 1
-            self._analyzer_stats["total_processing_time"] += processing_time
-
-            logger.info(
-                "Audio analysis completed successfully",
-                url=audio_url,
-                processing_time=processing_time,
-                classifications_count=len(result.classifications),
-            )
-
-            return result
-
-        except Exception as e:
-            self._analyzer_stats["failed_analyses"] += 1
-            logger.error("Audio analysis failed", url=audio_url, error=str(e))
-            raise RuntimeError(f"Audio analysis failed: {e}") from e
+        self.audio_processor = AudioProcessor()
 
     async def analyze_audio_from_bytes(
         self, audio_bytes: bytes, filename_hint: str | None = None, top_k: int = 5
@@ -160,22 +100,16 @@ class AudioAnalyzer:
         )
 
         start_time = time.time()
-        self._analyzer_stats["total_analyses"] += 1
 
         try:
-            # 音声を前処理
             processed_audio = await self.audio_processor.process_audio_from_bytes(
                 audio_bytes, filename_hint=filename_hint
             )
 
-            # YAMNet分析を実行
             result = await self._perform_analysis(processed_audio, top_k)
 
             processing_time = time.time() - start_time
             result.performance_metrics["total_time"] = processing_time
-
-            self._analyzer_stats["successful_analyses"] += 1
-            self._analyzer_stats["total_processing_time"] += processing_time
 
             logger.info(
                 "Audio analysis completed successfully",
@@ -187,66 +121,7 @@ class AudioAnalyzer:
             return result
 
         except Exception as e:
-            self._analyzer_stats["failed_analyses"] += 1
             logger.error("Audio analysis from bytes failed", error=str(e))
-            raise RuntimeError(f"Audio analysis failed: {e}") from e
-
-    async def analyze_audio_from_file(
-        self, file_path: str | Path, top_k: int = 5
-    ) -> AnalysisResult:
-        """
-        ファイルから音声を分析
-
-        Args:
-            file_path: 音声ファイルのパス
-            top_k: 返却する上位分類結果数
-
-        Returns:
-            音響分析結果
-
-        Raises:
-            FileNotFoundError: ファイルが存在しない
-            RuntimeError: 分析処理に失敗
-        """
-        file_path = Path(file_path)
-        logger.info(
-            "Starting audio analysis from file", file_path=str(file_path), top_k=top_k
-        )
-
-        start_time = time.time()
-        self._analyzer_stats["total_analyses"] += 1
-
-        try:
-            # 音声を前処理
-            processed_audio = await self.audio_processor.process_audio_from_file(
-                file_path
-            )
-
-            # YAMNet分析を実行
-            result = await self._perform_analysis(processed_audio, top_k)
-
-            processing_time = time.time() - start_time
-            result.performance_metrics["total_time"] = processing_time
-
-            self._analyzer_stats["successful_analyses"] += 1
-            self._analyzer_stats["total_processing_time"] += processing_time
-
-            logger.info(
-                "Audio analysis completed successfully",
-                file_path=str(file_path),
-                processing_time=processing_time,
-                classifications_count=len(result.classifications),
-            )
-
-            return result
-
-        except Exception as e:
-            self._analyzer_stats["failed_analyses"] += 1
-            logger.error(
-                "Audio analysis from file failed",
-                file_path=str(file_path),
-                error=str(e),
-            )
             raise RuntimeError(f"Audio analysis failed: {e}") from e
 
     async def _perform_analysis(
@@ -268,7 +143,6 @@ class AudioAnalyzer:
         try:
             classifier = self.yamnet_manager.get_classifier()
 
-            # YAMNet分類を実行
             yamnet_start = time.time()
             japanese_results, env_scores, primary_env = classifier.classify_audio(
                 processed_audio.waveform,
@@ -277,7 +151,6 @@ class AudioAnalyzer:
             )
             yamnet_time = time.time() - yamnet_start
 
-            # 結果を構造化
             classifications = [
                 ClassificationResult(
                     label=str(result["label"]), confidence=float(result["confidence"])
@@ -318,13 +191,6 @@ class AudioAnalyzer:
     ) -> str:
         """
         環境タイプの説明を生成
-
-        Args:
-            primary_env: 主要環境タイプ
-            env_scores: 環境タイプ別信頼度
-
-        Returns:
-            環境の説明文
         """
         env_descriptions = {
             "urban": "都市環境：交通音や人工的な音が支配的",
@@ -335,7 +201,6 @@ class AudioAnalyzer:
 
         base_description = env_descriptions.get(primary_env, f"{primary_env}環境")
 
-        # 信頼度が高い他の環境要素も含める
         significant_others = [
             env
             for env, score in env_scores.items()
@@ -348,46 +213,17 @@ class AudioAnalyzer:
 
         return base_description
 
-    def get_analyzer_stats(self) -> dict[str, Any]:
-        """
-        分析統計を取得
-
-        Returns:
-            分析統計情報
-        """
-        stats = self._analyzer_stats.copy()
-        if stats["successful_analyses"] > 0:
-            stats["average_processing_time"] = (
-                stats["total_processing_time"] / stats["successful_analyses"]
-            )
-        else:
-            stats["average_processing_time"] = 0.0
-
-        if stats["total_analyses"] > 0:
-            stats["success_rate"] = (
-                stats["successful_analyses"] / stats["total_analyses"]
-            )
-        else:
-            stats["success_rate"] = 0.0
-
-        return stats
-
     async def health_check(self) -> dict[str, Any]:
         """
         サービスのヘルスチェック
-
-        Returns:
-            ヘルスチェック結果
         """
         try:
-            # YAMNetマネージャーの状態確認
             self.yamnet_manager.get_classifier()
 
             health_info = {
                 "status": "healthy",
                 "yamnet_initialized": True,
                 "audio_processor_ready": True,
-                "statistics": self.get_analyzer_stats(),
             }
 
             logger.info("Health check passed", health_info=health_info)
@@ -399,16 +235,7 @@ class AudioAnalyzer:
                 "error": str(e),
                 "yamnet_initialized": False,
                 "audio_processor_ready": False,
-                "statistics": self.get_analyzer_stats(),
             }
 
             logger.error("Health check failed", health_info=health_info)
             return health_info
-
-    async def cleanup(self) -> None:
-        """
-        リソースをクリーンアップ
-        """
-        logger.info("Cleaning up AudioAnalyzer")
-        await self.audio_processor.cleanup()
-        logger.info("AudioAnalyzer cleanup completed")

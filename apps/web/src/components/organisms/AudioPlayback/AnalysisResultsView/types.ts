@@ -11,20 +11,7 @@ export type AnalysisResult = {
 }
 
 /**
- * バックエンドAI分析結果の型定義
- */
-export type BackendAnalysisResult = {
-   environment?: {
-      description?: string
-      primary_type?: string
-   }
-}
-
-/**
  * AnalysisResultsView コンポーネントのProps型
- *
- * @description
- * AI分析結果表示画面のProps
  */
 export type AnalysisResultsViewProps = {
    /** 音声データ */
@@ -37,8 +24,6 @@ export type AnalysisResultsViewProps = {
    uploadError?: string | null
    /** ピン作成エラーメッセージ（オプション） */
    pinCreationError?: string | null
-   /** バックエンドAI分析結果（オプション） */
-   backendAnalysisResult?: BackendAnalysisResult | null
    /** ピン配置ボタンのクリックハンドラー */
    onPlacePin: () => void
    /** 再試行ボタンのクリックハンドラー */

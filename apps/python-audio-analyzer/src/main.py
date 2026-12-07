@@ -5,14 +5,6 @@ Main FastAPI application entry point.
 """
 
 import os
-import sys
-
-# librosaとNumbaのキャッシュ問題を解決するための環境変数設定
-# NumbaのJITは有効にしつつ、キャッシュディレクトリのみ設定
-os.environ.setdefault("NUMBA_CACHE_DIR", "/tmp/numba_cache")
-os.environ.setdefault("LIBROSA_CACHE_DIR", "/tmp/librosa_cache")
-# Numbaのキャッシュ関連の警告を抑制
-os.environ.setdefault("NUMBA_DISABLE_PERFORMANCE_WARNINGS", "1")
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -20,10 +12,10 @@ import structlog
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-# Windows環境でのパス問題を解決 - srcディレクトリをパスに追加（uvicorn起動時にも有効）
-current_dir = os.path.dirname(os.path.abspath(__file__))
-if current_dir not in sys.path:
-    sys.path.insert(0, current_dir)
+# librosaとNumbaのキャッシュ問題を解決するための環境変数設定（librosa読み込み前に設定）
+os.environ.setdefault("NUMBA_CACHE_DIR", "/tmp/numba_cache")
+os.environ.setdefault("LIBROSA_CACHE_DIR", "/tmp/librosa_cache")
+os.environ.setdefault("NUMBA_DISABLE_PERFORMANCE_WARNINGS", "1")
 
 from .api.routes import http_exception_handler
 from .api.routes import router as api_router

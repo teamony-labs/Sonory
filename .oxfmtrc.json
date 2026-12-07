@@ -11,7 +11,9 @@
    "arrowParens": "always",
    "trailingComma": "all",
    "ignorePatterns": [
-      ".next/**",
+      "**/.arkor/**",
+      "**/.next/**",
+      "**/.open-next/**",
       ".turbo/**",
       ".wrangler/**",
       "coverage/**",

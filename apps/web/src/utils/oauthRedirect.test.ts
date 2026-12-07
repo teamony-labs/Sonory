@@ -9,11 +9,12 @@ describe("getOAuthRedirectErrorMessage", () => {
       expect(getOAuthRedirectErrorMessage("http://localhost:3000/")).toBeNull()
    })
 
-   it("連携済みのアカウントは専用の文言", () => {
-      const message = getOAuthRedirectErrorMessage(
-         "http://localhost:3000/?error=server_error&error_code=identity_already_exists",
-      )
-      expect(message).toContain("既に連携済みです")
+   it("クエリに付いたエラーを拾う", () => {
+      expect(
+         getOAuthRedirectErrorMessage(
+            "http://localhost:3000/?error=server_error",
+         ),
+      ).toBe("Google アカウントでの認証に失敗しました")
    })
 
    it("ハッシュに付いたエラーも拾う", () => {

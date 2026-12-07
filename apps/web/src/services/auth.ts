@@ -114,11 +114,6 @@ export async function signInWithGoogle(): Promise<string | null> {
 }
 
 /**
- * 匿名ユーザーを Google アカウントへ連携する（Better Auth では social signIn で自動連携）
- */
-export const linkGoogleAccount = signInWithGoogle
-
-/**
  * ログアウトして新しい匿名セッションへ切り替える
  */
 export async function signOutToAnonymous(): Promise<void> {

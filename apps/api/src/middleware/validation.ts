@@ -1,5 +1,3 @@
-import type { Hook as ZodValidatorHook } from "@hono/zod-validator"
-import type { Env, ValidationTargets } from "hono"
 import { APIException, BACKEND_ERROR_CODES } from "./error"
 
 /**
@@ -51,17 +49,6 @@ const throwValidationError = (result: { error?: unknown }): void => {
       "Validation failed",
       400,
    )
-}
-
-export const onZodValidationError: ZodValidatorHook<
-   unknown,
-   Env,
-   string,
-   keyof ValidationTargets
-> = (result, _c) => {
-   if (!result.success) {
-      throwValidationError(result)
-   }
 }
 
 type OpenAPIValidationResult =

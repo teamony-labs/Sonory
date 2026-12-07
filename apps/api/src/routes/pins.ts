@@ -8,27 +8,22 @@ import {
    type NearbyPinsQuery,
    NearbyPinsQueryParamsSchema,
    PinAudioUrlSchema,
-   ReportPinRequestSchema,
-   type SearchPinsQuery,
-   SearchPinsQueryParamsSchema,
    SoundPinApiSchema,
-   UpdatePinRequestSchema,
 } from "@sonory/shared-types"
 import { optionalAuth, requireAuth } from "../middleware/auth"
-import { rateLimits } from "../middleware/rateLimit"
 import { APIException } from "../middleware/error"
+import { rateLimits } from "../middleware/rateLimit"
 import { onOpenAPIValidationError } from "../middleware/validation"
 import { AudioService } from "../services/audio.service"
 import { PinService } from "../services/pin.service"
+import type { Env, Variables } from "../types/api"
 import {
    buildAudioStreamResponse,
    buildRangeNotSatisfiableResponse,
 } from "../utils/audio-range"
-import type { Env, Variables } from "../types/api"
 import { logger } from "../utils/logger"
 
 type CreatePinRequest = Parameters<PinService["createPin"]>[0]
-type UpdatePinRequest = Parameters<PinService["updatePin"]>[1]
 
 const app = new OpenAPIHono<{ Bindings: Env; Variables: Variables }>({
    defaultHook: onOpenAPIValidationError,
@@ -53,9 +48,6 @@ const standardErrorResponses = {
    },
 }
 
-/**
- * Route definitions
- */
 const createPinRoute = createRoute({
    method: "post",
    path: "/",
@@ -143,79 +135,6 @@ const nearbyPinsRoute = createRoute({
    },
 })
 
-const searchPinsRoute = createRoute({
-   method: "get",
-   path: "/search",
-   middleware: [rateLimits.getPins, optionalAuth],
-   tags: ["Pins"],
-   summary: "ピン検索",
-   description: "条件を指定してピンを検索",
-   request: {
-      query: SearchPinsQueryParamsSchema,
-   },
-   responses: {
-      200: {
-         content: {
-            "application/json": {
-               schema: ApiSuccessResponseSchema(z.array(SoundPinApiSchema)),
-            },
-         },
-         description: "検索結果",
-      },
-      ...standardErrorResponses,
-   },
-})
-
-const getUserPinsRoute = createRoute({
-   method: "get",
-   path: "/user/{userId}",
-   middleware: [rateLimits.getPins, requireAuth],
-   tags: ["Pins"],
-   summary: "ユーザーのピン取得",
-   description: "指定ユーザーのピン一覧を取得",
-   request: {
-      params: z.object({
-         userId: z.string(),
-      }),
-   },
-   responses: {
-      200: {
-         content: {
-            "application/json": {
-               schema: ApiSuccessResponseSchema(z.array(SoundPinApiSchema)),
-            },
-         },
-         description: "ユーザーのピン一覧",
-      },
-      ...standardErrorResponses,
-   },
-})
-
-const getPinByIdRoute = createRoute({
-   method: "get",
-   path: "/{id}",
-   middleware: [rateLimits.getPins, optionalAuth],
-   tags: ["Pins"],
-   summary: "ピン詳細取得",
-   description: "IDでピンを取得",
-   request: {
-      params: z.object({
-         id: z.string(),
-      }),
-   },
-   responses: {
-      200: {
-         content: {
-            "application/json": {
-               schema: ApiSuccessResponseSchema(SoundPinApiSchema),
-            },
-         },
-         description: "ピン詳細",
-      },
-      ...standardErrorResponses,
-   },
-})
-
 const getAudioUrlRoute = createRoute({
    method: "get",
    path: "/{id}/audio-url",
@@ -267,37 +186,6 @@ const streamAudioRoute = createRoute({
    },
 })
 
-const updatePinRoute = createRoute({
-   method: "put",
-   path: "/{id}",
-   middleware: [rateLimits.default, requireAuth],
-   tags: ["Pins"],
-   summary: "ピン更新",
-   description: "ピンの情報を更新",
-   request: {
-      params: z.object({
-         id: z.string(),
-      }),
-      body: {
-         required: true,
-         content: {
-            "application/json": { schema: UpdatePinRequestSchema },
-         },
-      },
-   },
-   responses: {
-      200: {
-         content: {
-            "application/json": {
-               schema: ApiSuccessResponseSchema(SoundPinApiSchema),
-            },
-         },
-         description: "更新されたピン",
-      },
-      ...standardErrorResponses,
-   },
-})
-
 const deletePinRoute = createRoute({
    method: "delete",
    path: "/{id}",
@@ -324,43 +212,6 @@ const deletePinRoute = createRoute({
       ...standardErrorResponses,
    },
 })
-
-const reportPinRoute = createRoute({
-   method: "post",
-   path: "/{id}/report",
-   middleware: [rateLimits.default, requireAuth],
-   tags: ["Pins"],
-   summary: "ピン報告",
-   description: "不適切なピンを報告",
-   request: {
-      params: z.object({
-         id: z.string(),
-      }),
-      body: {
-         required: true,
-         content: {
-            "application/json": { schema: ReportPinRequestSchema },
-         },
-      },
-   },
-   responses: {
-      200: {
-         content: {
-            "application/json": {
-               schema: ApiSuccessResponseSchema(
-                  z.object({ reported: z.boolean() }),
-               ),
-            },
-         },
-         description: "報告結果",
-      },
-      ...standardErrorResponses,
-   },
-})
-
-/**
- * Route handlers
- */
 
 app.openapi(createPinRoute, async (c) => {
    const service = new PinService(c)
@@ -540,79 +391,6 @@ app.openapi(nearbyPinsRoute, async (c) => {
    )
 })
 
-app.openapi(searchPinsRoute, async (c) => {
-   const service = new PinService(c)
-   const validated = c.req.valid("query")
-
-   const searchQuery: SearchPinsQuery = {
-      ...(validated.lat && validated.lng && validated.radius
-         ? {
-              location: {
-                 lat: validated.lat,
-                 lng: validated.lng,
-                 radius: validated.radius,
-              },
-           }
-         : {}),
-      ...(validated.startTime && validated.endTime
-         ? {
-              timeRange: {
-                 start: validated.startTime,
-                 end: validated.endTime,
-              },
-           }
-         : {}),
-      categories: validated.categories,
-      weather: validated.weather,
-      limit: validated.limit ?? 50,
-      offset: validated.offset ?? 0,
-   }
-
-   const pins = await service.searchPins(searchQuery)
-
-   return c.json(
-      {
-         success: true as const,
-         data: pins,
-      },
-      200,
-   )
-})
-
-app.openapi(getUserPinsRoute, async (c) => {
-   const service = new PinService(c)
-   const { userId } = c.req.valid("param")
-
-   const pins = await service.getUserPins(userId)
-
-   return c.json(
-      {
-         success: true as const,
-         data: pins,
-      },
-      200,
-   )
-})
-
-app.openapi(getPinByIdRoute, async (c) => {
-   const service = new PinService(c)
-   const { id } = c.req.valid("param")
-
-   const pin = await service.getPinById(id)
-
-   if (!pin) {
-      throw new APIException(ERROR_CODES.DATABASE_ERROR, "Pin not found", 404)
-   }
-
-   return c.json(
-      {
-         success: true as const,
-         data: pin,
-      },
-      200,
-   )
-})
-
 app.openapi(getAudioUrlRoute, async (c) => {
    const service = new PinService(c)
    const { id } = c.req.valid("param")
@@ -645,33 +423,6 @@ app.openapi(streamAudioRoute, async (c) => {
    return buildAudioStreamResponse(result.object, rangeHeader)
 })
 
-app.openapi(updatePinRoute, async (c) => {
-   const service = new PinService(c)
-   const { id } = c.req.valid("param")
-   const validated = c.req.valid("json")
-   const data = {
-      ...(validated.title !== undefined ? { title: validated.title } : {}),
-      ...(validated.status !== undefined ? { status: validated.status } : {}),
-      ...(validated.aiAnalysis !== undefined
-         ? { aiAnalysis: validated.aiAnalysis }
-         : {}),
-   } as UpdatePinRequest
-
-   const pin = await service.updatePin(id, data)
-
-   if (!pin) {
-      throw new APIException(ERROR_CODES.DATABASE_ERROR, "Pin not found", 404)
-   }
-
-   return c.json(
-      {
-         success: true as const,
-         data: pin,
-      },
-      200,
-   )
-})
-
 app.openapi(deletePinRoute, async (c) => {
    const service = new PinService(c)
    const { id } = c.req.valid("param")
@@ -686,26 +437,6 @@ app.openapi(deletePinRoute, async (c) => {
       {
          success: true as const,
          data: { deleted: true },
-      },
-      200,
-   )
-})
-
-app.openapi(reportPinRoute, async (c) => {
-   const service = new PinService(c)
-   const { id } = c.req.valid("param")
-   const { reason } = c.req.valid("json")
-
-   const reported = await service.reportPin(id, reason)
-
-   if (!reported) {
-      throw new APIException(ERROR_CODES.DATABASE_ERROR, "Pin not found", 404)
-   }
-
-   return c.json(
-      {
-         success: true as const,
-         data: { reported: true },
       },
       200,
    )

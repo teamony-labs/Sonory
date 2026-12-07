@@ -6,6 +6,8 @@
 
 import mapboxgl from "mapbox-gl"
 import { useCallback, useEffect, useMemo, useRef } from "react"
+import { getLightPreset } from "@/domain/daylight"
+import { convertDbPinToSoundPin } from "@/domain/pin-converter"
 import { useNearbyPins } from "@/hooks/useNearbyPins"
 import { useSoundPinStore } from "@/store/useSoundPinStore"
 import { useBrowserGeolocation } from "./hooks/useBrowserGeolocation"
@@ -13,15 +15,9 @@ import { useLocationIntegration } from "./hooks/useLocationIntegration"
 import { useLocationStorage } from "./hooks/useLocationStorage"
 import { useMapBoundsManager } from "./hooks/useMapBoundsManager"
 import { useMapCentering } from "./hooks/useMapCentering"
-import {
-   getInitialCamera,
-   LAST_POSITION_STORAGE_KEY,
-} from "./utils/initialCamera"
 import { useMapControls } from "./hooks/useMapControls"
 import { useMapDebug } from "./hooks/useMapDebug"
-import { getLightPreset } from "@/domain/daylight"
 import { useMapEnvironment } from "./hooks/useMapEnvironment"
-import { useMapNotifications } from "./hooks/useMapNotifications"
 import { useMapState } from "./hooks/useMapState"
 import { useNewPinHandler } from "./hooks/useNewPinHandler"
 import type { LocationData, MapboxMapOptions } from "./mapbox.types"
@@ -31,8 +27,11 @@ import type {
    UseMapComponentReturn,
 } from "./types"
 import { isValidPosition, selectBestPosition } from "./utils/functional"
+import {
+   getInitialCamera,
+   LAST_POSITION_STORAGE_KEY,
+} from "./utils/initialCamera"
 import { mapboxHelpers } from "./utils/mapboxHelpers"
-import { convertApiPinToLocal } from "./utils/pinConverters"
 
 // 型をre-export
 export type { MapBounds } from "./types"
@@ -43,38 +42,26 @@ export type { MapBounds } from "./types"
  * @returns 統合されたピン
  */
 export const useIntegratedPins = (bounds: MapBounds | null) => {
-   const { pins: localPins, persistedPins, tempPins } = useSoundPinStore()
+   const { persistedPins, tempPins } = useSoundPinStore()
 
-   // 周辺ピンを取得するフックを使用
    const nearbyPinsResult = useNearbyPins({
       bounds,
       limit: 50,
       categories: undefined,
    })
 
-   // APIピンをローカルピン形式に変換して統合
    const allPins = useMemo(() => {
-      if (!bounds) return [...localPins, ...persistedPins, ...tempPins]
+      if (!bounds) return [...persistedPins, ...tempPins]
 
-      // APIピンをローカルピン形式に変換
-      const convertedApiPins = nearbyPinsResult.pins.map(convertApiPinToLocal)
+      const convertedApiPins = nearbyPinsResult.pins.map(convertDbPinToSoundPin)
 
-      // すべてのピンを統合
-      const combined = [
-         ...localPins,
-         ...persistedPins,
-         ...tempPins,
-         ...convertedApiPins,
-      ]
+      const combined = [...persistedPins, ...tempPins, ...convertedApiPins]
 
-      // IDで重複を削除
-      const uniquePins = combined.filter(
+      return combined.filter(
          (pin, index, array) =>
             array.findIndex((p) => p.id === pin.id) === index,
       )
-
-      return uniquePins
-   }, [localPins, persistedPins, tempPins, nearbyPinsResult.pins, bounds])
+   }, [persistedPins, tempPins, nearbyPinsResult.pins, bounds])
 
    return {
       pins: allPins,
@@ -129,7 +116,6 @@ export function useMapComponent({
       selectedPinId,
       selectPin,
       lastCreatedPinId,
-      pins: localPins,
       persistedPins,
       tempPins,
    } = useSoundPinStore()
@@ -143,9 +129,6 @@ export function useMapComponent({
    // React Queryで周辺ピンを取得
    const { pins: nearbyPins } = useIntegratedPins(mapBounds)
 
-   // カスタムフック: 通知機能
-   const { showNotification } = useMapNotifications()
-
    // 位置情報統合
    const {
       mapboxPosition,
@@ -155,8 +138,6 @@ export function useMapComponent({
    } = useLocationIntegration({
       geolocateControl: geolocateControlRef.current,
       geolocateInitialized,
-      debugMode,
-      showNotification,
       onPositionUpdate: (position) => {
          savePosition(position)
       },
@@ -199,10 +180,9 @@ export function useMapComponent({
    )
 
    // 環境設定
-   const { currentLighting, updateLightingAndShadows } = useMapEnvironment({
+   const { updateLightingAndShadows } = useMapEnvironment({
       map,
       mapStyleLoaded,
-      position,
       debugTimeOverride,
       mapboxHelpers,
    })
@@ -313,35 +293,6 @@ export function useMapComponent({
          // イベントリスナー設定
          mapInstance.on("load", () => {
             setMapStyleLoaded(true)
-
-            // ユーザーパス用のソースとレイヤーを追加
-            mapInstance.addSource("user-path", {
-               type: "geojson",
-               data: {
-                  type: "Feature",
-                  properties: {},
-                  geometry: {
-                     type: "LineString",
-                     coordinates: [],
-                  },
-               },
-            })
-
-            mapInstance.addLayer({
-               id: "user-path",
-               type: "line",
-               source: "user-path",
-               layout: {
-                  "line-join": "round",
-                  "line-cap": "round",
-               },
-               paint: {
-                  "line-color": "#ff6b6b",
-                  "line-width": 3,
-                  "line-opacity": 0.8,
-               },
-            })
-
             updateMapBounds(mapInstance, setMapBounds)
          })
 
@@ -465,7 +416,7 @@ export function useMapComponent({
       map,
       mapStyleLoaded,
       lastCreatedPinId,
-      allPins: [...localPins, ...persistedPins, ...tempPins],
+      allPins: [...persistedPins, ...tempPins],
    })
 
    return {
@@ -473,9 +424,8 @@ export function useMapComponent({
       map,
       mapStyleLoaded,
       position,
-      currentLighting,
       debugMode,
-      pins: nearbyPins, // React Queryから取得したピンを返す
+      pins: nearbyPins,
       selectedPinId,
       permissionStatus,
       geolocateInitialized,

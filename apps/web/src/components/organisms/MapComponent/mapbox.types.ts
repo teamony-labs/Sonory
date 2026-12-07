@@ -36,13 +36,6 @@ export type MapboxStandardStyleConfig = {
 }
 
 /**
- * Mapboxマップ初期化時のconfig型定義
- */
-export type MapboxMapConfig = {
-   config: MapboxStandardStyleConfig
-}
-
-/**
  * Mapboxマップ初期化オプションの型定義
  */
 export type MapboxMapOptions = {
@@ -73,30 +66,6 @@ export type MapboxExtendedMap = mapboxgl.Map & {
       value: unknown,
    ) => void
    setTerrain?: (config: Record<string, unknown>) => void
-   setLight?: (config: MapboxLightConfig) => void
-   setFog?: (config: Record<string, unknown>) => void
-}
-
-/**
- * Mapbox Light設定の型定義
- */
-export type MapboxLightConfig = {
-   anchor: "map" | "viewport"
-   position: [number, number, number]
-   color: string
-   intensity: number
-}
-
-/**
- * GeoJSONソースのデータ型
- */
-export type GeoJSONLineStringFeature = {
-   type: "Feature"
-   properties: Record<string, unknown>
-   geometry: {
-      type: "LineString"
-      coordinates: [number, number][]
-   }
 }
 
 /**
@@ -110,6 +79,4 @@ export type MapboxNonStandardMethods = {
       value: unknown,
    ) => void
    setTerrain: (map: mapboxgl.Map, config: Record<string, unknown>) => void
-   setLight: (map: mapboxgl.Map, config: MapboxLightConfig) => void
-   setFog: (map: mapboxgl.Map, config: Record<string, unknown>) => void
 }

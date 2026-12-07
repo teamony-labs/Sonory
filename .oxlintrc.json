@@ -16,7 +16,9 @@
       "es2024": true
    },
    "ignorePatterns": [
-      ".next/**",
+      "**/.arkor/**",
+      "**/.next/**",
+      "**/.open-next/**",
       ".turbo/**",
       ".wrangler/**",
       "coverage/**",

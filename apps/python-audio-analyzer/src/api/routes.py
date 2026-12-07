@@ -2,7 +2,7 @@
 API routes for audio analysis service.
 
 音響分析サービスのAPIエンドポイント実装。
-POST /analyze/audio、GET /health、バリデーション、エラーハンドリングを提供します。
+POST /analyze/audio/upload、GET /health、バリデーション、エラーハンドリングを提供します。
 """
 
 import time
@@ -10,7 +10,7 @@ import time
 import structlog
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, HttpUrl, validator
+from pydantic import BaseModel, Field
 
 from ..services.analyzer import AnalysisResult, AudioAnalyzer
 
@@ -18,34 +18,6 @@ logger = structlog.get_logger(__name__)
 
 # APIルーターを作成
 router = APIRouter()
-
-
-class AudioAnalysisRequest(BaseModel):
-    """
-    音響分析リクエスト（URL指定）
-
-    音声URLを指定して分析を要求するためのスキーマ。
-    """
-
-    audio_url: HttpUrl = Field(..., description="音声ファイルのURL")
-    top_k: int = Field(default=5, description="返却する上位分類結果数", ge=1, le=20)
-    max_retries: int = Field(default=3, description="最大リトライ回数", ge=0, le=10)
-
-
-class AudioUploadRequest(BaseModel):
-    """
-    音響分析リクエスト（ファイルアップロード）
-
-    ファイルアップロードによる分析要求のメタデータ。
-    """
-
-    top_k: int = Field(default=5, description="返却する上位分類結果数", ge=1, le=20)
-
-    @validator("top_k")
-    def validate_top_k(cls, v: int) -> int:
-        if not 1 <= v <= 20:
-            raise ValueError("top_k must be between 1 and 20")
-        return v
 
 
 class HealthResponse(BaseModel):
@@ -94,71 +66,6 @@ def get_audio_analyzer(request: Request) -> AudioAnalyzer:
         raise HTTPException(status_code=503, detail="Audio analyzer not initialized")
     analyzer: AudioAnalyzer = request.app.state.audio_analyzer
     return analyzer
-
-
-@router.post(
-    "/analyze/audio",
-    response_model=AnalysisResult,
-    summary="音響分析実行",
-    description="音声ファイルをYAMNetで分析し、日本語カテゴリと環境タイプを返却します",
-)
-async def analyze_audio_url(
-    request: AudioAnalysisRequest, analyzer: AudioAnalyzer = Depends(get_audio_analyzer)
-) -> AnalysisResult:
-    """
-    URLから音声を取得して分析
-
-    音声ファイルのURLを指定して音響分析を実行します。
-    YAMNetによる分類結果を日本語12カテゴリにマッピングし、
-    環境タイプ（urban/natural/indoor/outdoor）も推定します。
-
-    Args:
-        request: 音響分析リクエスト
-        analyzer: AudioAnalyzerインスタンス（依存性注入）
-
-    Returns:
-        音響分析結果
-
-    Raises:
-        HTTPException: 分析処理に失敗した場合
-    """
-    start_time = time.time()
-    request_id = f"req_{int(start_time * 1000)}"
-
-    logger.info(
-        "Audio analysis request received",
-        request_id=request_id,
-        audio_url=str(request.audio_url),
-        top_k=request.top_k,
-    )
-
-    try:
-        # 音響分析を実行
-        result = await analyzer.analyze_audio_from_url(
-            audio_url=str(request.audio_url),
-            top_k=request.top_k,
-            max_retries=request.max_retries,
-        )
-
-        processing_time = time.time() - start_time
-        logger.info(
-            "Audio analysis completed successfully",
-            request_id=request_id,
-            processing_time=processing_time,
-            classifications_count=len(result.classifications),
-        )
-
-        return result
-
-    except ValueError as e:
-        logger.warning(
-            "Invalid request parameters", request_id=request_id, error=str(e)
-        )
-        raise HTTPException(status_code=400, detail=f"Invalid request: {e}")
-
-    except Exception as e:
-        logger.error("Audio analysis failed", request_id=request_id, error=str(e))
-        raise HTTPException(status_code=500, detail=f"Analysis failed: {e}") from e
 
 
 @router.post(
@@ -276,17 +183,14 @@ async def health_check(
         ヘルスチェック結果
     """
     try:
-        # 詳細ヘルスチェックを実行
         health_details = await analyzer.health_check()
 
-        response = HealthResponse(
+        return HealthResponse(
             status=health_details["status"],
             service="sonory-audio-analyzer",
             version="0.1.0",
             details=health_details,
         )
-
-        return response
 
     except Exception as e:
         logger.error("Health check failed", error=str(e))
@@ -299,37 +203,6 @@ async def health_check(
         )
 
         raise HTTPException(status_code=503, detail=error_response.dict()) from e
-
-
-@router.get(
-    "/stats", summary="分析統計取得", description="音響分析の統計情報を取得します"
-)
-async def get_analysis_stats(
-    analyzer: AudioAnalyzer = Depends(get_audio_analyzer),
-) -> dict:
-    """
-    分析統計を取得
-
-    音響分析サービスの実行統計を返却します。
-
-    Args:
-        analyzer: AudioAnalyzerインスタンス（依存性注入）
-
-    Returns:
-        分析統計情報
-    """
-    try:
-        stats = analyzer.get_analyzer_stats()
-        logger.info("Analysis stats requested", stats=stats)
-        return {
-            "service": "sonory-audio-analyzer",
-            "statistics": stats,
-            "timestamp": time.time(),
-        }
-
-    except Exception as e:
-        logger.error("Failed to get analysis stats", error=str(e))
-        raise HTTPException(status_code=500, detail=f"Failed to get stats: {e}") from e
 
 
 # エラーハンドラー（FastAPIアプリに追加される）

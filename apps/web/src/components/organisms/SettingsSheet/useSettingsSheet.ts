@@ -3,11 +3,7 @@
 import { useCallback, useState } from "react"
 import { toast } from "sonner"
 import { useIsMounted } from "@/hooks/useIsMounted"
-import {
-   linkGoogleAccount,
-   signInWithGoogle,
-   signOutToAnonymous,
-} from "@/services/auth"
+import { signInWithGoogle, signOutToAnonymous } from "@/services/auth"
 import { useAuthStore } from "@/store/useAuthStore"
 import { useDebugStore } from "@/store/useDebugStore"
 import type { NotificationSettings } from "@/store/useRealtimeStore"
@@ -42,7 +38,6 @@ export function useSettingsSheet(): {
    email: string | null
    isAccountBusy: boolean
    handleLinkGoogle: () => Promise<void>
-   handleSignInWithGoogle: () => Promise<void>
    handleSignOut: () => Promise<void>
 } {
    const isMounted = useIsMounted()
@@ -104,28 +99,14 @@ export function useSettingsSheet(): {
       toggleDebugMode()
    }, [toggleDebugMode])
 
-   // 成功時はブラウザが Google へ遷移するので、busy を戻すのは失敗したときだけ
-   const startOAuth = useCallback(
-      async (start: () => Promise<string | null>): Promise<void> => {
-         setIsAccountBusy(true)
-         const error = await start()
-         if (error) {
-            toast.error("Google アカウントでの認証を開始できませんでした")
-            setIsAccountBusy(false)
-         }
-      },
-      [],
-   )
-
-   const handleLinkGoogle = useCallback(
-      (): Promise<void> => startOAuth(linkGoogleAccount),
-      [startOAuth],
-   )
-
-   const handleSignInWithGoogle = useCallback(
-      (): Promise<void> => startOAuth(signInWithGoogle),
-      [startOAuth],
-   )
+   const handleLinkGoogle = useCallback(async (): Promise<void> => {
+      setIsAccountBusy(true)
+      const error = await signInWithGoogle()
+      if (error) {
+         toast.error("Google アカウントでの認証を開始できませんでした")
+         setIsAccountBusy(false)
+      }
+   }, [])
 
    const handleSignOut = useCallback(async (): Promise<void> => {
       setIsAccountBusy(true)
@@ -148,7 +129,6 @@ export function useSettingsSheet(): {
       email,
       isAccountBusy,
       handleLinkGoogle,
-      handleSignInWithGoogle,
       handleSignOut,
    }
 }

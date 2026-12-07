@@ -31,7 +31,6 @@ export function MapComponent({
       map,
       mapStyleLoaded,
       position,
-      currentLighting,
       debugMode,
       pins,
       selectedPinId,
@@ -150,7 +149,6 @@ export function MapComponent({
             <DebugPanel
                position={position}
                permissionStatus={permissionStatus}
-               currentLighting={currentLighting}
                isMapboxPosition={isMapboxPosition}
                geolocateInitialized={geolocateInitialized}
                geolocateAttempted={geolocateAttempted}

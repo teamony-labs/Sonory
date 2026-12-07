@@ -1,4 +1,4 @@
-import type { APIError } from "@sonory/shared-types"
+import type { ApiError } from "@sonory/shared-types"
 import { ERROR_CODES } from "@sonory/shared-types"
 import type { Context } from "hono"
 import { HTTPException } from "hono/http-exception"
@@ -45,7 +45,7 @@ export const errorHandler = (error: Error, c: Context): Response => {
    const timestamp = new Date().toISOString()
 
    if (error instanceof APIException) {
-      const apiError: APIError = {
+      const apiError: ApiError = {
          code: error.code,
          message: error.message,
          details: error.details,
@@ -60,7 +60,7 @@ export const errorHandler = (error: Error, c: Context): Response => {
    }
 
    if (error instanceof HTTPException) {
-      const apiError: APIError = {
+      const apiError: ApiError = {
          code: "HTTP_ERROR",
          message: error.message,
          timestamp,
@@ -78,7 +78,7 @@ export const errorHandler = (error: Error, c: Context): Response => {
       stack: error.stack,
    })
 
-   const apiError: APIError = {
+   const apiError: ApiError = {
       code: ERROR_CODES.INTERNAL_SERVER_ERROR,
       message: "An unexpected error occurred",
       timestamp,

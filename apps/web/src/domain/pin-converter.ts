@@ -106,6 +106,7 @@ export function convertDbPinToSoundPin(pin: DbPin): SoundPin {
          blob: new Blob(),
          recordedAt: new Date(pin.createdAt),
          id: pin.id,
+         duration: pin.audio.duration,
       },
       classificationResults,
       recordedAt: new Date(pin.createdAt),

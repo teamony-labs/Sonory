@@ -3,9 +3,7 @@ import {
    ERROR_CODES,
    type LocationCoordinates,
    type NearbyPinsQuery,
-   type SearchPinsQuery,
    type SoundPinAPI,
-   type UpdatePinRequest,
 } from "@sonory/shared-types"
 import type { Context } from "hono"
 import { getBroadcastGeoCellNames } from "../durable-objects/geo-cell"
@@ -14,7 +12,6 @@ import { PinRepository } from "../repositories/pin.repository"
 import type {
    SoundPinAiAnalysisJson,
    SoundPinCreateInput,
-   SoundPinUpdateInput,
 } from "../types/database"
 import type { Env, Variables } from "../types/env"
 import { BaseService } from "./base.service"
@@ -63,33 +60,6 @@ export class PinService extends BaseService {
       return createdPin
    }
 
-   async getPinById(id: string): Promise<SoundPinAPI | null> {
-      return this.repository.findById(id, this.userId)
-   }
-
-   async updatePin(
-      id: string,
-      request: UpdatePinRequest,
-   ): Promise<SoundPinAPI | null> {
-      if (!this.userId) {
-         throw new APIException(
-            ERROR_CODES.UNAUTHORIZED,
-            "認証セッションが必要です",
-            401,
-         )
-      }
-
-      const updateInput: SoundPinUpdateInput = {
-         ...(request.title !== undefined ? { title: request.title } : {}),
-         ...(request.status !== undefined ? { status: request.status } : {}),
-         ...(request.aiAnalysis !== undefined
-            ? { aiAnalysisResult: this.toAnalysisResult(request.aiAnalysis) }
-            : {}),
-      }
-
-      return this.repository.update(id, this.userId, updateInput)
-   }
-
    async deletePin(id: string): Promise<boolean> {
       if (!this.userId) {
          throw new APIException(
@@ -105,22 +75,6 @@ export class PinService extends BaseService {
    async getNearbyPins(query: NearbyPinsQuery): Promise<SoundPinAPI[]> {
       this.validateBounds(query.bounds)
       return this.repository.findWithinBounds(query, this.userId)
-   }
-
-   async searchPins(query: SearchPinsQuery): Promise<SoundPinAPI[]> {
-      return this.repository.search(query, this.userId)
-   }
-
-   async getUserPins(userId: string): Promise<SoundPinAPI[]> {
-      if (this.userId !== userId) {
-         throw new APIException(
-            ERROR_CODES.FORBIDDEN,
-            "Cannot access another user's pins",
-            403,
-         )
-      }
-
-      return this.repository.findByUserId(userId)
    }
 
    /**
@@ -180,10 +134,6 @@ export class PinService extends BaseService {
       }
 
       return { object }
-   }
-
-   async reportPin(id: string, reason: string): Promise<boolean> {
-      return this.repository.report(id, this.userId, reason)
    }
 
    private async resolveVisibleAudioKey(id: string): Promise<string> {

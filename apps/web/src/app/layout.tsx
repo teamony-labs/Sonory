@@ -121,45 +121,7 @@ export default function RootLayout({
    return (
       <html lang="ja">
          <head>
-            {/* PWA メタタグ */}
-            <meta name="apple-mobile-web-app-capable" content="yes" />
-            <meta
-               name="apple-mobile-web-app-status-bar-style"
-               content="default"
-            />
-            <meta name="apple-mobile-web-app-title" content="Sonory" />
-            <meta name="mobile-web-app-capable" content="yes" />
-            <meta name="msapplication-TileColor" content="#1a202c" />
-            <meta name="msapplication-tap-highlight" content="no" />
-
-            {/* PWA スプラッシュスクリーン用アイコン */}
-            <link
-               rel="apple-touch-icon"
-               sizes="152x152"
-               href="/icons/icon-152x152.png"
-            />
-            <link
-               rel="apple-touch-icon"
-               sizes="192x192"
-               href="/icons/icon-192x192.png"
-            />
-
-            {/* その他のPWAアイコン */}
-            <link
-               rel="icon"
-               type="image/png"
-               sizes="32x32"
-               href="/icons/icon-32x32.png"
-            />
-            <link
-               rel="icon"
-               type="image/png"
-               sizes="16x16"
-               href="/icons/icon-16x16.png"
-            />
             <link rel="mask-icon" href="/Sonory-App-Icon.svg" color="#1a202c" />
-
-            {/* プリロード重要リソース */}
             <link rel="preconnect" href="https://api.mapbox.com" />
             <link rel="preconnect" href="https://api.open-meteo.com" />
             <script type="application/ld+json">{jsonLd}</script>

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from "vitest"
 
 /**
@@ -16,8 +17,8 @@ const EXEMPT_FILES = ["./health.ts"]
 /** 書き込み系とみなすメソッド */
 const WRITE_METHODS = ["post", "put", "delete", "patch"]
 
-/** 書き込み系に必要なガード（いずれか1つ） */
-const WRITE_GUARDS = ["requireAuth", "requireInternalDispatch"]
+/** 書き込み系に必要なガード */
+const WRITE_GUARDS = ["requireAuth"]
 
 interface RouteBlock {
    file: string
