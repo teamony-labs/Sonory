@@ -58,3 +58,24 @@ export function createAccuracyRadiusExpression(
       radiusAtZoom0 * 2 ** 22,
    ]
 }
+
+/** `[経度, 緯度]` */
+export type Coordinate = readonly [number, number]
+
+/**
+ * 2点間を線形補間する
+ *
+ * 1秒で動く距離なら地表の曲率は無視できるため、経緯度をそのまま補間する
+ *
+ * @param progress - 0 で `from`、1 で `to`
+ */
+export function interpolateCoordinate(
+   from: Coordinate,
+   to: Coordinate,
+   progress: number,
+): Coordinate {
+   return [
+      from[0] + (to[0] - from[0]) * progress,
+      from[1] + (to[1] - from[1]) * progress,
+   ]
+}

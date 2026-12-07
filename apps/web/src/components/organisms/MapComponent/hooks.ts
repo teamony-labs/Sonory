@@ -14,10 +14,10 @@ import { useBrowserGeolocation } from "./hooks/useBrowserGeolocation"
 import { useLocationIntegration } from "./hooks/useLocationIntegration"
 import { useLocationStorage } from "./hooks/useLocationStorage"
 import { useMapBoundsManager } from "./hooks/useMapBoundsManager"
-import { useMapCentering } from "./hooks/useMapCentering"
 import { useMapControls } from "./hooks/useMapControls"
 import { useMapDebug } from "./hooks/useMapDebug"
 import { useMapEnvironment } from "./hooks/useMapEnvironment"
+import { useFollowUser } from "./hooks/useFollowUser"
 import { useMapState } from "./hooks/useMapState"
 import { useNewPinHandler } from "./hooks/useNewPinHandler"
 import type { LocationData, MapboxMapOptions } from "./mapbox.types"
@@ -201,11 +201,17 @@ export function useMapComponent({
       onUpdateLighting: () => updateLightingAndShadows(),
    })
 
-   // 位置情報に基づくマップの自動センタリング
-   const { resetAutoCentering } = useMapCentering({
-      map,
-      position,
-      mapStyleLoaded,
+   // 現在地への追従
+   const { followUser } = useFollowUser({ map, position, mapStyleLoaded })
+
+   // マップの初期化時に一度だけ親へ渡すため、呼ばれた時点の最新の関数へ転送する
+   const returnToLocationRef = useRef<() => void>(() => {})
+   useEffect(() => {
+      returnToLocationRef.current = () => {
+         if (!followUser()) {
+            attemptGeolocation()
+         }
+      }
    })
 
    /**
@@ -353,29 +359,7 @@ export function useMapComponent({
 
          // コールバック関数を設定
          onGeolocationReady?.(attemptGeolocation)
-         onReturnToLocationReady?.(() => {
-            resetAutoCentering()
-
-            const currentPosition =
-               customPosition && isValidPosition(customPosition)
-                  ? customPosition
-                  : savedPosition && isValidPosition(savedPosition)
-                    ? savedPosition
-                    : null
-
-            if (currentPosition) {
-               mapInstance.flyTo({
-                  center: [currentPosition.longitude, currentPosition.latitude],
-                  zoom: 18,
-                  pitch: 50,
-                  bearing: -20,
-                  essential: true,
-                  duration: 1500,
-               })
-            } else {
-               attemptGeolocation()
-            }
-         })
+         onReturnToLocationReady?.(() => returnToLocationRef.current())
       } catch (error) {
          console.error("マップの初期化に失敗:", error)
       }
@@ -394,8 +378,6 @@ export function useMapComponent({
       debugTimeOverride,
       savePosition,
       updateLightingAndShadows,
-      customPosition,
-      savedPosition,
       onGeolocationReady,
       onReturnToLocationReady,
       onBearingChange,
@@ -405,7 +387,6 @@ export function useMapComponent({
       setGeolocateInitialized,
       setMapBounds,
       updateMapBounds,
-      resetAutoCentering,
    ]) // 依存関係を追加。mapInitializedRefでガードされているため再初期化は発生しない
 
    // マップ境界の管理
