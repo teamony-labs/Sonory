@@ -4,7 +4,6 @@ import type {
    PythonAnalysisResult,
 } from "@sonory/shared-types"
 import { ERROR_CODES } from "@sonory/shared-types"
-import { joinUrl } from "@sonory/utils"
 import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
@@ -206,7 +205,7 @@ export class AudioService extends BaseService {
          formData.append("top_k", String(topK))
 
          const response = await fetch(
-            joinUrl(pythonServiceUrl, "/api/v1/analyze/audio/upload"),
+            `${pythonServiceUrl.replace(/\/+$/, "")}/api/v1/analyze/audio/upload`,
             {
                method: "POST",
                headers: {

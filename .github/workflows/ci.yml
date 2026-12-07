@@ -77,10 +77,10 @@ jobs:
                 fi
               }
 
-              TS=$(match_area '^(apps/(web|api)/|packages/|package(-lock)?\.json$|turbo\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$|\.github/workflows/ci\.yml$)')
-              WEB=$(match_area '^(apps/web/|packages/(shared-types|utils|config)/|package(-lock)?\.json$|turbo\.json$|\.github/workflows/ci\.yml$)')
-              API=$(match_area '^(apps/api/|packages/(shared-types|utils|config)/|package(-lock)?\.json$|turbo\.json$|\.github/workflows/ci\.yml$)')
-              CONTRACTS=$(match_area '^(apps/api/|packages/(shared-types|python-types)/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)')
+              TS=$(match_area '^(apps/(web|api)/|packages/|package(-lock)?\.json$|turbo\.json$|tsconfig\.base\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$|\.github/workflows/ci\.yml$)')
+              WEB=$(match_area '^(apps/web/|packages/shared-types/|package(-lock)?\.json$|turbo\.json$|tsconfig\.base\.json$|\.github/workflows/ci\.yml$)')
+              API=$(match_area '^(apps/api/|packages/shared-types/|package(-lock)?\.json$|turbo\.json$|tsconfig\.base\.json$|\.github/workflows/ci\.yml$)')
+              CONTRACTS=$(match_area '^(apps/api/|packages/shared-types/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)')
               DB=$(match_area '^(apps/api/migrations/|apps/api/wrangler\.jsonc$|\.github/workflows/ci\.yml$)')
               PYTHON=$(match_area '^(apps/python-audio-analyzer/|packages/shared-types/openapi/audio-analyzer\.json$|\.github/workflows/ci\.yml$)')
 
@@ -183,9 +183,7 @@ jobs:
            run: npm ci
 
          - name: Build shared workspace dependencies
-           run: |
-              npm run build -w @sonory/shared-types
-              npm run build -w @sonory/utils
+           run: npm run build -w @sonory/shared-types
 
          - name: Verify Wrangler bundle (staging & production)
            working-directory: apps/api
@@ -211,11 +209,10 @@ jobs:
          - name: Install dependencies
            run: npm ci
 
-         - name: Verify Python types & OpenAPI contracts
+         - name: Verify OpenAPI contracts
            if: needs.changes.outputs.contracts == 'true'
            run: |
               npm run build -w @sonory/shared-types
-              npm run verify -w @sonory/python-types
               npm run check:generated --workspace=@sonory/shared-types
 
          - name: Apply D1 migrations locally

@@ -198,7 +198,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 
 **Git フック（lefthook）**: pre-commit で変更パッケージのみ `oxlint --fix` / `oxfmt` / `tsc --noEmit`
 
-**CI (`.github/workflows/ci.yml`)**: 変更領域を検知し、Lint/Format・Type-check/Test・Web ビルド（Upwind）・API バンドル検証（Wrangler dry-run）・型/OpenAPI/D1 マイグレーション・Python（Ruff/MyPy/pytest/Docker）を並列実行し、`CI Pass` ジョブに集約する
+**CI (`.github/workflows/ci.yml`)**: 変更領域を検知し、Lint/Format・Type-check/Test・Web ビルド（Upwind）・API バンドル検証（Wrangler dry-run）・OpenAPI/D1 マイグレーション・Python（Ruff/MyPy/pytest/Docker）を並列実行し、`CI Pass` ジョブに集約する
 
 ## ローカル起動
 

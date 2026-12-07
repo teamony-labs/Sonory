@@ -9,12 +9,7 @@
    ],
    "scripts": {
       "prepare": "lefthook install --reset-hooks-path",
-      "postinstall": "turbo build --filter=@sonory/shared-types --filter=@sonory/utils"
-   },
-   "dependencies": {
-      "@sonory/config": "*",
-      "@sonory/shared-types": "*",
-      "@sonory/utils": "*"
+      "postinstall": "turbo build --filter=@sonory/shared-types"
    },
    "devDependencies": {
       "@types/node": "24.19.4",
