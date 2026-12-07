@@ -1,6 +1,6 @@
 import type { MapBounds, WeatherData } from "@sonory/shared-types"
 import { create } from "zustand"
-import { calculateDistanceKm, generateTimeTag } from "../domain/geo"
+import { generateTimeTag } from "../domain/geo"
 import { convertApiResponseToPin } from "../domain/pin-converter"
 import {
    createPinFromStorageUrl,
@@ -48,27 +48,14 @@ export type SoundPin = {
  * 音声ピンストアの状態型定義
  */
 export type SoundPinState = {
-   pins: SoundPin[]
    persistedPins: SoundPin[]
    tempPins: SoundPin[]
    selectedPinId: string | null
    pinCreationStatus: PinCreationStatus
    pinCreationError: string | null
    lastCreatedPinId: string | null
-   addPin: (
-      pin: Omit<
-         SoundPin,
-         "id" | "recordedAt" | "primaryLabel" | "primaryConfidence"
-      >,
-   ) => void
    removePin: (pinId: string) => void
    selectPin: (pinId: string | null) => void
-   clearAllPins: () => void
-   getPinsNearLocation: (
-      latitude: number,
-      longitude: number,
-      radiusKm?: number,
-   ) => SoundPin[]
    createPersistentPin: (
       audioUrl: string,
       location: LocationData,
@@ -77,7 +64,6 @@ export type SoundPinState = {
    ) => Promise<SoundPin>
    setPinCreationStatus: (status: PinCreationStatus) => void
    setPinCreationError: (error: string | null) => void
-   mergeLocalAndPersistedPins: () => SoundPin[]
    clearPinCreationState: () => void
 }
 
@@ -119,8 +105,7 @@ function createTempPin(
 /**
  * 音声ピン管理用Zustandストア
  */
-export const useSoundPinStore = create<SoundPinState>((set, get) => ({
-   pins: [],
+export const useSoundPinStore = create<SoundPinState>((set) => ({
    persistedPins: [],
    tempPins: [],
    selectedPinId: null,
@@ -128,25 +113,8 @@ export const useSoundPinStore = create<SoundPinState>((set, get) => ({
    pinCreationError: null,
    lastCreatedPinId: null,
 
-   addPin: (pin): void => {
-      const primaryResult = pin.classificationResults[0]
-      const newPin: SoundPin = {
-         ...pin,
-         id: crypto.randomUUID(),
-         recordedAt: new Date(),
-         primaryLabel: primaryResult?.label ?? "不明",
-         primaryConfidence: primaryResult?.confidence ?? 0,
-         isPersisted: false,
-      }
-
-      set((state) => ({
-         pins: [...state.pins, newPin],
-      }))
-   },
-
    removePin: (pinId): void => {
       set((state) => ({
-         pins: state.pins.filter((pin) => pin.id !== pinId),
          persistedPins: state.persistedPins.filter((pin) => pin.id !== pinId),
          selectedPinId:
             state.selectedPinId === pinId ? null : state.selectedPinId,
@@ -155,23 +123,6 @@ export const useSoundPinStore = create<SoundPinState>((set, get) => ({
 
    selectPin: (pinId): void => {
       set({ selectedPinId: pinId })
-   },
-
-   clearAllPins: (): void => {
-      set({ pins: [], persistedPins: [], selectedPinId: null })
-   },
-
-   getPinsNearLocation: (latitude, longitude, radiusKm = 1): SoundPin[] => {
-      const { pins, persistedPins } = get()
-      return [...pins, ...persistedPins].filter(
-         (pin) =>
-            calculateDistanceKm(
-               latitude,
-               longitude,
-               pin.latitude,
-               pin.longitude,
-            ) <= radiusKm,
-      )
    },
 
    createPersistentPin: async (
@@ -293,22 +244,6 @@ export const useSoundPinStore = create<SoundPinState>((set, get) => ({
 
    setPinCreationError: (error): void => {
       set({ pinCreationError: error })
-   },
-
-   mergeLocalAndPersistedPins: (): SoundPin[] => {
-      const { pins, persistedPins, tempPins } = get()
-      const allPins = [...pins, ...persistedPins, ...tempPins]
-
-      const uniquePins = allPins.filter(
-         (pin, index, array) =>
-            array.findIndex((p) => p.id === pin.id) === index,
-      )
-
-      return uniquePins.sort((a, b) => {
-         if (a.isPersisted && !b.isPersisted) return -1
-         if (!a.isPersisted && b.isPersisted) return 1
-         return b.recordedAt.getTime() - a.recordedAt.getTime()
-      })
    },
 
    clearPinCreationState: (): void => {

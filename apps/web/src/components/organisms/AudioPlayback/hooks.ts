@@ -16,13 +16,7 @@ import type { LocationData } from "./types"
  * @returns 音声処理の状態と実行関数
  */
 export const useAudioProcessing = () => {
-   const {
-      startInference,
-      results,
-      error,
-      clearResults,
-      backendAnalysisResult,
-   } = useInferenceStore()
+   const { startInference, results, error, clearResults } = useInferenceStore()
    const {
       uploadAudioToStorage,
       uploadError,
@@ -147,7 +141,6 @@ export const useAudioProcessing = () => {
       results,
       error,
       clearResults,
-      backendAnalysisResult,
       uploadError,
       uploadedAudioUrl,
       clearUploadState,

@@ -20,11 +20,13 @@ import { formatConfidence } from "./utils"
  * ```
  */
 export function PrimaryResult({ result }: PrimaryResultProps) {
+   const displayLabel = result.label === "unknown" ? "未分類" : result.label
+
    return (
       <div className="rounded-xl border border-done-500/30 bg-done-500/10 p-4">
          <div className="mb-1.5 flex items-center justify-between">
             <span className="font-semibold text-base text-done-300">
-               {result.label}
+               {displayLabel}
             </span>
             <span className="font-mono font-semibold text-done-400 text-sm">
                {formatConfidence(result.confidence)}

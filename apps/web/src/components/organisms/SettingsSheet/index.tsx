@@ -39,7 +39,6 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
       email,
       isAccountBusy,
       handleLinkGoogle,
-      handleSignInWithGoogle,
       handleSignOut,
    } = useSettingsSheet()
 
@@ -59,7 +58,6 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                      email={email}
                      isBusy={isAccountBusy}
                      onLink={handleLinkGoogle}
-                     onSignIn={handleSignInWithGoogle}
                      onSignOut={handleSignOut}
                   />
 

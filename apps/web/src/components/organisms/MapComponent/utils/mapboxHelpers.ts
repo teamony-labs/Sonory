@@ -8,9 +8,6 @@ import type {
 } from "../mapbox.types"
 import { supportsMethod } from "./mapboxSupport"
 
-/**
- * Mapboxメソッドの実行を安全に実行する共通ヘルパー
- */
 function safelyExecuteMapboxMethod<T extends keyof MapboxExtendedMap>(
    map: MapboxExtendedMap,
    methodName: T,
@@ -30,10 +27,6 @@ function safelyExecuteMapboxMethod<T extends keyof MapboxExtendedMap>(
    }
 }
 
-/**
- * Mapboxの非標準メソッドを安全に呼び出すヘルパー関数群を作成
- * @returns Mapboxヘルパーメソッド群
- */
 export const createMapboxHelpers = (): MapboxNonStandardMethods => ({
    setConfigProperty: (map, namespace, property, value) => {
       safelyExecuteMapboxMethod(
@@ -58,33 +51,6 @@ export const createMapboxHelpers = (): MapboxNonStandardMethods => ({
          },
       )
    },
-
-   setLight: (map, config) => {
-      safelyExecuteMapboxMethod(
-         map as MapboxExtendedMap,
-         "setLight",
-         (extendedMap) => {
-            if (extendedMap.setLight) {
-               extendedMap.setLight(config)
-            }
-         },
-      )
-   },
-
-   setFog: (map, config) => {
-      safelyExecuteMapboxMethod(
-         map as MapboxExtendedMap,
-         "setFog",
-         (extendedMap) => {
-            if (extendedMap.setFog) {
-               extendedMap.setFog(config)
-            }
-         },
-      )
-   },
 })
 
-/**
- * Mapboxヘルパーのシングルトンインスタンス
- */
 export const mapboxHelpers = createMapboxHelpers()

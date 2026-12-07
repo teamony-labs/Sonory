@@ -204,25 +204,6 @@ export function usePWAInstallState(
       setIsExpanded(!isExpanded)
    }, [isExpanded])
 
-   // PWAインストール成功イベントの Analytics 送信
-   useEffect(() => {
-      const onAppInstalled = (): void => {
-         if (
-            typeof window !== "undefined" &&
-            "gtag" in window &&
-            typeof window.gtag === "function"
-         ) {
-            window.gtag("event", "app_install", { method: "pwa" })
-         }
-      }
-
-      window.addEventListener(EVENT_NAMES.APP_INSTALLED, onAppInstalled)
-
-      return () => {
-         window.removeEventListener(EVENT_NAMES.APP_INSTALLED, onAppInstalled)
-      }
-   }, [])
-
    return {
       deferredPrompt,
       showPrompt,

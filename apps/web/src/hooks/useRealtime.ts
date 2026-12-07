@@ -113,8 +113,6 @@ export function useRealtime(
       updateUserLocation,
    } = useRealtimeStore()
 
-   // const { mergeLocalAndPersistedPins } = useSoundPinStore()
-
    // 前回の購読情報を保持
    const lastSubscriptionRef = useRef<{
       channelId: string
@@ -234,7 +232,6 @@ export function useRealtime(
 
       for (const notification of unreadNotifications) {
          if (notification.type === "new_pin" && notification.data) {
-            // PWA通知を送信
             sendNewPinNotification(
                {
                   id: notification.pinId,
@@ -243,10 +240,11 @@ export function useRealtime(
                   location: notification.location,
                },
                notification.distance,
+               !notificationSettings.soundEnabled,
             )
          }
       }
-   }, [recentNotifications])
+   }, [recentNotifications, notificationSettings.soundEnabled])
 
    // クリーンアップ
    const disconnectEvent = useEffectEvent(() => {
@@ -306,19 +304,4 @@ export function useMapRealtime(userLocation: LocationData | null) {
       ...realtime,
       updateSubscription,
    }
-}
-
-/**
- * 通知のみのリアルタイムフック
- *
- * @description
- * 地図表示を伴わない通知のみの機能を提供します。
- * 設定画面やバックグラウンド処理で使用することを想定しています。
- */
-export function useNotificationRealtime() {
-   return useRealtime({
-      autoConnect: true,
-      autoRequestPermission: false,
-      autoSubscribeOnBoundsChange: false,
-   })
 }

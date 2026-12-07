@@ -5,6 +5,7 @@ import { type ReactElement, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/atoms/Button"
 import { OtherResultsAccordion } from "@/components/molecules/OtherResultsAccordion"
+import { PrimaryResult } from "@/components/molecules/PrimaryResult"
 import {
    Sheet,
    SheetBody,
@@ -15,7 +16,6 @@ import { useDeletePin } from "@/hooks/usePinMutations"
 import { SoundWaveBackground } from "../../atoms/SoundWaveBackground"
 import { DebugInfo } from "./DebugInfo"
 import { PlaybackControls } from "./PlaybackControls"
-import { PrimaryResult } from "./PrimaryResult"
 import type { PinAudioPlayerProps } from "./types"
 import { usePinAudioPlayer } from "./usePinAudioPlayer"
 
@@ -59,7 +59,6 @@ export function PinAudioPlayer({
       handleSeek,
       handleClose,
       progressPercentage,
-      formatConfidence,
    } = usePinAudioPlayer(pin, () => setOpen(false))
 
    const handleConfirmDelete = async (): Promise<void> => {
@@ -100,7 +99,6 @@ export function PinAudioPlayer({
                         <div className="mb-4 space-y-3">
                            <PrimaryResult
                               result={pin.classificationResults[0]}
-                              formatConfidence={formatConfidence}
                            />
 
                            <OtherResultsAccordion

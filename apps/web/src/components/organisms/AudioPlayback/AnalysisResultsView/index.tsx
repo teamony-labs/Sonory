@@ -4,7 +4,6 @@ import type { ReactElement } from "react"
 import { ErrorDisplay } from "@/components/atoms/ErrorDisplay"
 import { ActionButtons } from "@/components/molecules/ActionButtons"
 import { AudioPlayerSection } from "@/components/molecules/AudioPlayerSection"
-import { EnvironmentInfo } from "@/components/molecules/EnvironmentInfo"
 import { OtherResultsAccordion } from "@/components/molecules/OtherResultsAccordion"
 import { PrimaryResult } from "@/components/molecules/PrimaryResult"
 import { SheetHeader } from "@/components/molecules/Sheet"
@@ -19,7 +18,6 @@ export function AnalysisResultsView({
    error,
    uploadError,
    pinCreationError,
-   backendAnalysisResult,
    onPlacePin,
    onRetry,
    onClose,
@@ -57,8 +55,6 @@ export function AnalysisResultsView({
                   <OtherResultsAccordion results={results.slice(1, 3)} />
                </div>
             )}
-
-            <EnvironmentInfo environment={backendAnalysisResult?.environment} />
 
             <AudioPlayerSection audioData={audioData} />
 

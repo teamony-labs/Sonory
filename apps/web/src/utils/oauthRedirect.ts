@@ -3,8 +3,6 @@ const ERROR_PARAMS = ["error", "error_code", "error_description"] as const
 /**
  * OAuth から戻った URL に付いたエラーを、ユーザー向けの文言に変換する
  *
- * Supabase はエラーをクエリかハッシュのどちらかに付ける。
- *
  * @param href - 現在の URL
  * @returns 表示する文言。エラーが無ければ `null`
  */
@@ -17,10 +15,6 @@ export function getOAuthRedirectErrorMessage(href: string): string | null {
 
    if (!ERROR_PARAMS.some((key) => params.has(key))) {
       return null
-   }
-
-   if (params.get("error_code") === "identity_already_exists") {
-      return "この Google アカウントは既に連携済みです。「すでに連携済みですか？」の「ログイン」から入ってください"
    }
 
    return "Google アカウントでの認証に失敗しました"

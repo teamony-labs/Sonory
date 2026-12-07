@@ -5,7 +5,6 @@ import type {
    AudioData,
    InferenceResult,
    InferenceState,
-   PythonAnalysisResult,
 } from "./types"
 import { useRecorderStore } from "./useRecorderStore"
 
@@ -21,7 +20,6 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
    isInferring: false,
    error: null,
    analysisStatus: "idle",
-   backendAnalysisResult: null,
    analysisError: null,
    lastAnalyzedAudioId: null,
 
@@ -31,7 +29,6 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
          isInferring: true,
          error: null,
          analysisStatus: "analyzing",
-         backendAnalysisResult: null,
          analysisError: null,
          lastAnalyzedAudioId: audioData.id,
       })
@@ -49,19 +46,11 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
 
          const results = await callBackendAnalysis(audioId, audioUrl)
 
-         const pythonResult: PythonAnalysisResult = {
-            classifications: results.map((r) => ({
-               label: r.label,
-               confidence: r.confidence,
-            })),
-         }
-
          set({
             results,
             isInferring: false,
             error: null,
             analysisStatus: "success",
-            backendAnalysisResult: pythonResult,
             analysisError: null,
             lastAnalyzedAudioId: audioId,
          })
@@ -76,56 +65,8 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
             isInferring: false,
             error: new Error(errorMessage),
             analysisStatus: "error",
-            backendAnalysisResult: null,
             analysisError: errorMessage,
          })
-      }
-   },
-
-   analyzeAudioWithBackend: async (
-      audioId: string,
-      audioUrl: string,
-   ): Promise<InferenceResult[]> => {
-      set({
-         analysisStatus: "analyzing",
-         analysisError: null,
-         error: null,
-         lastAnalyzedAudioId: audioId,
-      })
-
-      try {
-         const inferenceResults = await callBackendAnalysis(audioId, audioUrl)
-         const pythonResult: PythonAnalysisResult = {
-            classifications: inferenceResults.map((result) => ({
-               label: result.label,
-               confidence: result.confidence,
-            })),
-         }
-
-         set({
-            results: inferenceResults,
-            backendAnalysisResult: pythonResult,
-            analysisStatus: "success",
-            error: null,
-            analysisError: null,
-         })
-
-         return inferenceResults
-      } catch (err) {
-         const errorMessage =
-            err instanceof Error
-               ? err.message
-               : "バックエンド分析に失敗しました"
-         const analysisError = new Error(errorMessage)
-
-         set({
-            results: [],
-            analysisStatus: "error",
-            analysisError: errorMessage,
-            error: analysisError,
-         })
-
-         throw analysisError
       }
    },
 
@@ -134,7 +75,6 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
          results: [],
          error: null,
          analysisStatus: "idle",
-         backendAnalysisResult: null,
          analysisError: null,
          lastAnalyzedAudioId: null,
       })
@@ -152,14 +92,9 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
       set({ analysisStatus: status })
    },
 
-   setBackendAnalysisResult: (result: PythonAnalysisResult): void => {
-      set({ backendAnalysisResult: result })
-   },
-
    clearAnalysisState: (): void => {
       set({
          analysisStatus: "idle",
-         backendAnalysisResult: null,
          analysisError: null,
          lastAnalyzedAudioId: null,
       })

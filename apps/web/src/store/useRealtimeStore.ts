@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { calculateDistanceMeters } from "../domain/geo"
 import type { LocationData } from "./useSoundPinStore"
 
 export interface RealtimeNotification {
@@ -101,25 +102,6 @@ function closeActiveSocket(): void {
    activeCellKey = null
 }
 
-function calculateDistance(
-   lat1: number,
-   lon1: number,
-   lat2: number,
-   lon2: number,
-): number {
-   const R = 6371000
-   const dLat = ((lat2 - lat1) * Math.PI) / 180
-   const dLon = ((lon2 - lon1) * Math.PI) / 180
-   const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-         Math.cos((lat2 * Math.PI) / 180) *
-         Math.sin(dLon / 2) *
-         Math.sin(dLon / 2)
-   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-   return R * c
-}
-
 function generateNotificationId(): string {
    return `notification_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
 }
@@ -134,19 +116,6 @@ function isBroadcastMessage(data: unknown): data is BroadcastMessage {
    if (typeof pin.location !== "object" || pin.location === null) return false
    const loc = pin.location as Record<string, unknown>
    return typeof loc.lat === "number" && typeof loc.lng === "number"
-}
-
-function playSoundAlert(): void {
-   if (typeof window === "undefined" || !("Audio" in window)) {
-      return
-   }
-   try {
-      const audio = new Audio("/sounds/notification.mp3")
-      audio.volume = 0.3
-      audio.play().catch(() => {})
-   } catch {
-      // 再生失敗は無視
-   }
 }
 
 function triggerVibrationAlert(): void {
@@ -301,7 +270,7 @@ export const useRealtimeStore = create<RealtimeState & RealtimeActions>()(
             }
 
             const { pin } = payload
-            const distance = calculateDistance(
+            const distance = calculateDistanceMeters(
                userLocation.latitude,
                userLocation.longitude,
                pin.location.lat,
@@ -334,9 +303,6 @@ export const useRealtimeStore = create<RealtimeState & RealtimeActions>()(
                ].slice(0, 50),
             }))
 
-            if (notificationSettings.soundEnabled) {
-               playSoundAlert()
-            }
             if (notificationSettings.vibrationEnabled) {
                triggerVibrationAlert()
             }

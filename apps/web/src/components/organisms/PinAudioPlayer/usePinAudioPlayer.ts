@@ -257,26 +257,6 @@ export function usePinAudioPlayer(
             animationFrameRef.current = null
          }
          if (audioElement) {
-            // エラーハンドラーを削除してからクリーンアップ
-            audioElement.onerror = null
-            audioElement.onended = null
-            audioElement.onloadedmetadata = null
-            audioElement.ontimeupdate = null
-            audioElement.pause()
-            audioElement.src = ""
-         }
-      }
-   }, [audioElement])
-
-   // コンポーネントがアンマウントされるときのクリーンアップ
-   useEffect(() => {
-      return () => {
-         if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current)
-            animationFrameRef.current = null
-         }
-         if (audioElement) {
-            // エラーハンドラーを削除してからクリーンアップ
             audioElement.onerror = null
             audioElement.onended = null
             audioElement.onloadedmetadata = null
@@ -296,11 +276,6 @@ export function usePinAudioPlayer(
          ? Math.min(100, (safeCurrentTime / safeDuration) * 100)
          : 0
 
-   // 信頼度をパーセンテージでフォーマット
-   const formatConfidence = useCallback((confidence: number): string => {
-      return `${Math.round(confidence * 100)}%`
-   }, [])
-
    return {
       audioLoadingStatus,
       playbackState,
@@ -314,6 +289,5 @@ export function usePinAudioPlayer(
       handleSeek,
       handleClose,
       progressPercentage,
-      formatConfidence,
    }
 }

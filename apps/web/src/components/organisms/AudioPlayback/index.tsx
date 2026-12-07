@@ -54,7 +54,6 @@ export function AudioPlayback({
       results,
       error,
       clearResults,
-      backendAnalysisResult,
       uploadError,
       uploadedAudioUrl,
       clearUploadState,
@@ -178,7 +177,6 @@ export function AudioPlayback({
                                  error={error}
                                  uploadError={uploadError}
                                  pinCreationError={pinCreationError}
-                                 backendAnalysisResult={backendAnalysisResult}
                                  onPlacePin={handlePlacePin}
                                  onRetry={handleContinue}
                                  onClose={handleClose}

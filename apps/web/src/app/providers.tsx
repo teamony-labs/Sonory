@@ -47,9 +47,7 @@ export function Providers({ children }: PropsWithChildren) {
    }, [])
 
    useEffect(() => {
-      initializeNotifications().catch((error) => {
-         console.error("通知機能初期化エラー:", error)
-      })
+      initializeNotifications()
    }, [])
 
    return (
