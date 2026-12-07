@@ -23,7 +23,7 @@
       "clean": "rm -rf .wrangler"
    },
    "dependencies": {
-      "@hono/zod-openapi": "^1.6.3",
+      "@hono/zod-openapi": "^1.6.4",
       "@sonory/shared-types": "file:../../packages/shared-types",
       "better-auth": "^1.7.29",
       "drizzle-orm": "^0.45.4",
