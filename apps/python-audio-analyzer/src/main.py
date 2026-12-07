@@ -17,10 +17,10 @@ os.environ.setdefault("NUMBA_CACHE_DIR", "/tmp/numba_cache")
 os.environ.setdefault("LIBROSA_CACHE_DIR", "/tmp/librosa_cache")
 os.environ.setdefault("NUMBA_DISABLE_PERFORMANCE_WARNINGS", "1")
 
-from .api.routes import http_exception_handler  # noqa: E402
-from .api.routes import router as api_router  # noqa: E402
-from .models.yamnet_wrapper import YAMNetManager  # noqa: E402
-from .services.analyzer import AudioAnalyzer  # noqa: E402
+from .api.routes import http_exception_handler
+from .api.routes import router as api_router
+from .models.yamnet_wrapper import YAMNetManager
+from .services.analyzer import AudioAnalyzer
 
 # Configure structured logging
 structlog.configure(

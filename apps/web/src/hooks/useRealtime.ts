@@ -227,24 +227,30 @@ export function useRealtime(
    }, [autoRequestPermission, isConnected])
 
    // 新しい通知の処理
-   useEffect(() => {
-      const unreadNotifications = recentNotifications.filter((n) => !n.isRead)
+   const notifyNewPinsEvent = useEffectEvent(
+      (notifications: typeof recentNotifications) => {
+         const unreadNotifications = notifications.filter((n) => !n.isRead)
 
-      for (const notification of unreadNotifications) {
-         if (notification.type === "new_pin" && notification.data) {
-            sendNewPinNotification(
-               {
-                  id: notification.pinId,
-                  title: notification.data.title,
-                  primaryLabel: notification.data.primaryLabel,
-                  location: notification.location,
-               },
-               notification.distance,
-               !notificationSettings.soundEnabled,
-            )
+         for (const notification of unreadNotifications) {
+            if (notification.type === "new_pin" && notification.data) {
+               sendNewPinNotification(
+                  {
+                     id: notification.pinId,
+                     title: notification.data.title,
+                     primaryLabel: notification.data.primaryLabel,
+                     location: notification.location,
+                  },
+                  notification.distance,
+                  !notificationSettings.soundEnabled,
+               )
+            }
          }
-      }
-   }, [recentNotifications, notificationSettings.soundEnabled])
+      },
+   )
+
+   useEffect(() => {
+      notifyNewPinsEvent(recentNotifications)
+   }, [recentNotifications])
 
    // クリーンアップ
    const disconnectEvent = useEffectEvent(() => {
