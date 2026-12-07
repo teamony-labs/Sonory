@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import ClassVar
 
 import ffmpeg
-import httpx
 import librosa
 import numpy as np
 import soundfile as sf
@@ -73,78 +72,6 @@ class AudioProcessor:
         ".flac",
         ".ogg",
     }
-
-    def __init__(self, timeout: float = 30.0):
-        """
-        AudioProcessorを初期化
-        Args:
-            timeout: HTTP音声取得のタイムアウト（秒）
-        """
-        self.timeout = timeout
-        self.client = httpx.AsyncClient(timeout=timeout)
-
-    async def process_audio_from_url(
-        self, audio_url: str, max_retries: int = 3
-    ) -> ProcessedAudio:
-        """
-        URLから音声を取得して処理
-
-        Args:
-            audio_url: 音声ファイルのURL
-            max_retries: 最大リトライ回数
-
-        Returns:
-            処理済み音声データ
-
-        Raises:
-            ValueError: URL形式が不正またはサポートされていない形式
-            RuntimeError: 音声取得または処理に失敗
-        """
-        if not audio_url.startswith(("http://", "https://")):
-            raise ValueError("Invalid audio URL format")
-
-        logger.info("Processing audio from URL", url=audio_url)
-
-        for attempt in range(max_retries + 1):
-            try:
-                # 音声データを取得
-                response = await self.client.get(audio_url)
-                response.raise_for_status()
-
-                audio_bytes = response.content
-                content_type = response.headers.get("content-type", "")
-
-                logger.info(
-                    "Audio downloaded successfully",
-                    size_bytes=len(audio_bytes),
-                    content_type=content_type,
-                )
-
-                # バイナリデータとして処理
-                return await self.process_audio_from_bytes(
-                    audio_bytes,
-                    filename_hint=self._extract_filename_from_url(audio_url),
-                )
-
-            except httpx.HTTPError as e:
-                logger.warning(
-                    "HTTP error downloading audio",
-                    attempt=attempt + 1,
-                    max_retries=max_retries,
-                    error=str(e),
-                )
-                if attempt == max_retries:
-                    raise RuntimeError(
-                        f"Failed to download audio after {max_retries + 1} attempts: {e}"
-                    )
-                continue
-
-            except Exception as e:
-                logger.error("Unexpected error processing audio from URL", error=str(e))
-                raise RuntimeError(f"Audio processing failed: {e}") from e
-
-        # この行に到達することはないが、型チェッカーのために追加
-        raise RuntimeError("Unexpected end of retry loop")
 
     async def process_audio_from_bytes(
         self, audio_bytes: bytes, filename_hint: str | None = None
@@ -456,25 +383,6 @@ class AudioProcessor:
 
         return waveform, processing_info
 
-    def _extract_filename_from_url(self, url: str) -> str | None:
-        """
-        URLからファイル名を抽出
-
-        Args:
-            url: 音声ファイルのURL
-
-        Returns:
-            ファイル名、抽出できない場合はNone
-        """
-        try:
-            from urllib.parse import urlparse
-
-            parsed = urlparse(url)
-            filename = Path(parsed.path).name
-            return filename if filename else None
-        except ValueError:
-            return None
-
     def _determine_file_extension(
         self, filename_hint: str | None, audio_bytes: bytes
     ) -> str:
@@ -504,10 +412,3 @@ class AudioProcessor:
         else:
             # デフォルト
             return ".wav"
-
-    async def cleanup(self) -> None:
-        """
-        リソースをクリーンアップ
-        """
-        await self.client.aclose()
-        logger.info("AudioProcessor cleanup completed")

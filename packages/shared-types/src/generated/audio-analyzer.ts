@@ -4,26 +4,6 @@
  */
 
 export interface paths {
-   "/api/v1/analyze/audio": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      get?: never
-      put?: never
-      /**
-       * 音響分析実行
-       * @description 音声ファイルをYAMNetで分析し、日本語カテゴリと環境タイプを返却します
-       */
-      post: operations["analyze_audio_url_api_v1_analyze_audio_post"]
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
    "/api/v1/analyze/audio/upload": {
       parameters: {
          query?: never
@@ -56,26 +36,6 @@ export interface paths {
        * @description サービスの健全性を確認します
        */
       get: operations["health_check_api_v1_health_get"]
-      put?: never
-      post?: never
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
-   "/api/v1/stats": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      /**
-       * 分析統計取得
-       * @description 音響分析の統計情報を取得します
-       */
-      get: operations["get_analysis_stats_api_v1_stats_get"]
       put?: never
       post?: never
       delete?: never
@@ -123,32 +83,6 @@ export interface components {
           * @description 分析実行時刻
           */
          timestamp?: number
-      }
-      /**
-       * AudioAnalysisRequest
-       * @description 音響分析リクエスト（URL指定）
-       *
-       *     音声URLを指定して分析を要求するためのスキーマ。
-       */
-      AudioAnalysisRequest: {
-         /**
-          * Audio Url
-          * Format: uri
-          * @description 音声ファイルのURL
-          */
-         audio_url: string
-         /**
-          * Top K
-          * @description 返却する上位分類結果数
-          * @default 5
-          */
-         top_k: number
-         /**
-          * Max Retries
-          * @description 最大リトライ回数
-          * @default 3
-          */
-         max_retries: number
       }
       /**
        * AudioMetadata
@@ -303,39 +237,6 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
-   analyze_audio_url_api_v1_analyze_audio_post: {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      requestBody: {
-         content: {
-            "application/json": components["schemas"]["AudioAnalysisRequest"]
-         }
-      }
-      responses: {
-         /** @description Successful Response */
-         200: {
-            headers: {
-               [name: string]: unknown
-            }
-            content: {
-               "application/json": components["schemas"]["AnalysisResult"]
-            }
-         }
-         /** @description Validation Error */
-         422: {
-            headers: {
-               [name: string]: unknown
-            }
-            content: {
-               "application/json": components["schemas"]["HTTPValidationError"]
-            }
-         }
-      }
-   }
    analyze_audio_upload_api_v1_analyze_audio_upload_post: {
       parameters: {
          query?: never
@@ -385,28 +286,6 @@ export interface operations {
             }
             content: {
                "application/json": components["schemas"]["HealthResponse"]
-            }
-         }
-      }
-   }
-   get_analysis_stats_api_v1_stats_get: {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      requestBody?: never
-      responses: {
-         /** @description Successful Response */
-         200: {
-            headers: {
-               [name: string]: unknown
-            }
-            content: {
-               "application/json": {
-                  [key: string]: unknown
-               }
             }
          }
       }

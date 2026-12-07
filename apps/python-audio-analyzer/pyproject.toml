@@ -17,7 +17,6 @@ dependencies = [
     "soundfile>=0.14.0",
     "ffmpeg-python>=0.2.0",
     "pydantic>=2.14.4",
-    "httpx>=0.29.0",
     "python-multipart>=0.0.34",
     "structlog>=26.1.0",
 ]
@@ -26,8 +25,6 @@ dependencies = [
 dev = [
     "pytest>=8.4.2,<9.0.0",
     "pytest-asyncio>=1.5.0",
-    "black>=26.10.1",
-    "isort>=8.0.1",
     "mypy>=2.4.1",
     "ruff>=0.17.6,<0.18",
     "pytest-cov>=7.1.0",
@@ -42,14 +39,6 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
-
-[tool.black]
-line-length = 88
-target-version = ['py313']
-
-[tool.isort]
-profile = "black"
-line_length = 88
 
 [tool.mypy]
 python_version = "3.13"

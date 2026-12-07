@@ -33,12 +33,3 @@ export interface SoundPinCreateInput {
    title: string | null
    deviceInfo: string | null
 }
-
-/**
- * ピン更新時のリポジトリ入力型
- */
-export interface SoundPinUpdateInput {
-   title?: string | null
-   status?: "active" | "processing" | "deleted" | "reported"
-   aiAnalysisResult?: SoundPinAiAnalysisJson | null
-}

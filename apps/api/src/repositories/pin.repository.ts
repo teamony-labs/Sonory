@@ -1,20 +1,18 @@
 import {
    ERROR_CODES,
    type NearbyPinsQuery,
-   type SearchPinsQuery,
    type SoundPinAPI,
 } from "@sonory/shared-types"
 import { and, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm"
 import { type DrizzleD1Database, drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
-import { pinReports, type SoundPinRow, soundPins } from "../db/schema"
+import { type SoundPinRow, soundPins } from "../db/schema"
 import { APIException } from "../middleware/error"
 import type {
    SoundPinAiAnalysisJson,
    SoundPinCreateInput,
-   SoundPinUpdateInput,
 } from "../types/database"
-import { Logger } from "../utils/logger"
+import { logger } from "../utils/logger"
 
 export interface PinAudioSource {
    userId: string | null
@@ -27,14 +25,12 @@ export interface PinAudioSource {
  */
 export class PinRepository {
    private readonly db: DrizzleD1Database<typeof schema>
-   private readonly logger: Logger
 
    constructor(
       d1: D1Database,
       private readonly requestId?: string,
    ) {
       this.db = drizzle(d1, { schema })
-      this.logger = new Logger("INFO")
    }
 
    private parseAiAnalysis(raw: string | null): SoundPinAiAnalysisJson {
@@ -139,58 +135,20 @@ export class PinRepository {
 
          await this.db.insert(soundPins).values(row)
 
-         this.logger.info("Pin created", {
+         logger.info("Pin created", {
             pinId: id,
             requestId: this.requestId,
          })
 
          return this.toDomainModel(row, input.userId)
       } catch (error) {
-         this.logger.error("Failed to create pin", {
+         logger.error("Failed to create pin", {
             error: error instanceof Error ? error.message : String(error),
             requestId: this.requestId,
          })
          throw new APIException(
             ERROR_CODES.DATABASE_ERROR,
             "Failed to create pin",
-            500,
-            error instanceof Error ? { message: error.message } : undefined,
-         )
-      }
-   }
-
-   async findById(
-      id: string,
-      currentUserId?: string,
-   ): Promise<SoundPinAPI | null> {
-      try {
-         const rows = await this.db
-            .select()
-            .from(soundPins)
-            .where(and(eq(soundPins.id, id), ne(soundPins.status, "deleted")))
-            .limit(1)
-
-         const row = rows[0]
-         if (!row) {
-            return null
-         }
-
-         const isOwner =
-            currentUserId !== undefined && row.userId === currentUserId
-         if (row.status !== "active" && !isOwner) {
-            return null
-         }
-
-         return this.toDomainModel(row, currentUserId)
-      } catch (error) {
-         this.logger.error("Failed to find pin by ID", {
-            error: error instanceof Error ? error.message : String(error),
-            pinId: id,
-            requestId: this.requestId,
-         })
-         throw new APIException(
-            ERROR_CODES.DATABASE_ERROR,
-            "Failed to find pin",
             500,
             error instanceof Error ? { message: error.message } : undefined,
          )
@@ -220,7 +178,7 @@ export class PinRepository {
             filePath: row.audioKey || null,
          }
       } catch (error) {
-         this.logger.error("Failed to find audio source", {
+         logger.error("Failed to find audio source", {
             error: error instanceof Error ? error.message : String(error),
             pinId: id,
             requestId: this.requestId,
@@ -229,59 +187,6 @@ export class PinRepository {
             ERROR_CODES.DATABASE_ERROR,
             "Failed to find audio source",
             500,
-         )
-      }
-   }
-
-   async update(
-      id: string,
-      ownerUserId: string,
-      input: SoundPinUpdateInput,
-   ): Promise<SoundPinAPI | null> {
-      try {
-         const now = new Date().toISOString()
-         const updateValues: Partial<typeof soundPins.$inferInsert> = {
-            updatedAt: now,
-            ...(input.title !== undefined ? { title: input.title } : {}),
-            ...(input.status !== undefined ? { status: input.status } : {}),
-            ...(input.aiAnalysisResult !== undefined
-               ? {
-                    aiAnalysisResult: input.aiAnalysisResult
-                       ? JSON.stringify(input.aiAnalysisResult)
-                       : null,
-                 }
-               : {}),
-         }
-
-         const rows = await this.db
-            .update(soundPins)
-            .set(updateValues)
-            .where(
-               and(
-                  eq(soundPins.id, id),
-                  eq(soundPins.userId, ownerUserId),
-                  ne(soundPins.status, "deleted"),
-               ),
-            )
-            .returning()
-
-         const updated = rows[0]
-         if (!updated) {
-            return null
-         }
-
-         return this.toDomainModel(updated, ownerUserId)
-      } catch (error) {
-         this.logger.error("Failed to update pin", {
-            error: error instanceof Error ? error.message : String(error),
-            pinId: id,
-            requestId: this.requestId,
-         })
-         throw new APIException(
-            ERROR_CODES.DATABASE_ERROR,
-            "Failed to update pin",
-            500,
-            error instanceof Error ? { message: error.message } : undefined,
          )
       }
    }
@@ -307,7 +212,7 @@ export class PinRepository {
 
          return rows.length > 0
       } catch (error) {
-         this.logger.error("Failed to delete pin", {
+         logger.error("Failed to delete pin", {
             error: error instanceof Error ? error.message : String(error),
             pinId: id,
             requestId: this.requestId,
@@ -357,7 +262,7 @@ export class PinRepository {
 
          return rows.map((row) => this.toDomainModel(row, currentUserId))
       } catch (error) {
-         this.logger.error("Failed to find pins within bounds", {
+         logger.error("Failed to find pins within bounds", {
             error: error instanceof Error ? error.message : String(error),
             bounds: query.bounds,
             requestId: this.requestId,
@@ -367,142 +272,6 @@ export class PinRepository {
             "Failed to find pins",
             500,
             error instanceof Error ? { message: error.message } : undefined,
-         )
-      }
-   }
-
-   async search(
-      query: SearchPinsQuery,
-      currentUserId?: string,
-   ): Promise<SoundPinAPI[]> {
-      try {
-         const conditions = [eq(soundPins.status, "active")]
-
-         if (query.location) {
-            const latDelta = query.location.radius / 111
-            const lngDelta =
-               query.location.radius /
-               (111 *
-                  Math.max(Math.cos((query.location.lat * Math.PI) / 180), 0.1))
-            conditions.push(
-               gte(soundPins.lat, query.location.lat - latDelta),
-               lte(soundPins.lat, query.location.lat + latDelta),
-               gte(soundPins.lng, query.location.lng - lngDelta),
-               lte(soundPins.lng, query.location.lng + lngDelta),
-            )
-         }
-
-         if (query.timeRange) {
-            conditions.push(
-               gte(soundPins.createdAt, query.timeRange.start),
-               lte(soundPins.createdAt, query.timeRange.end),
-            )
-         }
-
-         if (query.categories && query.categories.length > 0) {
-            const topicExpr = sql<
-               string | null
-            >`json_extract(${soundPins.aiAnalysisResult}, '$.topic')`
-            conditions.push(inArray(topicExpr, query.categories))
-         }
-
-         if (query.weather && query.weather.length > 0) {
-            conditions.push(inArray(soundPins.weatherCondition, query.weather))
-         }
-
-         const rows = await this.db
-            .select()
-            .from(soundPins)
-            .where(and(...conditions))
-            .orderBy(desc(soundPins.createdAt))
-            .limit(query.limit ?? 50)
-            .offset(query.offset ?? 0)
-
-         return rows.map((row) => this.toDomainModel(row, currentUserId))
-      } catch (error) {
-         this.logger.error("Failed to search pins", {
-            error: error instanceof Error ? error.message : String(error),
-            requestId: this.requestId,
-         })
-         throw new APIException(
-            ERROR_CODES.DATABASE_ERROR,
-            "Failed to search pins",
-            500,
-            error instanceof Error ? { message: error.message } : undefined,
-         )
-      }
-   }
-
-   async findByUserId(userId: string): Promise<SoundPinAPI[]> {
-      try {
-         const rows = await this.db
-            .select()
-            .from(soundPins)
-            .where(
-               and(
-                  eq(soundPins.userId, userId),
-                  ne(soundPins.status, "deleted"),
-               ),
-            )
-            .orderBy(desc(soundPins.createdAt))
-
-         return rows.map((row) => this.toDomainModel(row, userId))
-      } catch (error) {
-         this.logger.error("Failed to find user pins", {
-            error: error instanceof Error ? error.message : String(error),
-            userId,
-            requestId: this.requestId,
-         })
-         throw new APIException(
-            ERROR_CODES.DATABASE_ERROR,
-            "Failed to find user pins",
-            500,
-         )
-      }
-   }
-
-   async report(
-      pinId: string,
-      reporterUserId: string | undefined,
-      reason: string,
-   ): Promise<boolean> {
-      try {
-         const existing = await this.db
-            .select({ id: soundPins.id })
-            .from(soundPins)
-            .where(
-               and(eq(soundPins.id, pinId), ne(soundPins.status, "deleted")),
-            )
-            .limit(1)
-
-         if (!existing[0]) {
-            return false
-         }
-
-         await this.db
-            .insert(pinReports)
-            .values({
-               id: crypto.randomUUID(),
-               pinId,
-               reporterUserId: reporterUserId ?? null,
-               reason,
-               createdAt: new Date().toISOString(),
-            })
-            .onConflictDoNothing({
-               target: [pinReports.pinId, pinReports.reporterUserId],
-            })
-
-         return true
-      } catch (error) {
-         this.logger.error("Failed to report pin", {
-            error: error instanceof Error ? error.message : String(error),
-            pinId,
-            requestId: this.requestId,
-         })
-         throw new APIException(
-            ERROR_CODES.DATABASE_ERROR,
-            "Failed to report pin",
-            500,
          )
       }
    }

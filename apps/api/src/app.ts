@@ -1,5 +1,4 @@
 import { OpenAPIHono } from "@hono/zod-openapi"
-import { logger as honoLogger } from "hono/logger"
 import { requestId } from "hono/request-id"
 import { timing } from "hono/timing"
 import { createAuth } from "./lib/auth"
@@ -24,7 +23,6 @@ export function createApp(): OpenAPIHono<{
 
    app.use("*", requestId())
    app.use("*", timing())
-   app.use("*", honoLogger())
    app.onError(errorHandler)
 
    app.use("*", async (c, next) => {

@@ -1,5 +1,3 @@
-import type { Context } from "hono"
-
 /**
  * ログレベル定義
  */
@@ -96,25 +94,6 @@ export class Logger {
 
    error(message: string, metadata?: Record<string, unknown>): void {
       this.log("ERROR", message, metadata)
-   }
-
-   /**
-    * Honoコンテキストから情報を含めてログ出力
-    */
-   logWithContext(
-      c: Context,
-      level: LogLevel,
-      message: string,
-      metadata?: Record<string, unknown>,
-   ): void {
-      const requestId = c.get("requestId")
-      const userId = c.get("userId")
-
-      this.log(level, message, {
-         requestId,
-         userId,
-         ...metadata,
-      })
    }
 }
 

@@ -1,40 +1,3 @@
-import type { z } from "zod"
-import {
-   AiAnalysisSchema,
-   ApiErrorSchema,
-   CreatePinRequestSchema,
-   SoundPinApiSchema,
-} from "./api-contract.js"
-
-/**
- * 音声ピン作成リクエストのスキーマ
- *
- * @deprecated API contract schemas live in `api-contract.ts`.
- * Use `CreatePinRequestSchema` instead.
- */
-export const SoundPinCreateRequestSchema = CreatePinRequestSchema
-
-/**
- * AI分析結果のスキーマ
- *
- * @deprecated Use `AiAnalysisSchema` from `api-contract.ts`.
- */
-export const AIAnalysisResultSchema = AiAnalysisSchema
-
-/**
- * 音声ピンのスキーマ
- *
- * @deprecated Use `SoundPinApiSchema` from `api-contract.ts`.
- */
-export const SoundPinSchema = SoundPinApiSchema
-
-/**
- * APIエラーレスポンスのスキーマ
- *
- * @deprecated Use `ApiErrorSchema` from `api-contract.ts`.
- */
-export const APIErrorSchema = ApiErrorSchema
-
 /**
  * API成功レスポンスの型定義
  */
@@ -42,24 +5,6 @@ export interface APIResponse<T = unknown> {
    success: true
    data: T
 }
-
-/**
- * APIエラーレスポンスの型定義
- */
-export interface APIErrorResponse {
-   success: false
-   error: APIError
-}
-
-// Zodスキーマから推論した型
-export type SoundPinCreateRequest = z.infer<typeof SoundPinCreateRequestSchema>
-export type AIAnalysisResult = z.infer<typeof AIAnalysisResultSchema>
-export type ApiSoundPin = z.infer<typeof SoundPinSchema>
-/**
- * @deprecated Use `ApiSoundPin` or `SoundPinAPI` for API data.
- */
-export type SoundPin = ApiSoundPin
-export type APIError = z.infer<typeof APIErrorSchema>
 
 /**
  * 標準エラーコード定数
