@@ -58,3 +58,26 @@ export function createAccuracyRadiusExpression(
       radiusAtZoom0 * 2 ** 22,
    ]
 }
+
+/** `[経度, 緯度]` */
+export type Coordinate = readonly [number, number]
+
+/**
+ * 2点間を線形補間する
+ *
+ * 経度180度をまたぐときも短い方向へ進む
+ *
+ * @param progress - 0 で `from`、1 で `to`
+ */
+export function interpolateCoordinate(
+   from: Coordinate,
+   to: Coordinate,
+   progress: number,
+): Coordinate {
+   if (progress === 1) return to
+   const delta = to[0] - from[0]
+   let longitude = from[0] + (delta - 360 * Math.round(delta / 360)) * progress
+   if (longitude > 180) longitude -= 360
+   if (longitude < -180) longitude += 360
+   return [longitude, from[1] + (to[1] - from[1]) * progress]
+}

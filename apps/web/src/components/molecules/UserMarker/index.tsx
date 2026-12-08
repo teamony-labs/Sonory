@@ -15,14 +15,20 @@
 "use client"
 
 import type mapboxgl from "mapbox-gl"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import type { LocationData } from "@/components/organisms/MapComponent/mapbox.types"
+import { calculateDistanceMeters, getPositionTransitionMs } from "@/domain/geo"
 import {
+   POSITION_JUMP_METERS,
    USER_LOCATION_ACCURACY_LAYER_ID,
    USER_LOCATION_LAYERS,
    USER_LOCATION_SOURCE_ID,
 } from "./constants"
-import { createAccuracyRadiusExpression } from "./utils"
+import {
+   type Coordinate,
+   createAccuracyRadiusExpression,
+   interpolateCoordinate,
+} from "./utils"
 
 export type UserMarkerProps = {
    /** Mapboxマップインスタンス */
@@ -68,31 +74,71 @@ export function UserMarker({
       }
    }, [map, mapStyleLoaded])
 
-   // 位置情報が更新されたら現在地を移動
+   // いま描いている座標。測位の途中で次が届いたら、ここから次へ動かし始める
+   const drawnRef = useRef<Coordinate | null>(null)
+
+   const lastTimestampRef = useRef<number | undefined>(undefined)
+
+   // 位置情報が更新されたら、前の位置から等速で動かす。
+   // フレームごとの座標は React の state に載せず、ソースを直接書き換える
    useEffect(() => {
       if (!map || !mapStyleLoaded) return
 
       const source = map.getSource(USER_LOCATION_SOURCE_ID)
       if (source?.type !== "geojson") return
 
+      const previousTimestamp = lastTimestampRef.current
+      lastTimestampRef.current = position?.timestamp
       if (!position) {
          source.setData({ type: "FeatureCollection", features: [] })
+         drawnRef.current = null
          return
       }
 
-      source.setData({
-         type: "Feature",
-         properties: {},
-         geometry: {
-            type: "Point",
-            coordinates: [position.longitude, position.latitude],
-         },
-      })
       map.setPaintProperty(
          USER_LOCATION_ACCURACY_LAYER_ID,
          "circle-radius",
          createAccuracyRadiusExpression(position.latitude, position.accuracy),
       )
+
+      const draw = (coordinate: Coordinate): void => {
+         drawnRef.current = coordinate
+         source.setData({
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Point", coordinates: [...coordinate] },
+         })
+      }
+
+      const from = drawnRef.current
+      const to: Coordinate = [position.longitude, position.latitude]
+
+      if (
+         !from ||
+         calculateDistanceMeters(from[1], from[0], to[1], to[0]) >
+            POSITION_JUMP_METERS ||
+         window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+         draw(to)
+         return
+      }
+
+      const duration = getPositionTransitionMs(
+         previousTimestamp,
+         position.timestamp,
+      )
+      const startedAt = performance.now()
+      let frame = 0
+      const step = (now: number): void => {
+         const progress = Math.min((now - startedAt) / duration, 1)
+         draw(interpolateCoordinate(from, to, progress))
+         if (progress < 1) {
+            frame = requestAnimationFrame(step)
+         }
+      }
+      frame = requestAnimationFrame(step)
+
+      return () => cancelAnimationFrame(frame)
    }, [map, mapStyleLoaded, position])
 
    return null

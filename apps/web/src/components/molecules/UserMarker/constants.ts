@@ -7,6 +7,9 @@ import type { CircleLayerSpecification } from "mapbox-gl"
 export const USER_LOCATION_SOURCE_ID = "user-location"
 export const USER_LOCATION_ACCURACY_LAYER_ID = "user-location-accuracy"
 
+/** これより遠くへ飛んだ測位はアニメーションさせずに置く（メートル） */
+export const POSITION_JUMP_METERS = 500
+
 const LOCATION_COLOR = "#3b82f6"
 const RING_COLOR = "#ffffff"
 const SHADOW_COLOR = "#0f172a"

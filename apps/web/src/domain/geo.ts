@@ -60,3 +60,12 @@ export function generateTimeTag(date: Date): TimeTag {
    if (hour >= 18 && hour < 21) return "夕"
    return "夜"
 }
+
+/** 連続した測位の間隔をマーカーとカメラの補間時間に使う。長い中断からは1秒で追いつく。 */
+export function getPositionTransitionMs(
+   previous: number | undefined,
+   current: number,
+): number {
+   const interval = current - (previous ?? current)
+   return interval > 0 && interval <= 10_000 ? interval : 1000
+}

@@ -12,7 +12,8 @@ export type LocationData = {
 /**
  * 位置情報の優先順位付き選択
  *
- * mapbox → browser → saved の順で最初の非null値を返す。
+ * mapbox（その場の一回測位）と browser（継続監視）は新しいほうを、どちらも無ければ saved を返す。
+ * 一回測位を常に優先すると、一度呼んだだけで継続監視の更新が反映されなくなる。
  * 精度が1km以内のもののみ有効。
  */
 export const selectBestPosition = (
@@ -20,13 +21,17 @@ export const selectBestPosition = (
    browserPos: LocationData | null | undefined,
    savedPos: LocationData | null | undefined,
 ): LocationData | null => {
-   const candidates = [mapboxPos, browserPos, savedPos]
-   for (const pos of candidates) {
-      if (pos != null && pos.accuracy < 1000) {
-         return pos
-      }
-   }
-   return null
+   const usable = (pos: LocationData | null | undefined): pos is LocationData =>
+      pos != null && pos.accuracy < 1000
+
+   const live = [mapboxPos, browserPos].filter(usable)
+   const latest = live.reduce<LocationData | null>(
+      (best, pos) => (best && best.timestamp >= pos.timestamp ? best : pos),
+      null,
+   )
+   if (latest) return latest
+
+   return usable(savedPos) ? savedPos : null
 }
 
 /**

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { calculateDistanceMeters } from "@/domain/geo"
 
 type Position = {
    latitude: number
@@ -17,36 +18,11 @@ type GeolocationInstance = {
 // シングルトンインスタンス
 let geolocationInstance: GeolocationInstance | null = null
 
-// 位置情報の更新条件
+// 位置情報の更新条件。止まっているときの GPS の揺れだけを捨て、歩く程度の移動は毎回反映する
 const UPDATE_CONDITIONS = {
-   DISTANCE_THRESHOLD: 20, // メートル
-   TIME_THRESHOLD: 30000, // ミリ秒
+   DISTANCE_THRESHOLD: 3, // メートル
+   TIME_THRESHOLD: 10000, // ミリ秒
 } as const
-
-/**
- * 2点間の距離を計算（メートル単位）
- * ハーバーサイン公式を使用
- */
-function getDistanceMeters(
-   lat1: number,
-   lon1: number,
-   lat2: number,
-   lon2: number,
-): number {
-   const R = 6371e3 // 地球半径(m)
-   const toRad = (deg: number) => (deg * Math.PI) / 180
-   const φ1 = toRad(lat1)
-   const φ2 = toRad(lat2)
-   const Δφ = toRad(lat2 - lat1)
-   const Δλ = toRad(lon2 - lon1)
-
-   const a =
-      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
-   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-
-   return R * c
-}
 
 /**
  * 位置情報の更新が必要かどうかを判定
@@ -57,7 +33,7 @@ function shouldUpdatePosition(
 ): boolean {
    if (!lastPosition) return true
 
-   const distance = getDistanceMeters(
+   const distance = calculateDistanceMeters(
       lastPosition.latitude,
       lastPosition.longitude,
       newPosition.latitude,
@@ -87,7 +63,6 @@ export function useBrowserGeolocation() {
       () => geolocationInstance?.error ?? null,
    )
    const [permissionStatus, setPermissionStatus] = useState<string>("pending")
-   const lastPositionRef = useRef<Position | null>(null)
    const subscriberRef = useRef<((pos: Position | null) => void) | null>(null)
 
    useEffect(() => {
@@ -111,8 +86,7 @@ export function useBrowserGeolocation() {
                timestamp: geo.timestamp,
             }
 
-            if (shouldUpdatePosition(lastPositionRef.current, newPos)) {
-               lastPositionRef.current = newPos
+            if (shouldUpdatePosition(geolocationInstance.position, newPos)) {
                geolocationInstance.position = newPos
                geolocationInstance.error = null
                for (const subscriber of geolocationInstance.subscribers) {
@@ -134,7 +108,7 @@ export function useBrowserGeolocation() {
                handleError,
                {
                   enableHighAccuracy: true,
-                  maximumAge: 30000,
+                  maximumAge: 0,
                   timeout: 27000,
                },
             )
