@@ -1,107 +1,107 @@
 version: "3"
 
 tasks:
-  default:
-    silent: true
-    cmds:
-      - task --list
+   default:
+      silent: true
+      cmds:
+         - task --list
 
-  install:
-    desc: 依存関係をインストールし、解析コンテナをビルドする
-    cmds:
-      - npm install
-      - docker compose build audio-analyzer
+   install:
+      desc: 依存関係をインストールし、解析コンテナをビルドする
+      cmds:
+         - pnpm install
+         - docker compose build audio-analyzer
 
-  dev:
-    desc: コンテナ・API・Web を起動する（Ctrl+C で API と Web が止まる）
-    cmds:
-      - task: infra
-      - npx concurrently "npm run dev -w @sonory/api" "npm run dev -w @sonory/web" --names api,web --prefix-colors blue,green
+   dev:
+      desc: コンテナ・API・Web を起動する（Ctrl+C で API と Web が止まる）
+      cmds:
+         - task: infra
+         - pnpm concurrently "pnpm --filter @sonory/api dev" "pnpm --filter @sonory/web dev" --names api,web --prefix-colors blue,green
 
-  infra:
-    desc: audio-analyzer コンテナを起動する
-    cmds:
-      - docker compose up -d audio-analyzer
+   infra:
+      desc: audio-analyzer コンテナを起動する
+      cmds:
+         - docker compose up -d audio-analyzer
 
-  api:
-    desc: API だけ起動する（:8787）
-    cmds:
-      - npm run dev -w @sonory/api
+   api:
+      desc: API だけ起動する（:8787）
+      cmds:
+         - pnpm --filter @sonory/api dev
 
-  web:
-    desc: Web だけ起動する（:3000 / Upwind dev）
-    cmds:
-      - npm run dev -w @sonory/web
+   web:
+      desc: Web だけ起動する（:3000 / Upwind dev）
+      cmds:
+         - pnpm --filter @sonory/web dev
 
-  down:
-    desc: コンテナを停止する
-    cmds:
-      - docker compose down
+   down:
+      desc: コンテナを停止する
+      cmds:
+         - docker compose down
 
-  status:
-    desc: コンテナの状態を表示する
-    cmds:
-      - docker compose ps
+   status:
+      desc: コンテナの状態を表示する
+      cmds:
+         - docker compose ps
 
-  logs:
-    desc: "コンテナのログを追う（例: task logs -- audio-analyzer）"
-    cmds:
-      - docker compose logs -f {{.CLI_ARGS}}
+   logs:
+      desc: "コンテナのログを追う（例: task logs -- audio-analyzer）"
+      cmds:
+         - docker compose logs -f {{.CLI_ARGS}}
 
-  rebuild:
-    desc: 解析コンテナをキャッシュなしで作り直す
-    cmds:
-      - docker compose build --no-cache audio-analyzer
-      - task: infra
+   rebuild:
+      desc: 解析コンテナをキャッシュなしで作り直す
+      cmds:
+         - docker compose build --no-cache audio-analyzer
+         - task: infra
 
-  check:
-    desc: 型チェック・lint・フォーマット・テストをすべて実行する
-    cmds:
-      - npx turbo type-check lint format test
+   check:
+      desc: 型チェック・lint・フォーマット・テストをすべて実行する
+      cmds:
+         - pnpm turbo type-check lint format test
 
-  fix:
-    desc: lint とフォーマットを自動修正する
-    cmds:
-      - npx turbo lint:fix format:fix
+   fix:
+      desc: lint とフォーマットを自動修正する
+      cmds:
+         - pnpm turbo lint:fix format:fix
 
-  build:
-    desc: 全パッケージをビルドする
-    cmds:
-      - npx turbo build
+   build:
+      desc: 全パッケージをビルドする
+      cmds:
+         - pnpm turbo build
 
-  clean:
-    desc: ビルド成果物と Sonory のコンテナ・ボリューム・イメージを削除する
-    prompt: コンテナ・ボリューム・イメージを削除します。続けますか？
-    cmds:
-      - npx turbo clean
-      - docker compose down -v --rmi local
+   clean:
+      desc: ビルド成果物と Sonory のコンテナ・ボリューム・イメージを削除する
+      prompt: コンテナ・ボリューム・イメージを削除します。続けますか？
+      cmds:
+         - pnpm turbo clean
+         - docker compose down -v --rmi local
 
-  db:migrate:
-    desc: ローカル D1 にマイグレーションを適用する
-    dir: apps/api
-    cmds:
-      - npx wrangler d1 migrations apply DB --local
+   db:migrate:
+      desc: ローカル D1 にマイグレーションを適用する
+      dir: apps/api
+      cmds:
+         - pnpm wrangler d1 migrations apply DB --local
 
-  db:migrate:staging:
-    desc: ステージング D1 にマイグレーションを適用する
-    dir: apps/api
-    cmds:
-      - npx wrangler d1 migrations apply DB --remote --env staging
+   db:migrate:staging:
+      desc: ステージング D1 にマイグレーションを適用する
+      dir: apps/api
+      cmds:
+         - pnpm wrangler d1 migrations apply DB --remote --env staging
 
-  db:migrate:production:
-    desc: 本番 D1 にマイグレーションを適用する
-    dir: apps/api
-    prompt: 本番 D1 にマイグレーションを適用します。続けますか？
-    cmds:
-      - npx wrangler d1 migrations apply DB --remote --env production
+   db:migrate:production:
+      desc: 本番 D1 にマイグレーションを適用する
+      dir: apps/api
+      prompt: 本番 D1 にマイグレーションを適用します。続けますか？
+      cmds:
+         - pnpm wrangler d1 migrations apply DB --remote --env production
 
-  deploy:staging:
-    desc: API をステージングにデプロイする（Web は Arkor からデプロイ）
-    cmds:
-      - npm run deploy:staging -w @sonory/api
+   deploy:staging:
+      desc: API をステージングにデプロイする（Web は Arkor からデプロイ）
+      cmds:
+         - pnpm --filter @sonory/api deploy:staging
 
-  deploy:production:
-    desc: API を本番にデプロイする（Web は Arkor からデプロイ）
-    prompt: 本番 API にデプロイします。続けますか？
-    cmds:
-      - npm run deploy:production -w @sonory/api
+   deploy:production:
+      desc: API を本番にデプロイする（Web は Arkor からデプロイ）
+      prompt: 本番 API にデプロイします。続けますか？
+      cmds:
+         - pnpm --filter @sonory/api deploy:production

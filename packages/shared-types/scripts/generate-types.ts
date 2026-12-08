@@ -31,16 +31,19 @@ function generateTypes(): void {
    for (const spec of SPECS) {
       if (!fs.existsSync(spec.input)) {
          throw new Error(
-            `Missing OpenAPI spec for ${spec.label}: ${spec.input}. Run "npm run fetch:openapi" first.`,
+            `Missing OpenAPI spec for ${spec.label}: ${spec.input}. Run "pnpm run fetch:openapi" first.`,
          )
       }
 
-      execSync(`npx openapi-typescript "${spec.input}" -o "${spec.output}"`, {
-         cwd: packageRoot,
-         stdio: "inherit",
-      })
+      execSync(
+         `pnpm exec openapi-typescript "${spec.input}" -o "${spec.output}"`,
+         {
+            cwd: packageRoot,
+            stdio: "inherit",
+         },
+      )
 
-      execSync(`npx oxfmt "${spec.output}"`, {
+      execSync(`pnpm exec oxfmt "${spec.output}"`, {
          cwd: packageRoot,
          stdio: "inherit",
       })

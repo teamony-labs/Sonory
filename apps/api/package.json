@@ -5,14 +5,14 @@
    "type": "module",
    "scripts": {
       "dev": "wrangler dev --port 8787",
-      "prebuild": "npm run generate-types",
+      "prebuild": "pnpm run generate-types",
       "build": "tsc --noEmit",
       "deploy": "wrangler deploy",
       "deploy:staging": "wrangler deploy --env staging",
       "deploy:production": "wrangler deploy --env production",
       "export:openapi": "tsx scripts/export-openapi.ts",
       "generate-types": "wrangler types",
-      "pretype-check": "npm run generate-types",
+      "pretype-check": "pnpm run generate-types",
       "lint": "oxlint src scripts",
       "lint:fix": "oxlint src scripts --fix",
       "format": "oxfmt --check .",
@@ -24,7 +24,7 @@
    },
    "dependencies": {
       "@hono/zod-openapi": "^1.6.4",
-      "@sonory/shared-types": "file:../../packages/shared-types",
+      "@sonory/shared-types": "workspace:*",
       "better-auth": "^1.7.29",
       "drizzle-orm": "^0.45.4",
       "hono": "^4.13.23",
@@ -34,6 +34,7 @@
       "@types/node": "24.19.4",
       "tsx": "4.23.15",
       "typescript": "5.9.3",
+      "vite": "8.4.1",
       "vitest": "4.1.12",
       "wrangler": "4.171.0"
    }

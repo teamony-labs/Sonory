@@ -14,7 +14,7 @@
       "github-actions",
       "pep621"
    ],
-   "ignoreDeps": ["node", "npm"],
+   "ignoreDeps": ["node", "pnpm"],
    "lockFileMaintenance": {
       "automerge": true
    },

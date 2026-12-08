@@ -3,7 +3,7 @@
  *
  * Hono API はコードから再エクスポートして整合性を確認する。
  * Audio Analyzer はコミット済み openapi/audio-analyzer.json を基準とし、
- * 変更時はローカルで `npm run fetch:openapi` を実行する。
+ * 変更時はローカルで `pnpm run fetch:openapi` を実行する。
  */
 
 import { execSync } from "node:child_process"
@@ -15,12 +15,12 @@ const packageRoot = path.join(scriptDir, "..")
 const repoRoot = path.resolve(packageRoot, "../..")
 
 function runCheckGenerated(): void {
-   execSync("npm run export:openapi --workspace=@sonory/api", {
+   execSync("pnpm --filter @sonory/api run export:openapi", {
       cwd: repoRoot,
       stdio: "inherit",
    })
 
-   execSync("npm run generate:types", {
+   execSync("pnpm run generate:types", {
       cwd: packageRoot,
       stdio: "inherit",
    })

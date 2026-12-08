@@ -189,10 +189,13 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 # 第3部: ツールチェーン
 
 **コマンドは Taskfile に集約している。** `task` で一覧が出る。
-ルートの npm scripts は `prepare` と `postinstall` だけ。新しく足さないこと。
+ルートの package.json の scripts は `prepare` と `postinstall` だけ。新しく足さないこと。
 
-**npm は 11 以上。** `devEngines` で npm 10 の `npm install` / `npm ci` は `EBADDEVENGINES` で止まる。
-Node 22 同梱の npm 10 は vite 8 の任意 peer をたどる依存解決で `Cannot read properties of null (reading 'edgesOut')` を出して落ちる（#581）。
+**パッケージマネージャは pnpm 12。** npm は `devEngines` で、pnpm 11 以前は `engines.pnpm` で install が止まる（古い pnpm は `devEngines` を読まない）。
+
+- ワークスペース内の依存は `workspace:*` で書く
+- pnpm は宣言していない依存を解決しない。npm の巻き上げで見えていた依存は、使う側の package.json に足す
+- インストール時のスクリプトは `pnpm-workspace.yaml` の `allowBuilds` に載せたものだけが走る。足りなければ install が止まるので `pnpm approve-builds <pkg>` で足す
 
 | 用途     | コマンド     | 実体                                                   |
 | -------- | ------------ | ------------------------------------------------------ |
@@ -201,7 +204,7 @@ Node 22 同梱の npm 10 は vite 8 の任意 peer をたどる依存解決で `
 
 **Git フック（[hk](https://hk.jdx.dev/)、設定は `hk.pkl`）**: pre-commit でステージしたファイルに `oxlint --fix` / `oxfmt` をかけて再ステージする。自動修正専用で、型チェックやテストは CI に任せる
 
-- hk は npm に無いので各自で入れる（`nix profile add nixpkgs#hk` / `mise use hk` など）。入っていれば `npm install` の `prepare` が `hk install` する
+- hk は npm に無いので各自で入れる（`nix profile add nixpkgs#hk` / `mise use hk` など）。入っていれば `pnpm install` の `prepare` が `hk install` する
 - lefthook 時代のクローンは `.git/hooks/pre-commit` が残っているので消してから `hk install` する
 - Git 2.54+ では `hook.*` 設定として登録されるため、グローバルな `core.hooksPath` と共存する
 - 手動実行は `hk check` / `hk fix`（`--all` で全ファイル）
