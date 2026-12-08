@@ -290,14 +290,12 @@ export function useWaveformPlayer({
 
                const audioDuration = wavesurfer.getDuration()
                const currentTime = wavesurfer.getCurrentTime()
-               if (
-                  !(
-                     Number.isFinite(audioDuration) &&
-                     audioDuration > 0 &&
-                     Number.isFinite(currentTime) &&
-                     currentTime >= audioDuration - 0.05
-                  )
-               ) {
+               if (!(
+                  Number.isFinite(audioDuration) &&
+                  audioDuration > 0 &&
+                  Number.isFinite(currentTime) &&
+                  currentTime >= audioDuration - 0.05
+               )) {
                   animationFrameRef.current = requestAnimationFrame(updateTime)
                }
             }
