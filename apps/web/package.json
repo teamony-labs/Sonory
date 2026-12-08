@@ -5,8 +5,7 @@
    "type": "module",
    "scripts": {
       "dev": "upwind dev",
-      "prebuild": "node scripts/build-sw.mjs",
-      "build": "upwind build",
+      "build": "node scripts/build-sw.mjs && upwind build",
       "start": "next start",
       "lint": "oxlint .",
       "lint:fix": "oxlint . --fix",
