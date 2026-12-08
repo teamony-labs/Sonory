@@ -1,0 +1,20 @@
+amends "package://github.com/jdx/hk/releases/download/v2.13.0/hk@2.13.0#/Config.pkl"
+
+local sources = List(
+   "apps/web/**/*.{js,jsx,ts,tsx}",
+   "apps/api/{src,scripts}/**/*.{js,jsx,ts,tsx}",
+   "packages/shared-types/**/*.{js,jsx,ts,tsx}",
+)
+
+steps {
+   ["oxlint"] {
+      glob = sources
+      check = "node_modules/.bin/oxlint {{files}}"
+      fix = "node_modules/.bin/oxlint --fix {{files}}"
+   }
+   ["oxfmt"] {
+      glob = sources
+      check = "node_modules/.bin/oxfmt --check {{files}}"
+      fix = "node_modules/.bin/oxfmt {{files}}"
+   }
+}
