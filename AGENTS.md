@@ -191,6 +191,9 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 **コマンドは Taskfile に集約している。** `task` で一覧が出る。
 ルートの npm scripts は `prepare` と `postinstall` だけ。新しく足さないこと。
 
+**npm は 11 以上。** `devEngines` で npm 10 の `npm install` / `npm ci` は `EBADDEVENGINES` で止まる。
+Node 22 同梱の npm 10 は vite 8 の任意 peer をたどる依存解決で `Cannot read properties of null (reading 'edgesOut')` を出して落ちる（#581）。
+
 | 用途     | コマンド     | 実体                                                   |
 | -------- | ------------ | ------------------------------------------------------ |
 | 検証     | `task check` | `tsc --noEmit` / `oxlint` / `oxfmt --check` / `vitest` |
