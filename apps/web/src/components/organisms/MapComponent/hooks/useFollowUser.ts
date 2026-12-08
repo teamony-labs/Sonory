@@ -39,7 +39,7 @@ type UseFollowUserResult = {
  * 地図を現在地に追従させる
  *
  * 追従中は測位のたびに中心だけを動かし、ズーム・傾き・向きはユーザーのものを残す。
- * 地図をドラッグすると追従をやめ、`followUser` を呼ぶまで再開しない
+ * 初回測位を待つ間も、ドラッグ後は閲覧中の場所を保ち、`followUser` で追従を再開する
  */
 export function useFollowUser({
    map,

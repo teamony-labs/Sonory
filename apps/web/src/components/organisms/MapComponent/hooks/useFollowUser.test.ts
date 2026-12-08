@@ -28,11 +28,14 @@ const at = (longitude: number): LocationData => ({
    timestamp: Date.now(),
 })
 
-function renderFollow(map: mapboxgl.Map) {
+function renderFollow(
+   map: mapboxgl.Map,
+   initialPosition: LocationData | null = at(139.7),
+) {
    return renderHook(
       ({ position }: { position: LocationData | null }) =>
          useFollowUser({ map, position, mapStyleLoaded: true }),
-      { initialProps: { position: at(139.7) } },
+      { initialProps: { position: initialPosition } },
    )
 }
 
@@ -69,6 +72,26 @@ describe("useFollowUser", () => {
       expect(fake.easeTo).not.toHaveBeenCalled()
       expect(fake.flyTo).toHaveBeenLastCalledWith(
          expect.objectContaining({ center: [139.701, 35.68], duration: 2000 }),
+      )
+   })
+
+   it("初回測位の前にドラッグしたら、現在地ボタンを押すまで閲覧中の場所を保つ", () => {
+      vi.useFakeTimers()
+      const { fake, map } = createFakeMap()
+      const { result, rerender } = renderFollow(map, null)
+
+      fake.emit("dragstart", { originalEvent: {} })
+      fake.emit("moveend")
+      rerender({ position: at(139.7) })
+      vi.advanceTimersByTime(3000)
+      rerender({ position: at(139.701) })
+      expect(fake.flyTo).not.toHaveBeenCalled()
+      expect(fake.easeTo).not.toHaveBeenCalled()
+
+      expect(result.current.followUser()).toBe(true)
+      expect(fake.flyTo).toHaveBeenCalledOnce()
+      expect(fake.flyTo).toHaveBeenCalledWith(
+         expect.objectContaining({ center: [139.701, 35.68] }),
       )
    })
 
