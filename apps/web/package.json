@@ -52,6 +52,6 @@
       "tailwindcss": "4.3.5",
       "typescript": "5.9.3",
       "upwind": "0.4.0",
-      "vitest": "4.1.11"
+      "vitest": "4.1.12"
    }
 }

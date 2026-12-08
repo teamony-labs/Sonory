@@ -34,7 +34,7 @@
       "@types/node": "24.19.4",
       "tsx": "4.23.15",
       "typescript": "5.9.3",
-      "vitest": "4.1.11",
+      "vitest": "4.1.12",
       "wrangler": "4.171.0"
    }
 }
