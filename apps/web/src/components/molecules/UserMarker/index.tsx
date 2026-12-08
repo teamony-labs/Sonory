@@ -17,10 +17,9 @@
 import type mapboxgl from "mapbox-gl"
 import { useEffect, useRef } from "react"
 import type { LocationData } from "@/components/organisms/MapComponent/mapbox.types"
-import { calculateDistanceMeters } from "@/domain/geo"
+import { calculateDistanceMeters, getPositionTransitionMs } from "@/domain/geo"
 import {
    POSITION_JUMP_METERS,
-   POSITION_TRANSITION_MS,
    USER_LOCATION_ACCURACY_LAYER_ID,
    USER_LOCATION_LAYERS,
    USER_LOCATION_SOURCE_ID,
@@ -78,6 +77,8 @@ export function UserMarker({
    // いま描いている座標。測位の途中で次が届いたら、ここから次へ動かし始める
    const drawnRef = useRef<Coordinate | null>(null)
 
+   const lastTimestampRef = useRef<number | undefined>(undefined)
+
    // 位置情報が更新されたら、前の位置から等速で動かす。
    // フレームごとの座標は React の state に載せず、ソースを直接書き換える
    useEffect(() => {
@@ -86,6 +87,8 @@ export function UserMarker({
       const source = map.getSource(USER_LOCATION_SOURCE_ID)
       if (source?.type !== "geojson") return
 
+      const previousTimestamp = lastTimestampRef.current
+      lastTimestampRef.current = position?.timestamp
       if (!position) {
          source.setData({ type: "FeatureCollection", features: [] })
          drawnRef.current = null
@@ -120,13 +123,14 @@ export function UserMarker({
          return
       }
 
+      const duration = getPositionTransitionMs(
+         previousTimestamp,
+         position.timestamp,
+      )
       const startedAt = performance.now()
       let frame = 0
       const step = (now: number): void => {
-         const progress = Math.min(
-            (now - startedAt) / POSITION_TRANSITION_MS,
-            1,
-         )
+         const progress = Math.min((now - startedAt) / duration, 1)
          draw(interpolateCoordinate(from, to, progress))
          if (progress < 1) {
             frame = requestAnimationFrame(step)

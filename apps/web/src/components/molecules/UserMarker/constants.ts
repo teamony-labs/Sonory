@@ -7,14 +7,6 @@ import type { CircleLayerSpecification } from "mapbox-gl"
 export const USER_LOCATION_SOURCE_ID = "user-location"
 export const USER_LOCATION_ACCURACY_LAYER_ID = "user-location-accuracy"
 
-/**
- * 現在地が新しい測位へ移るのにかける時間（ミリ秒）
- *
- * 測位はおよそ1秒ごとに届くため、同じ長さを等速で動かすと歩いている間は途切れずに進む。
- * 追従中のカメラも同じ時間で動かし、ドットが画面の中心からずれないようにする
- */
-export const POSITION_TRANSITION_MS = 1000
-
 /** これより遠くへ飛んだ測位はアニメーションさせずに置く（メートル） */
 export const POSITION_JUMP_METERS = 500
 

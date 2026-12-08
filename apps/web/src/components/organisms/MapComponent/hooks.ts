@@ -138,9 +138,6 @@ export function useMapComponent({
    } = useLocationIntegration({
       geolocateControl: geolocateControlRef.current,
       geolocateInitialized,
-      onPositionUpdate: (position) => {
-         savePosition(position)
-      },
       map,
    })
 
@@ -156,12 +153,12 @@ export function useMapComponent({
       return null
    }, [mapboxPosition, customPosition, savedPosition])
 
-   // 次に開いたときの初期位置に使う。ブラウザの位置監視で取れた分も保存する
+   // 次に開いたときの初期位置には、実際に採用した測位を使う
    useEffect(() => {
-      if (customPosition && isValidPosition(customPosition)) {
-         savePosition(customPosition)
+      if (position && position !== savedPosition) {
+         savePosition(position)
       }
-   }, [customPosition, savePosition])
+   }, [position, savedPosition, savePosition])
 
    // 位置情報の状態を管理
    const positionState = useMemo(
@@ -339,7 +336,7 @@ export function useMapComponent({
                latitude: e.coords.latitude,
                longitude: e.coords.longitude,
                accuracy: e.coords.accuracy,
-               timestamp: Date.now(),
+               timestamp: e.timestamp,
             }
             savePosition(newPosition)
          })

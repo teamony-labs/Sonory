@@ -2,7 +2,7 @@
 
 import type mapboxgl from "mapbox-gl"
 import { useCallback, useEffect, useRef } from "react"
-import { POSITION_TRANSITION_MS } from "@/components/molecules/UserMarker/constants"
+import { getPositionTransitionMs } from "@/domain/geo"
 import type { LocationData } from "../mapbox.types"
 
 /** 現在地に寄ったときのカメラ。初回と「現在地に戻る」で使う */
@@ -11,6 +11,18 @@ const INITIAL_FLY_MS = 2500
 const RETURN_FLY_MS = 1500
 
 const linear = (t: number): number => t
+
+function centerOnPosition(
+   map: mapboxgl.Map,
+   position: LocationData,
+   duration: number,
+): void {
+   map.easeTo({
+      center: [position.longitude, position.latitude],
+      duration,
+      easing: linear,
+   })
+}
 
 type UseFollowUserOptions = {
    map: mapboxgl.Map | null
@@ -40,15 +52,17 @@ export function useFollowUser({
    // flyTo の途中で easeTo を呼ぶと、ズームや傾きの変化がそこで止まる
    const flyingUntilRef = useRef<number>(0)
 
+   const interactingRef = useRef(false)
+   const pendingDurationRef = useRef<number | null>(null)
+
    const flyToPosition = useCallback(
-      (target: mapboxgl.Map, to: LocationData, duration: number): void => {
+      (target: mapboxgl.Map, to: LocationData, deadline: number): void => {
          target.flyTo({
             center: [to.longitude, to.latitude],
             ...FOCUS_CAMERA,
-            essential: true,
-            duration,
+            duration: Math.max(0, deadline - Date.now()),
          })
-         flyingUntilRef.current = Date.now() + duration
+         flyingUntilRef.current = target.isMoving() ? deadline : 0
       },
       [],
    )
@@ -60,49 +74,79 @@ export function useFollowUser({
          // プログラム的なカメラ移動のイベントはユーザー操作とみなさない
          if (!("originalEvent" in event) || !event.originalEvent) return
          followingRef.current = false
+         flyingUntilRef.current = 0
+         pendingDurationRef.current = null
+      }
+
+      const handleGestureStart = (event: object): void => {
+         if (!("originalEvent" in event) || !event.originalEvent) return
+         flyingUntilRef.current = 0
+         interactingRef.current = true
+      }
+      const handleMoveEnd = (): void => {
+         flyingUntilRef.current = 0
+         interactingRef.current = false
+         const duration = pendingDurationRef.current
+         pendingDurationRef.current = null
+         if (duration !== null && followingRef.current && positionRef.current) {
+            hasFocusedRef.current = true
+            centerOnPosition(map, positionRef.current, duration)
+         }
       }
 
       map.on("dragstart", handleDragStart)
+      map.on("zoomstart", handleGestureStart)
+      map.on("rotatestart", handleGestureStart)
+      map.on("pitchstart", handleGestureStart)
+      map.on("moveend", handleMoveEnd)
 
       return () => {
          map.off("dragstart", handleDragStart)
+         map.off("zoomstart", handleGestureStart)
+         map.off("rotatestart", handleGestureStart)
+         map.off("pitchstart", handleGestureStart)
+         map.off("moveend", handleMoveEnd)
+         flyingUntilRef.current = 0
+         interactingRef.current = false
+         pendingDurationRef.current = null
          followingRef.current = true
          hasFocusedRef.current = false
       }
    }, [map])
 
    useEffect(() => {
+      const previous = positionRef.current
       positionRef.current = position
       if (!map || !position || !mapStyleLoaded) return
 
+      if (!followingRef.current) return
+      const duration = getPositionTransitionMs(
+         previous?.timestamp,
+         position.timestamp,
+      )
+      const deadline = flyingUntilRef.current
+      const isFlying = Date.now() < deadline
+      if (
+         interactingRef.current ||
+         (!isFlying && (map.isZooming() || map.isRotating()))
+      ) {
+         pendingDurationRef.current = duration
+         return
+      }
+
       if (!hasFocusedRef.current) {
          hasFocusedRef.current = true
-         flyToPosition(map, position, INITIAL_FLY_MS)
+         flyToPosition(map, position, Date.now() + INITIAL_FLY_MS)
          return
       }
 
-      if (!followingRef.current) return
-
-      // 寄っている途中に届いた測位は、残りの時間で行き先だけ差し替える
-      const remaining = flyingUntilRef.current - Date.now()
-      if (remaining > 0) {
-         flyToPosition(
-            map,
-            position,
-            Math.max(remaining, POSITION_TRANSITION_MS),
-         )
+      if (isFlying) {
+         flyToPosition(map, position, deadline)
          return
       }
 
-      // ホイールやダブルタップのズーム中に中心を動かすと、操作が止まる
-      if (map.isZooming() || map.isRotating()) return
-
-      // essential を付けないので、prefers-reduced-motion では Mapbox が即座に移す
-      map.easeTo({
-         center: [position.longitude, position.latitude],
-         duration: POSITION_TRANSITION_MS,
-         easing: linear,
-      })
+      pendingDurationRef.current = null
+      centerOnPosition(map, position, duration)
    }, [map, position, mapStyleLoaded, flyToPosition])
 
    const followUser = useCallback((): boolean => {
@@ -110,7 +154,9 @@ export function useFollowUser({
       const current = positionRef.current
       if (!map || !current) return false
 
-      flyToPosition(map, current, RETURN_FLY_MS)
+      hasFocusedRef.current = true
+      pendingDurationRef.current = null
+      flyToPosition(map, current, Date.now() + RETURN_FLY_MS)
       return true
    }, [map, flyToPosition])
 

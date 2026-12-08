@@ -11,11 +11,12 @@ function createFakeMap() {
    const fake = {
       flyTo: vi.fn<(options: object) => void>(),
       easeTo: vi.fn<(options: object) => void>(),
+      isMoving: () => true,
       isZooming: vi.fn<() => boolean>(() => false),
       isRotating: vi.fn<() => boolean>(() => false),
       on: (type: string, listener: Listener) => listeners.set(type, listener),
       off: (type: string) => listeners.delete(type),
-      drag: () => listeners.get("dragstart")?.({ originalEvent: {} }),
+      emit: (type: string, event: object = {}) => listeners.get(type)?.(event),
    }
    return { fake, map: fake as unknown as mapboxgl.Map }
 }
@@ -52,7 +53,7 @@ describe("useFollowUser", () => {
       expect(fake.easeTo).toHaveBeenCalledTimes(1)
       expect(fake.easeTo.mock.calls[0]?.[0]).toEqual({
          center: [139.701, 35.68],
-         duration: 1000,
+         duration: 3000,
          easing: expect.any(Function),
       })
    })
@@ -77,7 +78,7 @@ describe("useFollowUser", () => {
       const { result, rerender } = renderFollow(map)
       vi.advanceTimersByTime(3000)
 
-      fake.drag()
+      fake.emit("dragstart", { originalEvent: {} })
       rerender({ position: at(139.701) })
       expect(fake.easeTo).not.toHaveBeenCalled()
 
@@ -91,14 +92,53 @@ describe("useFollowUser", () => {
       expect(fake.easeTo).toHaveBeenCalledTimes(1)
    })
 
-   it("ズーム操作中は中心を動かさない", () => {
+   it("短い間隔で測位が続いても最初の終了時刻を延ばさない", () => {
+      vi.useFakeTimers()
+      const { fake, map } = createFakeMap()
+      const { rerender } = renderFollow(map)
+      for (let i = 1; i <= 4; i++) {
+         vi.advanceTimersByTime(600)
+         rerender({ position: at(139.7 + i * 0.001) })
+         expect(fake.flyTo).toHaveBeenLastCalledWith(
+            expect.objectContaining({ duration: 2500 - i * 600 }),
+         )
+      }
+      vi.advanceTimersByTime(600)
+      rerender({ position: at(139.705) })
+      expect(fake.easeTo).toHaveBeenCalledOnce()
+   })
+
+   it("初回の飛行中にズームしたら、操作終了後に最新の測位だけを反映する", () => {
+      vi.useFakeTimers()
+      const { fake, map } = createFakeMap()
+      const { rerender } = renderFollow(map)
+      vi.advanceTimersByTime(500)
+      fake.emit("zoomstart", { originalEvent: {} })
+      rerender({ position: at(139.701) })
+      rerender({ position: at(139.702) })
+      expect(fake.flyTo).toHaveBeenCalledTimes(1)
+      expect(fake.easeTo).not.toHaveBeenCalled()
+
+      fake.emit("moveend")
+      fake.emit("moveend")
+      expect(fake.easeTo).toHaveBeenCalledOnce()
+      expect(fake.easeTo).toHaveBeenCalledWith({
+         center: [139.702, 35.68],
+         duration: 1000,
+         easing: expect.any(Function),
+      })
+   })
+
+   it("保留中にドラッグしたら操作終了時も追従しない", () => {
       vi.useFakeTimers()
       const { fake, map } = createFakeMap()
       const { rerender } = renderFollow(map)
       vi.advanceTimersByTime(3000)
-
       fake.isZooming.mockReturnValue(true)
       rerender({ position: at(139.701) })
+      fake.emit("dragstart", { originalEvent: {} })
+      fake.isZooming.mockReturnValue(false)
+      fake.emit("moveend")
       expect(fake.easeTo).not.toHaveBeenCalled()
    })
 })

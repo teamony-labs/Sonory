@@ -25,11 +25,11 @@ function createFakeMap() {
    return { map: fake as unknown as mapboxgl.Map, drawn }
 }
 
-const at = (longitude: number): LocationData => ({
+const at = (longitude: number, timestamp = 0): LocationData => ({
    latitude: 35,
    longitude,
    accuracy: 10,
-   timestamp: 0,
+   timestamp,
 })
 
 function stubReducedMotion(reduce: boolean): void {
@@ -66,6 +66,27 @@ describe("UserMarker", () => {
       vi.advanceTimersByTime(1000)
       expect(drawn()).toEqual([139.002, 35])
    })
+
+   it.each([1, -1])(
+      "3秒間隔の測位で経度180度を短い方向へ越える (%i)",
+      (direction) => {
+         vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance"] })
+         stubReducedMotion(false)
+         const { map, drawn } = createFakeMap()
+         const props = { map, mapStyleLoaded: true }
+         const from = direction * 179.999
+         const to = -from
+         const { rerender } = render(
+            <UserMarker {...props} position={at(from)} />,
+         )
+         rerender(<UserMarker {...props} position={at(to, 3000)} />)
+         vi.advanceTimersByTime(1500)
+         const [midway] = drawn() as [number, number]
+         expect(Math.abs(midway)).toBeCloseTo(180, 4)
+         vi.advanceTimersByTime(1520)
+         expect(drawn()).toEqual([to, 35])
+      },
+   )
 
    it("動きを減らす設定ではすぐに置く", () => {
       stubReducedMotion(true)

@@ -13,7 +13,6 @@ import type { LocationData } from "../mapbox.types"
 export type UseMapGeolocationProps = {
    geolocateControl: mapboxgl.GeolocateControl | null
    geolocateInitialized: boolean
-   onPositionUpdate: (position: LocationData) => void
    map: mapboxgl.Map | null
 }
 
@@ -27,32 +26,12 @@ export type UseMapGeolocationReturn = {
 export function useLocationIntegration({
    geolocateControl,
    geolocateInitialized,
-   onPositionUpdate,
    map,
 }: UseMapGeolocationProps): UseMapGeolocationReturn {
    const [mapboxPosition, setMapboxPosition] = useState<LocationData | null>(
       null,
    )
    const [geolocateAttempted, setGeolocateAttempted] = useState<boolean>(false)
-
-   const updatePositionAndMap = useCallback(
-      (newPosition: LocationData): void => {
-         setMapboxPosition(newPosition)
-         onPositionUpdate(newPosition)
-
-         if (map) {
-            map.flyTo({
-               center: [newPosition.longitude, newPosition.latitude],
-               zoom: 18,
-               pitch: 50,
-               bearing: -20,
-               essential: true,
-               duration: 2000,
-            })
-         }
-      },
-      [map, onPositionUpdate],
-   )
 
    const loadSavedPosition = useCallback((): boolean => {
       const savedPosition = localStorage.getItem("sonory_last_position")
@@ -63,13 +42,12 @@ export function useLocationIntegration({
       try {
          const parsed = JSON.parse(savedPosition) as LocationData
          setMapboxPosition(parsed)
-         onPositionUpdate(parsed)
          return true
       } catch (parseError) {
          console.error("保存された位置情報の解析エラー:", parseError)
          return false
       }
-   }, [onPositionUpdate])
+   }, [])
 
    const tryMapboxGeolocation = useCallback((): void => {
       if (!geolocateControl || !geolocateInitialized) {
@@ -108,9 +86,9 @@ export function useLocationIntegration({
                   latitude: position.coords.latitude,
                   longitude: position.coords.longitude,
                   accuracy: position.coords.accuracy,
-                  timestamp: Date.now(),
+                  timestamp: position.timestamp,
                }
-               updatePositionAndMap(newPosition)
+               setMapboxPosition(newPosition)
             },
             (error) => {
                if (fallbackLevel === 1 && error.code === 3) {
@@ -138,7 +116,7 @@ export function useLocationIntegration({
          },
          1,
       )
-   }, [handleFallbackLevel2, updatePositionAndMap, loadSavedPosition])
+   }, [handleFallbackLevel2, loadSavedPosition])
 
    const resetGeolocation = useCallback((): void => {
       localStorage.removeItem("sonory_last_position")
