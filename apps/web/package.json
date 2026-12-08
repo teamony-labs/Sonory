@@ -26,7 +26,7 @@
       "better-auth": "^1.7.29",
       "class-variance-authority": "^0.7.1",
       "clsx": "^2.1.1",
-      "lucide-react": "^1.87.0",
+      "lucide-react": "^1.88.0",
       "mapbox-gl": "^3.36.1",
       "motion": "^12.43.0",
       "next": "~16.4.6",
