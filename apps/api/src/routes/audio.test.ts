@@ -110,4 +110,38 @@ describe("audio routes (upload -> analyze)", () => {
       expect(analyzeBody.success).toBe(true)
       expect(analyzeBody.data.classifications[0]?.label).toBe("鳥の鳴き声")
    })
+
+   it.each([
+      ["audio/mp4", "audio/mp4"],
+      ["audio/webm;codecs=opus", "audio/webm"],
+      ["audio/webm,text/html", "audio/webm"],
+   ])("upload は申告 MIME %s を %s として保存する", async (type, expected) => {
+      const stored: string[] = []
+      const env = {
+         AUDIO_BUCKET: {
+            put: async (
+               _key: string,
+               _value: ArrayBuffer,
+               options?: { httpMetadata?: { contentType?: string } },
+            ) => {
+               stored.push(options?.httpMetadata?.contentType ?? "")
+            },
+         },
+      }
+      const formData = new FormData()
+      // Web の録音は MIME 型に関わらず audio.webm という名前で送る
+      formData.append(
+         "audio",
+         new File([new Uint8Array([1, 2, 3, 4])], "audio.webm", { type }),
+      )
+
+      const res = await audioRoutes.request(
+         "/upload",
+         { method: "POST", body: formData },
+         env as never,
+      )
+
+      expect(res.status).toBe(200)
+      expect(stored).toEqual([expected])
+   })
 })

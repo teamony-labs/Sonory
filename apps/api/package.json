@@ -7,7 +7,6 @@
       "dev": "wrangler dev --port 8787",
       "prebuild": "pnpm run generate-types",
       "build": "tsc --noEmit",
-      "deploy": "wrangler deploy",
       "deploy:staging": "wrangler deploy --env staging",
       "deploy:production": "wrangler deploy --env production",
       "export:openapi": "tsx scripts/export-openapi.ts",

@@ -1,3 +1,5 @@
+import { normalizeAudioContentType } from "./audio-content-type"
+
 /**
  * 解決済みのバイト範囲（両端含む、0-indexed）
  */
@@ -108,7 +110,13 @@ export function buildAudioStreamResponse(
    rangeHeader?: string,
 ): Response {
    const headers = new Headers()
-   headers.set("Content-Type", object.httpMetadata?.contentType ?? "audio/webm")
+   // 旧データの contentType はクライアント申告のままなので、許可した音声型以外は返さない
+   headers.set(
+      "Content-Type",
+      normalizeAudioContentType(object.httpMetadata?.contentType) ??
+         "audio/webm",
+   )
+   headers.set("X-Content-Type-Options", "nosniff")
    headers.set("Accept-Ranges", "bytes")
    headers.set("Cache-Control", "private, max-age=3600")
 

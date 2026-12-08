@@ -153,9 +153,12 @@ class AudioProcessor:
 
         logger.info("Processing audio from file", file_path=str(file_path))
 
+        converted_path: Path | None = None
         try:
             # WebM形式の場合はffmpegで変換
             if file_path.suffix.lower() == ".webm":
+                # 変換に失敗しても途中まで書かれた WAV が残るので、先に削除対象として控える
+                converted_path = file_path.with_suffix(".wav")
                 file_path = await self._convert_webm_to_wav(file_path)
 
             # 音声ファイルを読み込み
@@ -203,6 +206,9 @@ class AudioProcessor:
         except Exception as e:
             logger.error("Audio file processing failed", error=str(e))
             raise RuntimeError(f"Audio processing failed: {e}") from e
+        finally:
+            if converted_path is not None:
+                converted_path.unlink(missing_ok=True)
 
     async def _convert_webm_to_wav(self, webm_path: Path) -> Path:
         """

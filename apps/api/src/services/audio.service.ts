@@ -9,7 +9,14 @@ import { drizzle } from "drizzle-orm/d1"
 import * as schema from "../db/schema"
 import { soundPins } from "../db/schema"
 import { APIException } from "../middleware/error"
+import { normalizeAudioContentType } from "../utils/audio-content-type"
 import { BaseService } from "./base.service"
+
+const AUDIO_CONTENT_TYPES = {
+   webm: "audio/webm",
+   mp3: "audio/mpeg",
+   wav: "audio/wav",
+} as const
 
 /**
  * 音声ファイル処理サービス（Cloudflare R2 + Python YAMNet）
@@ -55,7 +62,9 @@ export class AudioService extends BaseService {
          const arrayBuffer = await file.arrayBuffer()
          await this.env.AUDIO_BUCKET.put(filePath, arrayBuffer, {
             httpMetadata: {
-               contentType: file.type || "audio/webm",
+               contentType:
+                  normalizeAudioContentType(file.type) ??
+                  AUDIO_CONTENT_TYPES[this.detectAudioFormat(file)],
             },
          })
 
