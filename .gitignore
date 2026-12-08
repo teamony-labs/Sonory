@@ -129,3 +129,6 @@ Dockerfile.prod
 .serena
 docs
 .claude/worktrees/
+
+# ローカルにだけ置く鍵ファイル
+secrets/

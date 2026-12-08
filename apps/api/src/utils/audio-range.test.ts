@@ -97,6 +97,21 @@ describe("buildAudioStreamResponse", () => {
       expect(res.headers.get("Content-Length")).toBe("1000")
       expect(res.headers.get("Accept-Ranges")).toBe("bytes")
       expect(res.headers.get("Content-Range")).toBeNull()
+      expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff")
+   })
+
+   it.each([
+      ["audio/webm;codecs=opus", "audio/webm"],
+      ["audio/webm,text/html", "audio/webm"],
+      ["audio/", "audio/webm"],
+      ["text/html", "audio/webm"],
+      ["audio/mpeg", "audio/mpeg"],
+   ])("保存済み contentType %s は %s として配信する", (stored, expected) => {
+      const { object } = createFakeR2Object({ size: 10, contentType: stored })
+
+      const res = buildAudioStreamResponse(object)
+
+      expect(res.headers.get("Content-Type")).toBe(expected)
    })
 
    it("iOS Safari の bytes=0-1 プローブに対して 206 と Content-Range を返す", () => {

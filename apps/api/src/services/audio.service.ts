@@ -11,6 +11,12 @@ import { soundPins } from "../db/schema"
 import { APIException } from "../middleware/error"
 import { BaseService } from "./base.service"
 
+const AUDIO_CONTENT_TYPES = {
+   webm: "audio/webm",
+   mp3: "audio/mpeg",
+   wav: "audio/wav",
+} as const
+
 /**
  * 音声ファイル処理サービス（Cloudflare R2 + Python YAMNet）
  *
@@ -55,7 +61,7 @@ export class AudioService extends BaseService {
          const arrayBuffer = await file.arrayBuffer()
          await this.env.AUDIO_BUCKET.put(filePath, arrayBuffer, {
             httpMetadata: {
-               contentType: file.type || "audio/webm",
+               contentType: AUDIO_CONTENT_TYPES[this.detectAudioFormat(file)],
             },
          })
 

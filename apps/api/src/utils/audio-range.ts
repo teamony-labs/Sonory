@@ -100,6 +100,18 @@ export function buildRangeNotSatisfiableResponse(totalSize: number): Response {
    })
 }
 
+const SERVABLE_AUDIO_TYPES: ReadonlySet<string> = new Set([
+   "audio/webm",
+   "audio/mpeg",
+   "audio/wav",
+])
+
+// 旧データの contentType はクライアント申告のままなので、既知の音声型以外は返さない
+function resolveServedContentType(stored: string | undefined): string {
+   const base = stored?.split(";")[0]?.trim().toLowerCase()
+   return base && SERVABLE_AUDIO_TYPES.has(base) ? base : "audio/webm"
+}
+
 /**
  * R2ObjectBody から Range 対応の音声配信レスポンス（200 / 206 / 416）を組み立てる
  */
@@ -108,7 +120,11 @@ export function buildAudioStreamResponse(
    rangeHeader?: string,
 ): Response {
    const headers = new Headers()
-   headers.set("Content-Type", object.httpMetadata?.contentType ?? "audio/webm")
+   headers.set(
+      "Content-Type",
+      resolveServedContentType(object.httpMetadata?.contentType),
+   )
+   headers.set("X-Content-Type-Options", "nosniff")
    headers.set("Accept-Ranges", "bytes")
    headers.set("Cache-Control", "private, max-age=3600")
 
