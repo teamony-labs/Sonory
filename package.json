@@ -8,7 +8,7 @@
       "packages/*"
    ],
    "scripts": {
-      "prepare": "command -v hk >/dev/null && hk install || echo 'hk が見つかりません。git フックを使うには https://hk.jdx.dev/getting_started.html を参照'",
+      "prepare": "if command -v hk >/dev/null; then hk install; else echo 'hk not found; skipping git hook setup. See https://hk.jdx.dev/getting_started.html'; fi",
       "postinstall": "turbo build --filter=@sonory/shared-types"
    },
    "devDependencies": {

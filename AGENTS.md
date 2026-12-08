@@ -199,6 +199,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 **Git フック（[hk](https://hk.jdx.dev/)、設定は `hk.pkl`）**: pre-commit でステージしたファイルに `oxlint --fix` / `oxfmt` をかけて再ステージする。自動修正専用で、型チェックやテストは CI に任せる
 
 - hk は npm に無いので各自で入れる（`nix profile add nixpkgs#hk` / `mise use hk` など）。入っていれば `npm install` の `prepare` が `hk install` する
+- lefthook 時代のクローンは `.git/hooks/pre-commit` が残っているので消してから `hk install` する
 - Git 2.54+ では `hook.*` 設定として登録されるため、グローバルな `core.hooksPath` と共存する
 - 手動実行は `hk check` / `hk fix`（`--all` で全ファイル）
 
