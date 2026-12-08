@@ -3,7 +3,7 @@
  *
  * @example
  * ```bash
- * cd apps/api && npm run export:openapi
+ * cd apps/api && pnpm run export:openapi
  * ```
  */
 

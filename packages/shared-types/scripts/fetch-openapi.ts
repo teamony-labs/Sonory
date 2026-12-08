@@ -44,7 +44,7 @@ function writeJson(filePath: string, data: unknown): void {
 }
 
 function exportHonoSpec(): void {
-   execSync("npm run export:openapi --workspace=@sonory/api", {
+   execSync("pnpm --filter @sonory/api run export:openapi", {
       cwd: repoRoot,
       stdio: "inherit",
    })

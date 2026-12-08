@@ -12,17 +12,17 @@
       "format": "oxfmt --check .",
       "format:fix": "oxfmt .",
       "type-check": "tsc --noEmit",
-      "validate": "npm run lint && npm run type-check && npm run test",
+      "validate": "pnpm run lint && pnpm run type-check && pnpm run test",
       "clean": "rm -rf .next .arkor out node_modules/.cache",
-      "ci": "npm run validate && npm run build",
+      "ci": "pnpm run validate && pnpm run build",
       "test": "vitest run",
       "test:watch": "vitest --watch",
-      "precommit": "npm run lint:fix && npm run format:fix"
+      "precommit": "pnpm run lint:fix && pnpm run format:fix"
    },
    "dependencies": {
       "@base-ui-components/react": "1.0.0-rc.0",
       "@ducanh2912/next-pwa": "^10.2.9",
-      "@sonory/shared-types": "*",
+      "@sonory/shared-types": "workspace:*",
       "@tanstack/react-query": "^5.108.4",
       "better-auth": "^1.7.29",
       "class-variance-authority": "^0.7.1",

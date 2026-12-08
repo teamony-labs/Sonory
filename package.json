@@ -2,11 +2,6 @@
    "name": "sonory-monorepo",
    "version": "0.1.0",
    "private": true,
-   "workspaces": [
-      "apps/web",
-      "apps/api",
-      "packages/*"
-   ],
    "scripts": {
       "prepare": "if command -v hk >/dev/null; then hk install; else echo 'hk not found; skipping git hook setup. See https://hk.jdx.dev/getting_started.html'; fi",
       "postinstall": "turbo build --filter=@sonory/shared-types"
@@ -21,10 +16,13 @@
    },
    "devEngines": {
       "packageManager": {
-         "name": "npm",
-         "version": ">=11",
+         "name": "pnpm",
+         "version": ">=12",
          "onFail": "error"
       }
    },
-   "packageManager": "npm@11.21.3"
+   "engines": {
+      "pnpm": ">=12"
+   },
+   "packageManager": "pnpm@12.26.0"
 }
