@@ -19,5 +19,5 @@
       "turbo": "2.11.13",
       "typescript": "5.9.3"
    },
-   "packageManager": "npm@10.9.4"
+   "packageManager": "npm@11.21.3"
 }
