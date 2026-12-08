@@ -4,26 +4,6 @@ import type { NextConfig } from "next"
 const require = createRequire(import.meta.url)
 const onVercel = process.env.VERCEL !== undefined && process.env.VERCEL !== ""
 
-const withPWA = require("@ducanh2912/next-pwa").default({
-   dest: "public",
-   register: true,
-   skipWaiting: true,
-   runtimeCaching: [
-      {
-         urlPattern: /^https?:\/\/(?!.*\/api\/).*/,
-         handler: "NetworkFirst",
-         options: {
-            cacheName: "offlineCache",
-            expiration: {
-               maxEntries: 200,
-               maxAgeSeconds: 24 * 60 * 60, // 24 hours
-            },
-         },
-      },
-   ],
-   disable: process.env.NODE_ENV === "development",
-})
-
 const nextConfig: NextConfig = {
    reactStrictMode: true,
    // next dev / upwind dev による AGENTS.md の自動生成を無効化
@@ -55,4 +35,4 @@ const nextConfig: NextConfig = {
    },
 }
 
-export default withPWA(nextConfig)
+export default nextConfig

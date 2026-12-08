@@ -11,6 +11,7 @@ import {
    getOAuthRedirectErrorMessage,
    stripOAuthRedirectError,
 } from "@/utils/oauthRedirect"
+import { registerServiceWorker } from "@/utils/serviceWorker"
 
 /**
  * アプリケーション全体のプロバイダー
@@ -47,6 +48,7 @@ export function Providers({ children }: PropsWithChildren) {
    }, [])
 
    useEffect(() => {
+      registerServiceWorker()
       initializeNotifications()
    }, [])
 
