@@ -43,15 +43,6 @@ export function createApp(): OpenAPIHono<{
          userAgent: c.req.header("user-agent"),
       })
 
-      // 一時的: Web のリライト経由でクライアント IP が届くかの調査用。調査が済んだら消す
-      if (c.env.ENVIRONMENT === "staging") {
-         logger.info("Client IP headers", {
-            path: url.pathname,
-            cfConnectingIp: c.req.header("cf-connecting-ip"),
-            xForwardedFor: c.req.header("x-forwarded-for"),
-         })
-      }
-
       await next()
 
       const duration = Date.now() - start
