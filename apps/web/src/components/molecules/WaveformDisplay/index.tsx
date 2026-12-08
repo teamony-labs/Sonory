@@ -131,18 +131,16 @@ export function WaveformDisplay({
             className="block w-full"
             style={{ height: `${height}px` }}
          />
-         {isRecording &&
-            !isCompleted &&
-            recordingTime > 0 && (
-               // 全幅の枠ごと進捗ぶん右へずらし、左端の線を録音位置に合わせる
-               <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{ transform: `translateX(${progress * 100}%)` }}
-               >
-                  <div className="h-full w-0.5 bg-record-500" />
-               </div>
-            )}
+         {isRecording && !isCompleted && recordingTime > 0 && (
+            // 全幅の枠ごと進捗ぶん右へずらし、左端の線を録音位置に合わせる
+            <div
+               aria-hidden="true"
+               className="pointer-events-none absolute inset-0"
+               style={{ transform: `translateX(${progress * 100}%)` }}
+            >
+               <div className="h-full w-0.5 bg-record-500" />
+            </div>
+         )}
       </div>
    )
 }
