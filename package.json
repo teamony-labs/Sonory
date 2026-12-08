@@ -8,13 +8,12 @@
       "packages/*"
    ],
    "scripts": {
-      "prepare": "lefthook install --reset-hooks-path",
+      "prepare": "if command -v hk >/dev/null; then hk install; else echo 'hk not found; skipping git hook setup. See https://hk.jdx.dev/getting_started.html'; fi",
       "postinstall": "turbo build --filter=@sonory/shared-types"
    },
    "devDependencies": {
       "@types/node": "24.19.4",
       "concurrently": "10.1.0",
-      "lefthook": "2.3.1",
       "oxfmt": "0.67.0",
       "oxlint": "1.96.0",
       "turbo": "2.11.13",

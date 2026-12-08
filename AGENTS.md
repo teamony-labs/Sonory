@@ -196,7 +196,12 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 | 検証     | `task check` | `tsc --noEmit` / `oxlint` / `oxfmt --check` / `vitest` |
 | 自動修正 | `task fix`   | `oxlint --fix` + `oxfmt`                               |
 
-**Git フック（lefthook）**: pre-commit で変更パッケージのみ `oxlint --fix` / `oxfmt` / `tsc --noEmit`
+**Git フック（[hk](https://hk.jdx.dev/)、設定は `hk.pkl`）**: pre-commit でステージしたファイルに `oxlint --fix` / `oxfmt` をかけて再ステージする。自動修正専用で、型チェックやテストは CI に任せる
+
+- hk は npm に無いので各自で入れる（`nix profile add nixpkgs#hk` / `mise use hk` など）。入っていれば `npm install` の `prepare` が `hk install` する
+- lefthook 時代のクローンは `.git/hooks/pre-commit` が残っているので消してから `hk install` する
+- Git 2.54+ では `hook.*` 設定として登録されるため、グローバルな `core.hooksPath` と共存する
+- 手動実行は `hk check` / `hk fix`（`--all` で全ファイル）
 
 **CI (`.github/workflows/ci.yml`)**: 変更領域を検知し、Lint/Format・Type-check/Test・Web ビルド（Upwind）・API バンドル検証（Wrangler dry-run）・OpenAPI/D1 マイグレーション・Python（Ruff/MyPy/pytest/Docker）を並列実行し、`CI Pass` ジョブに集約する
 
