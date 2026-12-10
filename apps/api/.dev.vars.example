@@ -4,6 +4,9 @@
 # Better Auth シークレット（32文字以上のランダム文字列）
 BETTER_AUTH_SECRET=replace-with-random-secret-at-least-32-chars
 
+# web の /api 中継と共有するシークレット（任意: web の API_PROXY_SECRET と同じ値。無ければレート制限は接続元の IP で数える）
+API_PROXY_SECRET=
+
 # Google OAuth（任意: 設定すると Google アカウント連携が有効になる）
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=

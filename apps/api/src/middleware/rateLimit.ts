@@ -1,4 +1,5 @@
 import type { AppContext, AppMiddleware } from "../types/api"
+import { clientIp } from "./clientIp"
 import { APIException, ERROR_CODES } from "./error"
 
 /**
@@ -27,7 +28,7 @@ export const rateLimit = (config: RateLimitConfig): AppMiddleware => {
       name,
       windowMs = 60 * 1000, // デフォルト: 1分
       max = 100, // デフォルト: 100リクエスト
-      keyGenerator = (c) => c.req.header("cf-connecting-ip") || "unknown",
+      keyGenerator = clientIp,
    } = config
 
    return async (c, next) => {
