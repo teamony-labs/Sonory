@@ -1,107 +1,66 @@
-import type { AppContext, AppMiddleware } from "../types/api"
-import { clientIp } from "./clientIp"
+import type { AppMiddleware } from "../types/api"
+import { rateLimitKey } from "./clientIp"
 import { APIException, ERROR_CODES } from "./error"
 
-/**
- * レート制限設定
- */
-interface RateLimitConfig {
-   /** リミッターの識別名。キーに含めることで他のエンドポイントとカウンタを共有しない */
-   name: string
-   windowMs: number // 時間窓（ミリ秒）
-   max: number // 最大リクエスト数
-   keyGenerator?: (c: AppContext) => string // レート制限のキー生成
+type RateLimitBinding = "RL_GET_PINS" | "RL_GET_AUDIO_URL" | "RL_DEFAULT"
+
+// wrangler.jsonc の ratelimits の period と揃える
+const BINDING_PERIOD_SECONDS = 60
+
+function rateLimitExceeded(retryAfterSeconds: number): APIException {
+   return new APIException(
+      ERROR_CODES.RATE_LIMIT_EXCEEDED,
+      `Rate limit exceeded. Please retry after ${retryAfterSeconds} seconds.`,
+      429,
+      undefined,
+      { "Retry-After": retryAfterSeconds.toString() },
+   )
 }
 
 /**
- * メモリベースのレート制限ストア
- * 本番環境ではKVやDurable Objectsを使用すべき
+ * Cloudflare の Rate Limiting バインディングで、利用者（rateLimitKey）ごとに大まかに数える。
+ * 上限は wrangler.jsonc の ratelimits に書く。マシンごとに数えるため、接続を張り直されるとすり抜けられる
  */
-const rateLimitStore = new Map<string, { count: number; resetAt: number }>()
-
-/**
- * レート制限ミドルウェア
- * @description IPアドレスベースでリクエストを制限
- */
-export const rateLimit = (config: RateLimitConfig): AppMiddleware => {
-   const {
-      name,
-      windowMs = 60 * 1000, // デフォルト: 1分
-      max = 100, // デフォルト: 100リクエスト
-      keyGenerator = clientIp,
-   } = config
-
+export const rateLimit = (binding: RateLimitBinding): AppMiddleware => {
    return async (c, next) => {
-      // リミッター名を含める。含めないと全エンドポイントが1つのカウンタを共有し、
-      // 地図の閲覧でピン作成の枠を使い切るような干渉が起きる。
-      const key = `${name}:${keyGenerator(c)}`
-      const now = Date.now()
-
-      // 既存のレート制限情報を取得
-      let limitInfo = rateLimitStore.get(key)
-
-      // 期限切れまたは新規の場合はリセット
-      if (!limitInfo || limitInfo.resetAt <= now) {
-         limitInfo = {
-            count: 0,
-            resetAt: now + windowMs,
-         }
-      }
-
-      // リクエスト数をインクリメント
-      limitInfo.count++
-
-      // レート制限チェック
-      if (limitInfo.count > max) {
-         const retryAfter = Math.ceil((limitInfo.resetAt - now) / 1000)
-
-         c.header("X-RateLimit-Limit", max.toString())
-         c.header("X-RateLimit-Remaining", "0")
-         c.header(
-            "X-RateLimit-Reset",
-            new Date(limitInfo.resetAt).toISOString(),
-         )
-         c.header("Retry-After", retryAfter.toString())
-
-         throw new APIException(
-            ERROR_CODES.RATE_LIMIT_EXCEEDED,
-            `Rate limit exceeded. Please retry after ${retryAfter} seconds.`,
-            429,
-         )
-      }
-
-      // レート制限情報を保存
-      rateLimitStore.set(key, limitInfo)
-
-      // レート制限ヘッダーを設定
-      c.header("X-RateLimit-Limit", max.toString())
-      c.header("X-RateLimit-Remaining", (max - limitInfo.count).toString())
-      c.header("X-RateLimit-Reset", new Date(limitInfo.resetAt).toISOString())
-
+      const { success } = await c.env[binding].limit({ key: rateLimitKey(c) })
+      if (!success) throw rateLimitExceeded(BINDING_PERIOD_SECONDS)
       await next()
    }
 }
 
 /**
- * エンドポイント別のレート制限設定
+ * Durable Object で利用者ごとに厳密に数える。R2 や解析サーバーに負荷のかかる操作に使う
+ */
+export const strictRateLimit = (
+   name: string,
+   limit: number,
+   windowMs: number,
+): AppMiddleware => {
+   return async (c, next) => {
+      const limiter = c.env.STRICT_RATE_LIMITER.getByName(
+         `${name}:${rateLimitKey(c)}`,
+      )
+      const { allowed, retryAfterSeconds } = await limiter.hit(limit, windowMs)
+      if (!allowed) throw rateLimitExceeded(retryAfterSeconds)
+      await next()
+   }
+}
+
+/**
+ * エンドポイント別のレート制限
  */
 export const rateLimits = {
-   // 音声アップロード: 5リクエスト/分
-   audioUpload: rateLimit({ name: "audioUpload", windowMs: 60 * 1000, max: 5 }),
-
+   // 音声アップロード: 5リクエスト/分（厳密）
+   audioUpload: strictRateLimit("audioUpload", 5, 60_000),
+   // 音声解析: 10リクエスト/分（厳密）
+   analyze: strictRateLimit("analyze", 10, 60_000),
+   // ピン作成: 20リクエスト/分（厳密）
+   createPin: strictRateLimit("createPin", 20, 60_000),
    // ピン取得: 100リクエスト/分
-   getPins: rateLimit({ name: "getPins", windowMs: 60 * 1000, max: 100 }),
-
+   getPins: rateLimit("RL_GET_PINS"),
    // ピン音声URL取得: 60リクエスト/分
-   getAudioUrl: rateLimit({
-      name: "getAudioUrl",
-      windowMs: 60 * 1000,
-      max: 60,
-   }),
-
-   // ピン作成: 20リクエスト/分
-   createPin: rateLimit({ name: "createPin", windowMs: 60 * 1000, max: 20 }),
-
+   getAudioUrl: rateLimit("RL_GET_AUDIO_URL"),
    // デフォルト: 60リクエスト/分
-   default: rateLimit({ name: "default", windowMs: 60 * 1000, max: 60 }),
+   default: rateLimit("RL_DEFAULT"),
 }

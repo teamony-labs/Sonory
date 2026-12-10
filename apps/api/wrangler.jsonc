@@ -24,12 +24,38 @@
             "name": "PIN_BROADCASTER",
             "class_name": "PinBroadcaster",
          },
+         {
+            "name": "STRICT_RATE_LIMITER",
+            "class_name": "StrictRateLimiter",
+         },
       ],
    },
+   // レート制限（Cloudflare の場所ごとに共有されるカウンタ）。環境ごとに namespace_id を分けて数を混ぜない
+   "ratelimits": [
+      {
+         "name": "RL_GET_PINS",
+         "namespace_id": "1002",
+         "simple": { "limit": 100, "period": 60 },
+      },
+      {
+         "name": "RL_GET_AUDIO_URL",
+         "namespace_id": "1003",
+         "simple": { "limit": 60, "period": 60 },
+      },
+      {
+         "name": "RL_DEFAULT",
+         "namespace_id": "1005",
+         "simple": { "limit": 60, "period": 60 },
+      },
+   ],
    "migrations": [
       {
          "tag": "v1",
          "new_sqlite_classes": ["PinBroadcaster"],
+      },
+      {
+         "tag": "v2",
+         "new_sqlite_classes": ["StrictRateLimiter"],
       },
    ],
    // 機密情報はローカルでは .dev.vars、本番/ステージングでは wrangler secret put で設定:
@@ -72,8 +98,29 @@
                   "name": "PIN_BROADCASTER",
                   "class_name": "PinBroadcaster",
                },
+               {
+                  "name": "STRICT_RATE_LIMITER",
+                  "class_name": "StrictRateLimiter",
+               },
             ],
          },
+         "ratelimits": [
+            {
+               "name": "RL_GET_PINS",
+               "namespace_id": "2002",
+               "simple": { "limit": 100, "period": 60 },
+            },
+            {
+               "name": "RL_GET_AUDIO_URL",
+               "namespace_id": "2003",
+               "simple": { "limit": 60, "period": 60 },
+            },
+            {
+               "name": "RL_DEFAULT",
+               "namespace_id": "2005",
+               "simple": { "limit": 60, "period": 60 },
+            },
+         ],
          "vars": {
             "ENVIRONMENT": "staging",
             "PYTHON_AUDIO_ANALYZER_URL": "",
@@ -112,8 +159,29 @@
                   "name": "PIN_BROADCASTER",
                   "class_name": "PinBroadcaster",
                },
+               {
+                  "name": "STRICT_RATE_LIMITER",
+                  "class_name": "StrictRateLimiter",
+               },
             ],
          },
+         "ratelimits": [
+            {
+               "name": "RL_GET_PINS",
+               "namespace_id": "3002",
+               "simple": { "limit": 100, "period": 60 },
+            },
+            {
+               "name": "RL_GET_AUDIO_URL",
+               "namespace_id": "3003",
+               "simple": { "limit": 60, "period": 60 },
+            },
+            {
+               "name": "RL_DEFAULT",
+               "namespace_id": "3005",
+               "simple": { "limit": 60, "period": 60 },
+            },
+         ],
          "vars": {
             "ENVIRONMENT": "production",
             "PYTHON_AUDIO_ANALYZER_URL": "",

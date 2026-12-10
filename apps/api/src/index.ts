@@ -2,6 +2,7 @@ import { app } from "./app"
 import type { Env } from "./types/env"
 
 export { PinBroadcaster } from "./durable-objects/pin-broadcaster"
+export { StrictRateLimiter } from "./durable-objects/strict-rate-limiter"
 export type { Env, Variables } from "./types/env"
 
 /**

@@ -32,3 +32,33 @@ export function clientIp(c: AppContext): string {
    }
    return c.req.header("cf-connecting-ip") || "unknown"
 }
+
+// IPv6 は 1 回線に /64 が丸ごと割り当てられ、アドレスを変えながら送れば数をすり抜けられるため /64 単位にまとめる
+function rateLimitAddress(ip: string): string {
+   if (!ip.includes(":")) return ip
+   const address = ip.split("%")[0] ?? ip
+   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address)?.[1]
+   if (mapped) return mapped
+
+   const [head = "", tail] = address.split("::")
+   const leading = head === "" ? [] : head.split(":")
+   const trailing = tail === undefined || tail === "" ? [] : tail.split(":")
+   const groups =
+      tail === undefined
+         ? leading
+         : [
+              ...leading,
+              ...Array<string>(8 - leading.length - trailing.length).fill("0"),
+              ...trailing,
+           ]
+   const prefix = groups.slice(0, 4).map((group) => Number.parseInt(group, 16))
+   if (groups.length !== 8 || prefix.some(Number.isNaN)) return ip
+   return `${prefix.map((n) => n.toString(16)).join(":")}::/64`
+}
+
+/**
+ * レート制限で数える単位。IPv4 はアドレス、IPv6 は先頭 /64
+ */
+export function rateLimitKey(c: AppContext): string {
+   return rateLimitAddress(clientIp(c))
+}

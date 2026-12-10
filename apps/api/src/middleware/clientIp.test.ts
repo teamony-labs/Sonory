@@ -2,14 +2,14 @@ import { PROXY_HEADERS } from "@sonory/shared-types"
 import { Hono } from "hono"
 import { describe, expect, it } from "vitest"
 import type { Env, Variables } from "../types/api"
-import { clientIp } from "./clientIp"
+import { clientIp, rateLimitKey } from "./clientIp"
 
-function appWith(secret: string | undefined) {
+function appWith(secret: string | undefined, key = clientIp) {
    const app = new Hono<{
       Bindings: Env
       Variables: Variables & { requestId: string }
    }>()
-   app.get("/", (c) => c.text(clientIp(c)))
+   app.get("/", (c) => c.text(key(c)))
    return (headers: Record<string, string>) =>
       app.request("/", { headers }, { API_PROXY_SECRET: secret } as never)
 }
@@ -49,5 +49,20 @@ describe("clientIp", () => {
       const request = appWith("s3cret")
       const res = await request({})
       expect(await res.text()).toBe("unknown")
+   })
+})
+
+describe("rateLimitKey", () => {
+   it.each([
+      ["198.51.100.1", "198.51.100.1"],
+      ["240b:12:9a65:a900:b433:4aa:9246:4f98", "240b:12:9a65:a900::/64"],
+      ["240b:12:9a65:a900::1", "240b:12:9a65:a900::/64"],
+      ["2001:db8::", "2001:db8:0:0::/64"],
+      ["::ffff:203.0.113.7", "203.0.113.7"],
+      ["unknown", "unknown"],
+   ])("%s は %s として数える", async (ip, expected) => {
+      const request = appWith(undefined, rateLimitKey)
+      const res = await request({ "cf-connecting-ip": ip })
+      expect(await res.text()).toBe(expected)
    })
 })
