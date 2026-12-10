@@ -21,18 +21,7 @@ const nextConfig: NextConfig = {
       // クライアントから package.json を読めないためここでバージョンを渡す
       NEXT_PUBLIC_APP_VERSION: require("./package.json").version,
    },
-   // API プロキシ設定（同一オリジンで Better Auth Cookie を通す）
-   async rewrites() {
-      const apiBaseUrl = (
-         process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787"
-      ).replace(/\/$/, "")
-      return [
-         {
-            source: "/api/:path*",
-            destination: `${apiBaseUrl}/api/:path*`,
-         },
-      ]
-   },
+   // /api/* の API への中継は src/app/api/[...path]/route.ts が行う（同一オリジンで Better Auth Cookie を通す）
 }
 
 export default nextConfig
