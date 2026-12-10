@@ -81,6 +81,33 @@ describe("/api/[...path] の中継", () => {
       expect(await res.text()).toBe("ab")
    })
 
+   it("圧縮されていない応答は Content-Length を保ち、圧縮された応答では外す", async () => {
+      stubUpstream(
+         new Response("ab", {
+            status: 206,
+            headers: {
+               "content-length": "2",
+               "content-range": "bytes 0-1/1000",
+            },
+         }),
+      )
+      const plain = await GET(
+         new NextRequest("https://web.example/api/pins/x/audio"),
+      )
+      expect(plain.headers.get("content-length")).toBe("2")
+
+      stubUpstream(
+         new Response("{}", {
+            headers: { "content-length": "30", "content-encoding": "gzip" },
+         }),
+      )
+      const encoded = await GET(
+         new NextRequest("https://web.example/api/health"),
+      )
+      expect(encoded.headers.get("content-length")).toBeNull()
+      expect(encoded.headers.get("content-encoding")).toBeNull()
+   })
+
    it("API に接続できなければ 502 を返す", async () => {
       vi.stubGlobal(
          "fetch",

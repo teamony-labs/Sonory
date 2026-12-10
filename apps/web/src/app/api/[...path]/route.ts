@@ -29,9 +29,15 @@ function forwardRequestHeaders(source: Headers): Headers {
 
 function forwardResponseHeaders(source: Headers): Headers {
    const headers = new Headers(source)
+   const contentLength = headers.get("content-length")
    for (const name of HOP_BY_HOP_HEADERS) headers.delete(name)
-   // fetch が本文を展開済みなので、圧縮の指定を残すとブラウザが二重に展開しようとする
-   headers.delete("content-encoding")
+   if (headers.has("content-encoding")) {
+      // fetch が本文を展開済みなので、圧縮の指定と圧縮後の長さは本文と合わない
+      headers.delete("content-encoding")
+   } else if (contentLength !== null) {
+      // 本文はそのまま流すので長さも正しい。音声の 200 / 206 で総サイズを伝えるために残す
+      headers.set("content-length", contentLength)
+   }
    return headers
 }
 
