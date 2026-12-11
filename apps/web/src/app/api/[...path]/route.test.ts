@@ -108,6 +108,44 @@ describe("/api/[...path] の中継", () => {
       expect(encoded.headers.get("content-encoding")).toBeNull()
    })
 
+   it("x-forwarded-for の先頭を利用者の IP として、共有シークレットと一緒に渡す", async () => {
+      vi.stubEnv("API_PROXY_SECRET", "s3cret")
+      const fetchMock = stubUpstream(new Response("{}"))
+
+      await GET(
+         new NextRequest("https://web.example/api/health", {
+            headers: {
+               "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+               "x-sonory-client-ip": "1.2.3.4",
+               "x-sonory-proxy-secret": "guess",
+            },
+         }),
+      )
+
+      const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
+      expect(headers.get("x-sonory-client-ip")).toBe("203.0.113.7")
+      expect(headers.get("x-sonory-proxy-secret")).toBe("s3cret")
+   })
+
+   it("シークレットが無ければ、利用者が付けた中継用ヘッダーも渡さない", async () => {
+      vi.stubEnv("API_PROXY_SECRET", "")
+      const fetchMock = stubUpstream(new Response("{}"))
+
+      await GET(
+         new NextRequest("https://web.example/api/health", {
+            headers: {
+               "x-forwarded-for": "203.0.113.7",
+               "x-sonory-client-ip": "1.2.3.4",
+               "x-sonory-proxy-secret": "guess",
+            },
+         }),
+      )
+
+      const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
+      expect(headers.get("x-sonory-client-ip")).toBeNull()
+      expect(headers.get("x-sonory-proxy-secret")).toBeNull()
+   })
+
    it("API に接続できなければ 502 を返す", async () => {
       vi.stubGlobal(
          "fetch",

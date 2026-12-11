@@ -1,4 +1,5 @@
 // /api/* を API へ中継する。next.config の外部 rewrite は @next/routing（アダプター）経由だとクエリを落とすため使わない
+import { PROXY_HEADERS } from "@sonory/shared-types"
 import type { NextRequest } from "next/server"
 
 // 中継で引き継がない接続単位のヘッダー
@@ -24,6 +25,17 @@ function apiBaseUrl(): string {
 function forwardRequestHeaders(source: Headers): Headers {
    const headers = new Headers(source)
    for (const name of HOP_BY_HOP_HEADERS) headers.delete(name)
+   // 利用者が自分で付けた値は信用しない
+   headers.delete(PROXY_HEADERS.CLIENT_IP)
+   headers.delete(PROXY_HEADERS.SECRET)
+
+   // ホスト（Arkor のエッジ / next dev）が x-forwarded-for を実際の接続元で付け直している
+   const clientIp = source.get("x-forwarded-for")?.split(",")[0]?.trim()
+   const secret = process.env.API_PROXY_SECRET
+   if (clientIp && secret) {
+      headers.set(PROXY_HEADERS.CLIENT_IP, clientIp)
+      headers.set(PROXY_HEADERS.SECRET, secret)
+   }
    return headers
 }
 

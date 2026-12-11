@@ -162,6 +162,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 
 - 機密情報は環境変数で管理し、クライアントに露出しない
 - **`BETTER_AUTH_SECRET` / `GOOGLE_CLIENT_SECRET` などのシークレットは API 側のみで管理し、web 側に持ち込まない**
+  - 例外は `API_PROXY_SECRET` だけ。web の `/api` 中継が利用者の IP を API に伝えるときの合言葉で、web と API の両方に同じ値を置く。`NEXT_PUBLIC_` を付けない
 - ユーザー入力は `zod` でスキーマバリデーション
 - `dangerouslySetInnerHTML` を避ける
 - `.env.*` は Git 管理外。サンプルは `.env.example`

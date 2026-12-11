@@ -35,3 +35,12 @@ export const ERROR_CODES = {
 } as const
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES]
+
+/**
+ * Web の /api 中継が、利用者の IP を API に伝えるヘッダー。
+ * 中継を通ると API から見える接続元は Web のホストになるため、共有シークレットと組で渡す。
+ */
+export const PROXY_HEADERS = {
+   CLIENT_IP: "x-sonory-client-ip",
+   SECRET: "x-sonory-proxy-secret",
+} as const

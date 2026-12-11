@@ -13,6 +13,8 @@ export interface Env {
    BETTER_AUTH_SECRET?: string
    GOOGLE_CLIENT_ID?: string
    GOOGLE_CLIENT_SECRET?: string
+   /** Web の /api 中継と共有するシークレット。中継が伝える利用者の IP を信用するのに使う */
+   API_PROXY_SECRET?: string
    PYTHON_AUDIO_ANALYZER_URL: string
    PYTHON_AUDIO_ANALYZER_TIMEOUT: string
 }
