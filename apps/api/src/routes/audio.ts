@@ -67,7 +67,7 @@ const analyzeAudioRoute = createRoute({
    tags: ["Audio"],
    summary: "音声分析実行",
    description: "アップロード済みの音声を YAMNet で同期分析して結果を返す",
-   middleware: [rateLimits.default, requireAuth],
+   middleware: [rateLimits.analyze, requireAuth],
    request: {
       params: z.object({
          audioId: z.string(),

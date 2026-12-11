@@ -11,6 +11,19 @@ vi.mock("../lib/auth", () => ({
    }),
 }))
 
+// レート制限は Cloudflare のバインディングと Durable Object なので、テストでは常に通す
+const allowAll = { limit: async () => ({ success: true }) }
+const rateLimitBindings = {
+   RL_GET_PINS: allowAll,
+   RL_GET_AUDIO_URL: allowAll,
+   RL_DEFAULT: allowAll,
+   STRICT_RATE_LIMITER: {
+      getByName: () => ({
+         hit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+      }),
+   },
+}
+
 describe("audio routes (upload -> analyze)", () => {
    const originalFetch = globalThis.fetch
 
@@ -25,6 +38,7 @@ describe("audio routes (upload -> analyze)", () => {
       >()
 
       const env = {
+         ...rateLimitBindings,
          AUDIO_BUCKET: {
             put: async (
                key: string,
@@ -118,6 +132,7 @@ describe("audio routes (upload -> analyze)", () => {
    ])("upload は申告 MIME %s を %s として保存する", async (type, expected) => {
       const stored: string[] = []
       const env = {
+         ...rateLimitBindings,
          AUDIO_BUCKET: {
             put: async (
                _key: string,

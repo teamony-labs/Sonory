@@ -24,6 +24,8 @@ export class APIException extends Error {
       public message: string,
       public statusCode = 400,
       public details?: unknown,
+      /** エラー応答に付けるヘッダー。c.header() で付けた値はエラー応答に残らない */
+      public headers?: Record<string, string>,
    ) {
       super(message)
       this.name = "APIException"
@@ -55,7 +57,7 @@ export const errorHandler = (error: Error, c: Context): Response => {
 
       return new Response(JSON.stringify({ success: false, error: apiError }), {
          status: error.statusCode,
-         headers: { "Content-Type": "application/json" },
+         headers: { ...error.headers, "Content-Type": "application/json" },
       })
    }
 
