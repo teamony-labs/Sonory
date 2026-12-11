@@ -96,12 +96,33 @@ tasks:
          - pnpm wrangler d1 migrations apply DB --remote --env production
 
    deploy:staging:
-      desc: API をステージングにデプロイする（Web は Arkor からデプロイ）
+      desc: API をステージングにデプロイする
       cmds:
          - pnpm --filter @sonory/api deploy:staging
 
    deploy:production:
-      desc: API を本番にデプロイする（Web は Arkor からデプロイ）
+      desc: API を本番にデプロイする
       prompt: 本番 API にデプロイします。続けますか？
       cmds:
          - pnpm --filter @sonory/api deploy:production
+
+   deploy:web:staging:
+      desc: Web をステージングの Workers にデプロイする（apps/web/.env.deploy.staging を読む）
+      dir: apps/web
+      dotenv: [.env.deploy.staging]
+      env:
+         SONORY_ENV: staging
+      cmds:
+         - pnpm run build:sw
+         - pnpm exec upwind deploy
+
+   deploy:web:production:
+      desc: Web を本番の Workers にデプロイする（apps/web/.env.deploy.production を読む）
+      prompt: 本番 Web にデプロイします。続けますか？
+      dir: apps/web
+      dotenv: [.env.deploy.production]
+      env:
+         SONORY_ENV: production
+      cmds:
+         - pnpm run build:sw
+         - pnpm exec upwind deploy
