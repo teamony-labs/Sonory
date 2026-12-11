@@ -38,6 +38,9 @@ apps/*/.env.development
 apps/*/.env.production
 apps/*/.env.test
 apps/*/.env.*.local
+# upwind deploy 用（Cloudflare の API トークンを含む）
+.env.deploy.*
+!.env.deploy.example
 
 # Build outputs
 .turbo

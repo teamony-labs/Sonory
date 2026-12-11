@@ -13,11 +13,11 @@
 
 ## 構成
 
-| ディレクトリ                 | 内容                                                            |
-| ---------------------------- | --------------------------------------------------------------- |
-| `apps/web`                   | Next.js（Arkor Upwind アダプター）                              |
+| ディレクトリ                 | 内容                                                                 |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `apps/web`                   | Next.js（Upwind、Cloudflare Workers にセルフホスト）                 |
 | `apps/api`                   | Hono（Cloudflare Workers / D1 / R2 / Durable Objects / Better Auth） |
-| `apps/python-audio-analyzer` | YAMNet による環境音の分類                                       |
+| `apps/python-audio-analyzer` | YAMNet による環境音の分類                                            |
 
 ## ローカル起動
 

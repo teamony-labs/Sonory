@@ -1,7 +1,7 @@
 # Sonory 開発ガイド
 
 周囲の環境音を10秒録音し、AIが分類して地図上に記録するアプリ。
-Turborepo モノレポ。Web は Next.js (Arkor Upwind)、API は Hono (Cloudflare Workers)、
+Turborepo モノレポ。Web は Next.js (Upwind、Cloudflare Workers にセルフホスト)、API は Hono (Cloudflare Workers)、
 解析は Python (YAMNet)、DB / Storage / Realtime / 認証は Cloudflare D1 (Drizzle) / R2 / Durable Objects / Better Auth。
 
 このファイルが実体。`CLAUDE.md` はここを参照するだけ。
@@ -66,8 +66,8 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 ## DB・ストレージアクセスと所有者チェック
 
 - **ユーザーID (`sound_pins.user_id`) は API レスポンスに絶対に含めない**
-  - 代わりに、リクエストの検証済みセッション（Better Auth）と照合した `isOwner: boolean` のみを返す
-  - `GET /api/pins/nearby` は認証済みレスポンスに `Cache-Control: private, no-store` と `Vary: Cookie` を付け、共有キャッシュでの混線を防ぐ
+   - 代わりに、リクエストの検証済みセッション（Better Auth）と照合した `isOwner: boolean` のみを返す
+   - `GET /api/pins/nearby` は認証済みレスポンスに `Cache-Control: private, no-store` と `Vary: Cookie` を付け、共有キャッシュでの混線を防ぐ
 - **更新・削除は SQL の WHERE 句で `user_id = ownerUserId` を必ず強制する**（[pin.repository.ts](apps/api/src/repositories/pin.repository.ts)）
 - **音声解析（`POST /api/audio/{audioId}/analyze`）は自分の R2 パス（`${userId}/...`）以外は 403 で拒否する**
 - Workers 環境では **D1 バインディングとリクエストヘッダーがリクエストスコープ** のため、`createAuth(env)` やリポジトリをモジュールスコープでキャッシュしない
@@ -97,11 +97,11 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 
 ## 環境変数の置き場所を間違えない
 
-| ファイル              | 読むもの                                           |
-| --------------------- | -------------------------------------------------- |
-| `apps/web/.env.local` | Next.js / Upwind（`NEXT_PUBLIC_*`）                |
+| ファイル              | 読むもの                                            |
+| --------------------- | --------------------------------------------------- |
+| `apps/web/.env.local` | Next.js / Upwind（`NEXT_PUBLIC_*`）                 |
 | `apps/api/.dev.vars`  | wrangler（`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_*`） |
-| ルート `.env`         | docker compose（`audio-analyzer` 用）              |
+| ルート `.env`         | docker compose（`audio-analyzer` 用）               |
 
 いずれも隣の `.example` をコピーして作る。
 
@@ -223,3 +223,17 @@ task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
 
 `wrangler dev` で HTTPS の fetch だけが `internal error; reference = ...` で失敗する場合、
 workerd が CA 証明書を見つけられていない（NixOS 等）。`SSL_CERT_FILE` を設定する。
+
+## デプロイ
+
+| 対象 | コマンド                                                 | 先                                          |
+| ---- | -------------------------------------------------------- | ------------------------------------------- |
+| API  | `task deploy:staging` / `task deploy:production`         | `s-api-stg.ojoxux.com` / `s-api.ojoxux.com` |
+| Web  | `task deploy:web:staging` / `task deploy:web:production` | `s-stg.ojoxux.com` / `s.ojoxux.com`         |
+
+- Web は `upwind deploy` で個人の Cloudflare アカウント（`ojoxux.com` のゾーンがある方）の Workers に置く。プロジェクトごとに Worker が 6 個（edge / cache / cache-read / prefetch / agent / アプリ本体）と KV 2 個、R2 1 個ができる。設定は `apps/web/upwind.config.ts`
+- `upwind deploy` は未リリースなので、`vendor/upwind/` の tarball（arkorlab/upwind の `d4d5eed3` からビルド）を `pnpm-workspace.yaml` の `overrides` で使う。正式リリース後は npm の版に戻す
+- `task deploy:web:*` は `apps/web/.env.deploy.<env>` を読む（`.env.deploy.example` をコピーして作る）。`CLOUDFLARE_API_TOKEN` は Workers Scripts・KV・R2 の Edit 権限を持つもの
+- `upwind deploy` は自分で `next build` を走らせるので、`sw.js` は直前の `build:sw` で作る
+- 独自ドメインは Cloudflare で `<name>-edge` の Worker に Custom Domain として付け、`upwind.config.ts` の `hostnames` にも書く
+- `next.config` の外部 rewrite は `@next/routing`（アダプター）経由だとクエリを落とす。`/api` は `apps/web/src/app/api/[...path]/route.ts` で中継する
