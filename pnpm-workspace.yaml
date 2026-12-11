@@ -5,10 +5,8 @@ packages:
 allowBuilds:
    esbuild: true
    workerd: true
-# upwind は自前の Cloudflare Workers へのデプロイ（upwind deploy）が未リリースのため、
-# arkorlab/upwind の d4d5eed3 からビルドした tarball を vendor/upwind/ に置いて使う。正式リリース後は npm の版に戻す
-overrides:
-   upwind: file:./vendor/upwind/upwind-0.4.0.tgz
-   "@stayingupwind/adapter": file:./vendor/upwind/stayingupwind-adapter-0.4.0.tgz
-   "@stayingupwind/core": file:./vendor/upwind/stayingupwind-core-0.4.0.tgz
-   "@stayingupwind/runtime": file:./vendor/upwind/stayingupwind-runtime-0.4.0.tgz
+minimumReleaseAgeExclude:
+   - '@stayingupwind/adapter@0.5.0'
+   - '@stayingupwind/core@0.5.0'
+   - '@stayingupwind/runtime@0.5.0'
+   - upwind@0.5.0
