@@ -82,6 +82,14 @@ function forwardResponseHeaders(source: Headers): Headers {
       // 本文はそのまま流すので長さも正しい。音声の 200 / 206 で総サイズを伝えるために残す
       headers.set("content-length", contentLength)
    }
+
+   // API の Access がサービストークンに返す Cookie は Domain が無く、そのまま返すと Web の Access の Cookie を上書きする
+   headers.delete("set-cookie")
+   for (const cookie of source.getSetCookie()) {
+      if (!cookie.startsWith(`${ACCESS_COOKIE}=`)) {
+         headers.append("set-cookie", cookie)
+      }
+   }
    return headers
 }
 

@@ -53,13 +53,17 @@ describe("/api/[...path] の中継", () => {
       expect(await new Response(init?.body).text()).toBe('{"title":"test"}')
    })
 
-   it("複数の Set-Cookie と Range 応答をそのまま返し、content-encoding は外す", async () => {
+   it("複数の Set-Cookie と Range 応答をそのまま返し、API の Access の Cookie と content-encoding は外す", async () => {
       const upstreamHeaders = new Headers({
          "content-type": "audio/mp4",
          "content-range": "bytes 0-1/1000",
          "content-encoding": "gzip",
       })
       upstreamHeaders.append("set-cookie", "a=1; Path=/; HttpOnly")
+      upstreamHeaders.append(
+         "set-cookie",
+         "CF_Authorization=api-jwt; Path=/; Secure; HttpOnly",
+      )
       upstreamHeaders.append("set-cookie", "b=2; Path=/; HttpOnly")
       stubUpstream(
          new Response("ab", { status: 206, headers: upstreamHeaders }),
