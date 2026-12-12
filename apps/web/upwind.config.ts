@@ -24,6 +24,6 @@ export default {
       // ロールバック用に残す過去のデプロイ数
       keep: 3,
       // 実行時に Functions へ渡す値。デプロイを実行する環境から読む
-      secrets: ["API_PROXY_SECRET"],
+      secrets: ["API_PROXY_SECRET", "ACCESS_CLIENT_ID", "ACCESS_CLIENT_SECRET"],
    },
 }
