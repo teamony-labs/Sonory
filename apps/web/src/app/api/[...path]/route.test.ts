@@ -146,6 +146,47 @@ describe("/api/[...path] の中継", () => {
       expect(headers.get("x-sonory-proxy-secret")).toBeNull()
    })
 
+   it("Access のサービストークンを付け、Web 側の Access の Cookie は外す", async () => {
+      vi.stubEnv("ACCESS_CLIENT_ID", "id.access")
+      vi.stubEnv("ACCESS_CLIENT_SECRET", "secret")
+      const fetchMock = stubUpstream(new Response("{}"))
+
+      await GET(
+         new NextRequest("https://web.example/api/health", {
+            headers: {
+               cookie: "CF_Authorization=web-jwt; session=abc",
+               "cf-access-client-id": "guess",
+            },
+         }),
+      )
+
+      const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
+      expect(headers.get("cf-access-client-id")).toBe("id.access")
+      expect(headers.get("cf-access-client-secret")).toBe("secret")
+      expect(headers.get("cookie")).toBe("session=abc")
+   })
+
+   it("サービストークンが無ければ、利用者が付けた Access のヘッダーも渡さない", async () => {
+      vi.stubEnv("ACCESS_CLIENT_ID", "")
+      vi.stubEnv("ACCESS_CLIENT_SECRET", "")
+      const fetchMock = stubUpstream(new Response("{}"))
+
+      await GET(
+         new NextRequest("https://web.example/api/health", {
+            headers: {
+               cookie: "CF_Authorization=web-jwt",
+               "cf-access-client-id": "guess",
+               "cf-access-client-secret": "guess",
+            },
+         }),
+      )
+
+      const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
+      expect(headers.get("cf-access-client-id")).toBeNull()
+      expect(headers.get("cf-access-client-secret")).toBeNull()
+      expect(headers.get("cookie")).toBeNull()
+   })
+
    it("API に接続できなければ 502 を返す", async () => {
       vi.stubGlobal(
          "fetch",

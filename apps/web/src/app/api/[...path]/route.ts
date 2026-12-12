@@ -15,6 +15,12 @@ const HOP_BY_HOP_HEADERS = [
    "content-length",
 ] as const
 
+const ACCESS_HEADERS = {
+   CLIENT_ID: "cf-access-client-id",
+   CLIENT_SECRET: "cf-access-client-secret",
+} as const
+const ACCESS_COOKIE = "CF_Authorization"
+
 function apiBaseUrl(): string {
    return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787").replace(
       /\/$/,
@@ -36,7 +42,33 @@ function forwardRequestHeaders(source: Headers): Headers {
       headers.set(PROXY_HEADERS.CLIENT_IP, clientIp)
       headers.set(PROXY_HEADERS.SECRET, secret)
    }
+
+   setAccessCredentials(headers)
    return headers
+}
+
+// API の前に Cloudflare Access がある環境では、サービストークンで通る。
+// Web 側の Access の Cookie は別アプリ宛てで、API の Access に渡すと拒否されるので外す
+function setAccessCredentials(headers: Headers): void {
+   headers.delete(ACCESS_HEADERS.CLIENT_ID)
+   headers.delete(ACCESS_HEADERS.CLIENT_SECRET)
+
+   const cookie = headers.get("cookie")
+   if (cookie !== null) {
+      const rest = cookie
+         .split(";")
+         .map((pair) => pair.trim())
+         .filter((pair) => pair !== "" && !pair.startsWith(`${ACCESS_COOKIE}=`))
+      if (rest.length > 0) headers.set("cookie", rest.join("; "))
+      else headers.delete("cookie")
+   }
+
+   const clientId = process.env.ACCESS_CLIENT_ID
+   const clientSecret = process.env.ACCESS_CLIENT_SECRET
+   if (clientId && clientSecret) {
+      headers.set(ACCESS_HEADERS.CLIENT_ID, clientId)
+      headers.set(ACCESS_HEADERS.CLIENT_SECRET, clientSecret)
+   }
 }
 
 function forwardResponseHeaders(source: Headers): Headers {
