@@ -23,11 +23,11 @@
    "dependencies": {
       "@base-ui-components/react": "1.0.0-rc.0",
       "@sonory/shared-types": "workspace:*",
-      "@tanstack/react-query": "^5.108.6",
+      "@tanstack/react-query": "^5.108.7",
       "better-auth": "^1.7.30",
       "class-variance-authority": "^0.7.1",
       "clsx": "^2.1.1",
-      "lucide-react": "^1.88.0",
+      "lucide-react": "^1.89.0",
       "mapbox-gl": "^3.36.1",
       "motion": "^12.43.0",
       "next": "~16.4.6",

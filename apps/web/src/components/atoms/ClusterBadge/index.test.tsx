@@ -24,20 +24,16 @@ describe("ClusterBadge", () => {
    })
 
    it("件数に応じて大きさと色が変わる", () => {
-      const badge = (count: number): HTMLElement => {
-         const { container, unmount } = render(
-            <ClusterBadge count={count} onClick={vi.fn()} />,
-         )
-         const element = container.querySelector("button")
-         if (!element) throw new Error("ボタンが無い")
-         const clone = element.cloneNode(true) as HTMLElement
-         unmount()
-         return clone
-      }
+      const { getByRole, rerender } = render(
+         <ClusterBadge count={3} onClick={vi.fn()} />,
+      )
+      expect(getByRole("button").className).toContain("w-10")
+      expect(getByRole("button").className).toContain("from-blue-500")
 
-      expect(badge(3).className).toContain("w-10")
-      expect(badge(25).className).toContain("w-14")
-      expect(badge(25).textContent).toBe("25")
+      rerender(<ClusterBadge count={25} onClick={vi.fn()} />)
+      expect(getByRole("button").className).toContain("w-14")
+      expect(getByRole("button").className).toContain("from-red-500")
+      expect(getByRole("button").textContent).toBe("25")
    })
 
    it("99件を超えたら 99+ と出す", () => {
