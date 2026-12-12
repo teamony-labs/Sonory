@@ -76,12 +76,13 @@ export const ClusterBadge = memo<ClusterBadgeProps>(function ClusterBadge({
       onClick?.()
    }
 
-   // 入りは CSS の `reveal` に任せる。マーカーは document に繋がっていない要素へ
-   // 別の React ルートから描かれるため、JS のアニメーションでは不透明度 0 のまま止まる
+   // 入りは CSS に任せる。マーカーは document に繋がっていない要素へ別の React ルートから
+   // 描かれるため、JS のアニメーションでは不透明度 0 のまま止まる。
+   // ズームのたびに作り直されるので、位置は動かさず不透明度だけで出す
    return (
       <button
          type="button"
-         className={`${currentSize.container} ${variantClass} reveal flex cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-full border-2 border-white font-bold text-white transition-transform duration-press ease-out hover:scale-105 active:scale-97 ${className}`}
+         className={`${currentSize.container} ${variantClass} fade-in flex cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-full border-2 border-white font-bold text-white transition-transform duration-press ease-out hover:scale-105 active:scale-97 ${className}`}
          onClick={handleClick}
          aria-label={`${count}個のピンが集まったクラスタ`}
       >
