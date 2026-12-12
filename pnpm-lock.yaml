@@ -181,12 +181,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  upwind: file:./vendor/upwind/upwind-0.4.0.tgz
-  '@stayingupwind/adapter': file:./vendor/upwind/stayingupwind-adapter-0.4.0.tgz
-  '@stayingupwind/core': file:./vendor/upwind/stayingupwind-core-0.4.0.tgz
-  '@stayingupwind/runtime': file:./vendor/upwind/stayingupwind-runtime-0.4.0.tgz
-
 importers:
 
   .:
@@ -311,8 +305,8 @@ importers:
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@stayingupwind/adapter':
-        specifier: file:../../vendor/upwind/stayingupwind-adapter-0.4.0.tgz
-        version: file:vendor/upwind/stayingupwind-adapter-0.4.0.tgz(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 0.5.0
+        version: 0.5.0(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tailwindcss/postcss':
         specifier: 4.3.5
         version: 4.3.5
@@ -344,8 +338,8 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
       upwind:
-        specifier: file:../../vendor/upwind/upwind-0.4.0.tgz
-        version: file:vendor/upwind/upwind-0.4.0.tgz(@types/node@24.19.4)(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 0.5.0
+        version: 0.5.0(@types/node@24.19.4)(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       vitest:
         specifier: 4.1.12
         version: 4.1.12(@types/node@24.19.4)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -2031,20 +2025,17 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stayingupwind/adapter@file:vendor/upwind/stayingupwind-adapter-0.4.0.tgz':
-    resolution: {integrity: sha512-avp+er/oHYt12T4hxRpl7PCYL+6gYChV1sVXwm3zUgLoyoVVIQDJSl5l+T2qhcEcT4dCXRnEcCqbrVI3K9xPDw==, tarball: file:vendor/upwind/stayingupwind-adapter-0.4.0.tgz}
-    version: 0.4.0
+  '@stayingupwind/adapter@0.5.0':
+    resolution: {integrity: sha512-UUhOqECKOK6KMW4LqKDfOpoRa377by07Ol2US1k59ndpY6cgPsncxvrHYK4Bih/+aUMnGUUWOTFAX/3S7UbX/A==}
     engines: {node: '>=24'}
     peerDependencies:
       next: '>=16.2.0 <17'
 
-  '@stayingupwind/core@file:vendor/upwind/stayingupwind-core-0.4.0.tgz':
-    resolution: {integrity: sha512-e/aSiuUyQCamD9StyFGNnvFuldYV20zXhFVYbTnBhjDN2zQmqXNRnFm8rSFVO6tMyJxjyCKLFNiavFI1/e2zZw==, tarball: file:vendor/upwind/stayingupwind-core-0.4.0.tgz}
-    version: 0.4.0
+  '@stayingupwind/core@0.5.0':
+    resolution: {integrity: sha512-beUxp8M7UzSOhF7OgRJ1VjAkbLKJqo56C6OHsw1fHCAq1ENoIGw0Vi6PaV0rbupc24cz5ctbTdQDTMcJafhvEA==}
 
-  '@stayingupwind/runtime@file:vendor/upwind/stayingupwind-runtime-0.4.0.tgz':
-    resolution: {integrity: sha512-/L+dsaTG3DDldMjywjBInaQVJINjfT1f0oEqaEWPUvW+btUw6Yb070axGNLZfMo4maevMH7WU0LEOqplr17tBw==, tarball: file:vendor/upwind/stayingupwind-runtime-0.4.0.tgz}
-    version: 0.4.0
+  '@stayingupwind/runtime@0.5.0':
+    resolution: {integrity: sha512-PJGF9Vdv9xC4+8lxXVR+tRaqpUJ7TKnm49gj/G3NlyqR5pKmNYsD27ZtG9YUTs4Xi5I0MUSFjvnlXgU6QQIpcw==}
     engines: {node: '>=24'}
 
   '@swc/helpers@0.5.23':
@@ -3418,9 +3409,8 @@ packages:
   unenv@2.0.0-rc.24:
     resolution: {integrity: sha512-i7qRCmY42zmCwnYlh9H2SvLEypEFGye5iRmEMKjcGi7zk9UquigRjFtTLz0TYqr0ZGLZhaMHl/foy1bZR+Cwlw==}
 
-  upwind@file:vendor/upwind/upwind-0.4.0.tgz:
-    resolution: {integrity: sha512-mDk4yUHy8MTki2WVi19Sd6NG4rYqiKMsbIe2hZdf15O6y3VUgG1S+VikRwt8y+bvo8oIofcTA33T22OhbS3BRA==, tarball: file:vendor/upwind/upwind-0.4.0.tgz}
-    version: 0.4.0
+  upwind@0.5.0:
+    resolution: {integrity: sha512-p24QZLRY4hkkQRlLGIMEALCZb5BY3WDci42TLrRStmg+hqJqHiJ3OlvdM3LcbGzjlfrAxyQTt0JoLoWKX+WgvA==}
     engines: {node: '>=24.10'}
     hasBin: true
     peerDependencies:
@@ -3614,18 +3604,6 @@ packages:
 
   ws@8.21.0:
     resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4776,24 +4754,24 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stayingupwind/adapter@file:vendor/upwind/stayingupwind-adapter-0.4.0.tgz(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+  '@stayingupwind/adapter@0.5.0(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
-      '@stayingupwind/core': file:vendor/upwind/stayingupwind-core-0.4.0.tgz
-      '@stayingupwind/runtime': file:vendor/upwind/stayingupwind-runtime-0.4.0.tgz
+      '@stayingupwind/core': 0.5.0
+      '@stayingupwind/runtime': 0.5.0
       jsonc-parser: 3.3.1
       next: 16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       oxc-parser: 0.158.0
       rolldown: 1.3.2
       smol-toml: 1.9.1
 
-  '@stayingupwind/core@file:vendor/upwind/stayingupwind-core-0.4.0.tgz': {}
+  '@stayingupwind/core@0.5.0': {}
 
-  '@stayingupwind/runtime@file:vendor/upwind/stayingupwind-runtime-0.4.0.tgz':
+  '@stayingupwind/runtime@0.5.0':
     dependencies:
       '@next/routing': 16.5.1
-      '@stayingupwind/core': file:vendor/upwind/stayingupwind-core-0.4.0.tgz
+      '@stayingupwind/core': 0.5.0
 
   '@swc/helpers@0.5.23':
     dependencies:
@@ -6027,15 +6005,15 @@ snapshots:
     dependencies:
       pathe: 2.0.3
 
-  upwind@file:vendor/upwind/upwind-0.4.0.tgz(@types/node@24.19.4)(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
+  upwind@0.5.0(@types/node@24.19.4)(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
-      '@stayingupwind/core': file:vendor/upwind/stayingupwind-core-0.4.0.tgz
+      '@stayingupwind/core': 0.5.0
       miniflare: 5.20261110.2-beta(@types/node@24.19.4)
       next: 16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       rolldown: 1.3.2
       tldts: 7.5.2
       wrangler: 4.161.0(@types/node@24.19.4)
-      ws: 8.23.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@cloudflare/workers-types'
       - '@types/node'
@@ -6216,8 +6194,6 @@ snapshots:
       strip-ansi: 7.2.0
 
   ws@8.21.0: {}
-
-  ws@8.23.0: {}
 
   ws@8.23.1: {}
 

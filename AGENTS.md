@@ -162,7 +162,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 
 - 機密情報は環境変数で管理し、クライアントに露出しない
 - **`BETTER_AUTH_SECRET` / `GOOGLE_CLIENT_SECRET` などのシークレットは API 側のみで管理し、web 側に持ち込まない**
-  - 例外は `API_PROXY_SECRET` だけ。web の `/api` 中継が利用者の IP を API に伝えるときの合言葉で、web と API の両方に同じ値を置く。`NEXT_PUBLIC_` を付けない
+   - 例外は `API_PROXY_SECRET`（web と API に同じ値を置く。`NEXT_PUBLIC_` を付けない）
 - ユーザー入力は `zod` でスキーマバリデーション
 - `dangerouslySetInnerHTML` を避ける
 - `.env.*` は Git 管理外。サンプルは `.env.example`
@@ -232,9 +232,5 @@ workerd が CA 証明書を見つけられていない（NixOS 等）。`SSL_CER
 | API  | `task deploy:staging` / `task deploy:production`         | `s-api-stg.ojoxux.com` / `s-api.ojoxux.com` |
 | Web  | `task deploy:web:staging` / `task deploy:web:production` | `s-stg.ojoxux.com` / `s.ojoxux.com`         |
 
-- Web は `upwind deploy` で個人の Cloudflare アカウント（`ojoxux.com` のゾーンがある方）の Workers に置く。プロジェクトごとに Worker が 6 個（edge / cache / cache-read / prefetch / agent / アプリ本体）と KV 2 個、R2 1 個ができる。設定は `apps/web/upwind.config.ts`
-- `upwind deploy` は未リリースなので、`vendor/upwind/` の tarball（arkorlab/upwind の `d4d5eed3` からビルド）を `pnpm-workspace.yaml` の `overrides` で使う。正式リリース後は npm の版に戻す
-- `task deploy:web:*` は `apps/web/.env.deploy.<env>` を読む（`.env.deploy.example` をコピーして作る）。`CLOUDFLARE_API_TOKEN` は Workers Scripts・KV・R2 の Edit 権限を持つもの
-- `upwind deploy` は自分で `next build` を走らせるので、`sw.js` は直前の `build:sw` で作る
-- 独自ドメインは Cloudflare で `<name>-edge` の Worker に Custom Domain として付け、`upwind.config.ts` の `hostnames` にも書く
-- `next.config` の外部 rewrite は `@next/routing`（アダプター）経由だとクエリを落とす。`/api` は `apps/web/src/app/api/[...path]/route.ts` で中継する
+- Web は `upwind deploy` で Cloudflare Workers に置く。`task deploy:web:*` の前に `apps/web/.env.deploy.<env>` を `.env.deploy.example` から作る
+- 独自ドメインは Cloudflare で `<name>-edge` の Worker に Custom Domain として手で付け、`apps/web/upwind.config.ts` の `hostnames` にも書く
