@@ -11,8 +11,7 @@ const targets = {
    production: {
       name: "sonory-web",
       hostnames: ["s.ojoxux.com"],
-      // TODO: s.ojoxux.com を付けたら false にする
-      workersDev: true,
+      workersDev: false,
    },
 } as const
 

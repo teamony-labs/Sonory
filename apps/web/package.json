@@ -42,7 +42,7 @@
       "zustand": "^5.1.0"
    },
    "devDependencies": {
-      "@stayingupwind/adapter": "0.4.0",
+      "@stayingupwind/adapter": "0.5.0",
       "@tailwindcss/postcss": "4.3.5",
       "@testing-library/jest-dom": "6.9.1",
       "@testing-library/react": "16.3.3",
@@ -53,7 +53,7 @@
       "jsdom": "29.1.1",
       "tailwindcss": "4.3.5",
       "typescript": "5.9.3",
-      "upwind": "0.4.0",
+      "upwind": "0.5.0",
       "vitest": "4.1.12"
    }
 }
