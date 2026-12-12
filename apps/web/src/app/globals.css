@@ -86,7 +86,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
    .animate-pulse,
    .animate-spin,
-   .reveal {
+   .reveal,
+   .fade-in {
       animation: none;
    }
 
@@ -144,4 +145,15 @@ body {
 
 @utility reveal {
    animation: reveal var(--transition-duration-menu) var(--ease-out) backwards;
+}
+
+/* 位置を動かさない入り。地図のマーカーのように何度も作り直されるものに使う */
+@keyframes fade-in {
+   from {
+      opacity: 0;
+   }
+}
+
+@utility fade-in {
+   animation: fade-in var(--transition-duration-hint) var(--ease-out) backwards;
 }
