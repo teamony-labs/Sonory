@@ -1,0 +1,121 @@
+name: Deploy to Cloudflare
+
+on:
+   workflow_call:
+      inputs:
+         target:
+            required: true
+            type: string
+         commit:
+            required: true
+            type: string
+
+permissions:
+   contents: read
+
+jobs:
+   deploy:
+      name: Deploy ${{ inputs.target }}
+      if: >-
+         github.ref == 'refs/heads/main' &&
+         (inputs.target == 'staging' ||
+          (inputs.target == 'production' && github.event_name == 'pull_request' && github.event.pull_request.merged))
+      runs-on: ubuntu-latest
+      timeout-minutes: 45
+      defaults:
+         run:
+            shell: bash
+      environment:
+         name: ${{ inputs.target }}
+         url: ${{ inputs.target == 'production' && 'https://s.ojoxux.com' || 'https://s-stg.ojoxux.com' }}
+      concurrency:
+         group: cloudflare-${{ inputs.target }}
+         cancel-in-progress: false
+      env:
+         TARGET: ${{ inputs.target }}
+         DEPLOY_SHA: ${{ inputs.commit }}
+         NEXT_PUBLIC_API_URL: ${{ inputs.target == 'production' && 'https://s-api.ojoxux.com' || 'https://s-api-stg.ojoxux.com' }}
+         NEXT_PUBLIC_SITE_URL: ${{ inputs.target == 'production' && 'https://s.ojoxux.com' || 'https://s-stg.ojoxux.com' }}
+      steps:
+         - name: Checkout verified commit
+           uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+           with:
+              ref: ${{ inputs.commit }}
+              persist-credentials: false
+
+         - name: Set up pnpm
+           uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+         - name: Set up Node.js
+           uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+           with:
+              node-version: 24.x
+              cache: pnpm
+
+         - name: Set up Task
+           uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+           with:
+              version: "3.53.1"
+
+         - name: Install dependencies
+           run: pnpm install --frozen-lockfile
+
+         - name: Verify main has no newer application changes
+           if: inputs.target == 'staging'
+           env:
+              GH_TOKEN: ${{ github.token }}
+           run: |
+              main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+              if [[ "$main_sha" != "$DEPLOY_SHA" ]]; then
+                comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$DEPLOY_SHA...$main_sha")
+                if ! jq -e '.status == "ahead" and ([.files[].filename] - [".github/release-candidate"] | length == 0)' <<< "$comparison" >/dev/null; then
+                  echo "::error::main has newer application changes. See the CI run for the latest push."
+                  exit 1
+                fi
+              fi
+
+         - name: Validate deployment configuration
+           env:
+              CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+              CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+              API_PROXY_SECRET: ${{ secrets.API_PROXY_SECRET }}
+              NEXT_PUBLIC_MAPBOX_TOKEN: ${{ vars.NEXT_PUBLIC_MAPBOX_TOKEN }}
+           run: |
+              for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN API_PROXY_SECRET NEXT_PUBLIC_MAPBOX_TOKEN; do
+                if [[ -z "${!name}" ]]; then
+                  echo "::error::Set $name in the $TARGET GitHub environment."
+                  exit 1
+                fi
+              done
+
+         - name: Apply pending D1 migrations
+           env:
+              CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+              CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+           run: task --yes "db:migrate:$TARGET"
+
+         - name: Deploy API
+           env:
+              CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+              CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+           run: task --yes "deploy:$TARGET"
+
+         - name: Deploy Web
+           env:
+              CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+              CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+              API_PROXY_SECRET: ${{ secrets.API_PROXY_SECRET }}
+              ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+              ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+              NEXT_PUBLIC_MAPBOX_TOKEN: ${{ vars.NEXT_PUBLIC_MAPBOX_TOKEN }}
+           run: task --yes "deploy:web:$TARGET"
+
+         - name: Verify Web and API health through the proxy
+           run: |
+              curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 \
+                --output /dev/null "$NEXT_PUBLIC_SITE_URL/"
+              if ! curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 \
+                "$NEXT_PUBLIC_SITE_URL/api/health?deploy=$DEPLOY_SHA" | jq -e '.success and (.data.status == "healthy")'; then
+                echo "::error::Health check failed at $NEXT_PUBLIC_SITE_URL/api/health"
+                exit 1
+              fi
