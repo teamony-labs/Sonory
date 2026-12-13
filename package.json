@@ -7,7 +7,7 @@
       "postinstall": "turbo build --filter=@sonory/shared-types"
    },
    "devDependencies": {
-      "@types/node": "24.19.4",
+      "@types/node": "24.19.5",
       "concurrently": "10.1.0",
       "oxfmt": "0.82.0",
       "oxlint": "1.97.0",
