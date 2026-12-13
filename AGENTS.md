@@ -81,7 +81,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 - ローカル適用は `task db:migrate`（`wrangler d1 migrations apply DB --local`）
 - ステージングと本番にはデプロイ時に適用する。手動実行は `task db:migrate:staging` / `task db:migrate:production`
 - CI（`.github/workflows/ci.yml`）は PR ごとにローカル D1 へのマイグレーション適用を検証する
-- 破壊的変更（列の削除、リネーム、制約追加）は先に新旧両対応コードをデプロイし、別 PR で後から適用する
+- 破壊的変更（列の削除、リネーム、制約追加）は、新旧両対応コードが本番で稼働してから別 PR でマージする
 
 ## コメントは既存コードの密度に合わせる
 
@@ -234,8 +234,8 @@ task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
 ### GitHub Actions からのデプロイ
 
 - PR の必須ステータスチェックには `CI Pass` を指定する。`main` にアプリの変更が入ると、CI 通過後に API と Web をステージングにデプロイする。
-- ステージングの疎通確認後、`release/production` から `main` への Release PR を作成または更新する。PR に対象コミット、変更一覧、D1 マイグレーションを記載し、D1 の変更がある場合は `migration` ラベルを付ける。対象コミットの更新時に承認を取り消すよう `main` の保護ルールを設定する。
-- Release PR をマージすると、`.github/release-candidate` に記録した、ステージングで確認済みのコミットを本番にデプロイする。疎通確認に成功すると、そのコミットに `release-<SHA>` タグを付けて GitHub Release を公開する。
+- ステージングへのデプロイに成功すると、`release/production` から `main` への Release PR を作成または更新する。PR に対象コミット、変更一覧、D1 マイグレーションを記載し、D1 の変更がある場合は `migration` ラベルを付ける。対象コミットの更新時に承認を取り消すよう `main` の保護ルールを設定する。
+- Release PR のチェックリストに沿って、マージ前にステージングの動作を手動で確認する。マージ後は `.github/release-candidate` に記録したコミットを本番にデプロイし、成功したら `release-<SHA>` タグを付けて GitHub Release を公開する。
 - GitHub Environments に `staging` と `production` を作成し、デプロイ可能なブランチを `main` に制限する。Release PR 用に、対象リポジトリの Contents と Pull requests に書き込み権限があるトークンをリポジトリの Secret `RELEASE_PR_TOKEN` に登録する。
 - 各 Environment の変数に `CLOUDFLARE_ACCOUNT_ID` と `NEXT_PUBLIC_MAPBOX_TOKEN`、Secrets に `CLOUDFLARE_API_TOKEN` と `API_PROXY_SECRET` を登録する。Cloudflare トークンは対象アカウントとゾーンに限定し、Workers・D1・KV・R2 の編集権限と Worker のカスタムドメインを操作できる権限を付ける。プロキシのシークレットは対象 API Worker に登録した値に合わせる。
 - ステージングと本番では対象コミットの未適用の D1 マイグレーションを適用してから、API、Web の順にデプロイする。本番に適用する SQL は Release PR のマージ前にレビューする。マイグレーションが失敗した場合、API と Web のデプロイは停止する。適用済みの SQL は後続の処理が失敗しても残る。

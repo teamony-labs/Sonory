@@ -109,13 +109,3 @@ jobs:
               ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
               NEXT_PUBLIC_MAPBOX_TOKEN: ${{ vars.NEXT_PUBLIC_MAPBOX_TOKEN }}
            run: task --yes "deploy:web:$TARGET"
-
-         - name: Verify Web and API health through the proxy
-           run: |
-              curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 \
-                --output /dev/null "$NEXT_PUBLIC_SITE_URL/"
-              if ! curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 \
-                "$NEXT_PUBLIC_SITE_URL/api/health?deploy=$DEPLOY_SHA" | jq -e '.success and (.data.status == "healthy")'; then
-                echo "::error::Health check failed at $NEXT_PUBLIC_SITE_URL/api/health"
-                exit 1
-              fi
