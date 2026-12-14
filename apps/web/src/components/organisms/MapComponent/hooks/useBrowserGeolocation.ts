@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { calculateDistanceMeters } from "@/domain/geo"
+import { dismissLocationError, showLocationError } from "./locationToast"
 
 type Position = {
    latitude: number
@@ -55,7 +56,11 @@ function shouldUpdatePosition(
  * 高精度モードを有効にし、位置情報の更新を継続的に監視
  * @returns 現在位置と取得エラー
  */
-export function useBrowserGeolocation() {
+export function useBrowserGeolocation(): {
+   position: Position | null
+   error: GeolocationPositionError | null
+   permissionStatus: string
+} {
    const [position, setPosition] = useState<Position | null>(
       () => geolocationInstance?.position ?? null,
    )
@@ -75,10 +80,16 @@ export function useBrowserGeolocation() {
             error: null,
          }
 
+         const instance = geolocationInstance
+
          // 位置情報取得成功時のコールバック
          const handleSuccess = (geo: GeolocationPosition) => {
-            if (!geolocationInstance) return
+            if (geolocationInstance !== instance) return
 
+            if (instance.error) {
+               instance.error = null
+               dismissLocationError()
+            }
             const newPos: Position = {
                latitude: geo.coords.latitude,
                longitude: geo.coords.longitude,
@@ -88,7 +99,6 @@ export function useBrowserGeolocation() {
 
             if (shouldUpdatePosition(geolocationInstance.position, newPos)) {
                geolocationInstance.position = newPos
-               geolocationInstance.error = null
                for (const subscriber of geolocationInstance.subscribers) {
                   subscriber(newPos)
                }
@@ -97,13 +107,20 @@ export function useBrowserGeolocation() {
 
          // エラー時のコールバック
          const handleError = (err: GeolocationPositionError) => {
-            if (!geolocationInstance) return
-            geolocationInstance.error = err
+            if (geolocationInstance !== instance) return
+            if (instance.error?.code === err.code) return
+            instance.error = err
+            showLocationError(err.code, startWatch)
          }
 
          // 位置情報の監視を開始
-         if ("geolocation" in navigator) {
-            geolocationInstance.watchId = navigator.geolocation.watchPosition(
+         function startWatch(): void {
+            if (geolocationInstance !== instance) return
+            if (instance.watchId !== null) {
+               navigator.geolocation.clearWatch(instance.watchId)
+            }
+            instance.error = null
+            instance.watchId = navigator.geolocation.watchPosition(
                handleSuccess,
                handleError,
                {
@@ -112,6 +129,11 @@ export function useBrowserGeolocation() {
                   timeout: 27000,
                },
             )
+         }
+         if (navigator.geolocation) {
+            startWatch()
+         } else {
+            showLocationError(2, startWatch)
          }
       }
 
@@ -151,6 +173,7 @@ export function useBrowserGeolocation() {
                ) {
                   navigator.geolocation.clearWatch(geolocationInstance.watchId)
                }
+               dismissLocationError()
                geolocationInstance = null
             }
          }

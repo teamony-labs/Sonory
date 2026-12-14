@@ -10,6 +10,7 @@ import { SoundPinMarkers } from "@/components/organisms/SoundPinMarkers"
 import { useMapRealtime } from "@/hooks/useRealtime"
 import type { MapBounds, SoundPin } from "@/store/useSoundPinStore"
 import { useMapComponent } from "./hooks"
+import { LocationPreview } from "./LocationPreview"
 import type { MapComponentProps } from "./mapbox.types"
 
 /**
@@ -144,6 +145,7 @@ export function MapComponent({
             position={position}
          />
 
+         {process.env.NODE_ENV === "development" && <LocationPreview />}
          {/* デバッグ情報表示（開発環境のみ） */}
          {process.env.NODE_ENV === "development" && debugMode && (
             <DebugPanel
