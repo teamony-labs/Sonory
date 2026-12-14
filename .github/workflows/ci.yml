@@ -358,7 +358,18 @@ jobs:
               fetch-depth: 0
               persist-credentials: false
 
+         - name: Create Release PR app token
+           id: app-token
+           uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+           with:
+              client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+              private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+              permission-contents: write
+              permission-pull-requests: write
+              permission-issues: write
+              permission-workflows: write
+
          - name: Update Release PR
            env:
-              GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
+              GH_TOKEN: ${{ steps.app-token.outputs.token }}
            run: bash .github/scripts/release-pr.sh
