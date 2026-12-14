@@ -4,8 +4,9 @@ set -euo pipefail
 release_branch=release/production
 manifest=.github/release-candidate
 migration_label=migration
+release_label=release
 
-: "${GH_TOKEN:?Set the RELEASE_PR_TOKEN repository secret}"
+: "${GH_TOKEN:?Set GH_TOKEN to the sonory-release app token}"
 gh auth setup-git
 git fetch origin main --tags
 base=$(git rev-parse FETCH_HEAD)
@@ -74,12 +75,15 @@ title="Release $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S') +09:00"
 pr_info=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head "$release_branch" \
    --state open --json number,labels)
 pr=$(jq -r '.[0].number // ""' <<< "$pr_info")
+ensure_label() {
+   if ! gh api "repos/$GITHUB_REPOSITORY/labels/$1" --silent; then
+      gh label create "$1" --repo "$GITHUB_REPOSITORY" --color "$2" --description "$3"
+   fi
+}
+ensure_label "$release_label" 0E8A16 'Release PR to production'
 label_args=()
 if [[ -n "$migrations" ]]; then
-   if ! gh api "repos/$GITHUB_REPOSITORY/labels/$migration_label" --silent; then
-      gh label create "$migration_label" --repo "$GITHUB_REPOSITORY" --color FBCA04 \
-         --description 'Release includes D1 migrations'
-   fi
+   ensure_label "$migration_label" FBCA04 'Release includes D1 migrations'
    label_args=(--label "$migration_label")
 elif jq -e --arg label "$migration_label" 'any(.[0].labels[]?; .name == $label)' <<< "$pr_info" >/dev/null; then
    label_args=(--remove-label "$migration_label")
@@ -89,8 +93,9 @@ if [[ -n "$pr" ]]; then
    if [[ -n "$migrations" ]]; then
       label_args=(--add-label "$migration_label")
    fi
-   gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body" "${label_args[@]}"
+   gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body" \
+      --add-label "$release_label" "${label_args[@]}"
 else
    gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$release_branch" \
-      --title "$title" --body-file "$body" "${label_args[@]}"
+      --title "$title" --body-file "$body" --label "$release_label" "${label_args[@]}"
 fi
