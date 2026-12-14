@@ -34,6 +34,11 @@
          "description": "base-ui は RC のため、どの更新も破壊的になりうる。Dependency Dashboard で承認したものだけ PR にする",
          "matchPackageNames": ["@base-ui-components/react"],
          "dependencyDashboardApproval": true
+      },
+      {
+         "description": "MediaPipe 1.2 以降の WASM は relaxed SIMD を使い Safari で読めない。Safari で確かめてから手で上げる",
+         "matchPackageNames": ["@mediapipe/tasks-audio"],
+         "allowedVersions": "<1.2.0"
       }
    ]
 }

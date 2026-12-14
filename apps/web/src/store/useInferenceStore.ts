@@ -1,18 +1,17 @@
 import { create } from "zustand"
-import { callBackendAnalysis, uploadAudioToStorage } from "../services/analysis"
+import { classifyAudio } from "../services/audio-classifier"
 import type {
    AnalysisStatus,
    AudioData,
    InferenceResult,
    InferenceState,
 } from "./types"
-import { useRecorderStore } from "./useRecorderStore"
 
 /**
  * AI推論機能を管理するZustandストア
  *
  * @description
- * 音声データをバックエンドの Python YAMNet サービスへ送り、分析結果を管理する。
+ * 録音した音声をブラウザ内の YAMNet で分類し、分析結果を管理する。
  * 失敗時はダミー結果を生成せず、エラー状態をそのまま画面へ伝える。
  */
 export const useInferenceStore = create<InferenceState>((set, _get) => ({
@@ -34,17 +33,7 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
       })
 
       try {
-         const recorderState = useRecorderStore.getState()
-         let audioUrl = recorderState.uploadedAudioUrl
-         let audioId = recorderState.uploadedAudioId
-
-         if (!audioUrl || !audioId) {
-            const uploaded = await uploadAudioToStorage(audioData)
-            audioUrl = uploaded.audioUrl
-            audioId = uploaded.audioId
-         }
-
-         const results = await callBackendAnalysis(audioId, audioUrl)
+         const results = await classifyAudio(audioData.blob)
 
          set({
             results,
@@ -52,13 +41,12 @@ export const useInferenceStore = create<InferenceState>((set, _get) => ({
             error: null,
             analysisStatus: "success",
             analysisError: null,
-            lastAnalyzedAudioId: audioId,
          })
       } catch (err) {
          const errorMessage =
             err instanceof Error
                ? err.message
-               : "AI分析に失敗しました。通信環境を確認してもう一度お試しください。"
+               : "AI分析に失敗しました。もう一度お試しください。"
 
          set({
             results: [],
