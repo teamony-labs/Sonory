@@ -235,7 +235,7 @@ task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
 
 - PR の必須ステータスチェックには `CI Pass` を指定する。`main` にアプリの変更が入ると、CI 通過後に API と Web をステージングにデプロイする。
 - ステージングへのデプロイに成功すると、`release/production` から `main` への Release PR を作成または更新する。PR には `release` ラベルを付け、対象コミット、変更一覧、D1 マイグレーションを記載する。D1 の変更がある場合は `migration` ラベルも付ける。対象コミットの更新時に承認を取り消すよう `main` の保護ルールを設定する。
-- Release PR のチェックリストに沿って、マージ前にステージングの動作を手動で確認する。マージ後は `.github/release-candidate` に記録したコミットを本番にデプロイし、成功したら `release-<SHA>` タグを付けて GitHub Release を公開する。
+- Release PR のチェックリストに沿って、マージ前にステージングの動作を手動で確認する。マージ後は `.github/release-candidate` に記録したコミットを本番にデプロイし、成功したら、本番に出した日本時間で GitHub Release を公開する（タグ `2026-12-14-120342`、名前 `Release 2026-12-14 12:03:42 +09:00`）。
 - GitHub Environments に `staging` と `production` を作成し、デプロイ可能なブランチを `main` に制限する。Release PR は GitHub App `sonory-release` の名前で作る。App には Contents、Pull requests、Issues（ラベルの作成）、Workflows（ワークフローを変えたコミットの push）の書き込み権限を付けて Sonory にだけ入れ、Client ID をリポジトリの変数 `RELEASE_APP_CLIENT_ID` に、秘密鍵をリポジトリの Secret `RELEASE_APP_PRIVATE_KEY` に登録する。
 - 各 Environment の変数に `CLOUDFLARE_ACCOUNT_ID` と `NEXT_PUBLIC_MAPBOX_TOKEN`、Secrets に `CLOUDFLARE_API_TOKEN` と `API_PROXY_SECRET` を登録する。Cloudflare トークンは対象アカウントとゾーンに限定し、Workers・D1・KV・R2 の編集権限と Worker のカスタムドメインを操作できる権限を付ける。プロキシのシークレットは対象 API Worker に登録した値に合わせる。
 - ステージングと本番では対象コミットの未適用の D1 マイグレーションを適用してから、API、Web の順にデプロイする。本番に適用する SQL は Release PR のマージ前にレビューする。マイグレーションが失敗した場合、API と Web のデプロイは停止する。適用済みの SQL は後続の処理が失敗しても残る。
