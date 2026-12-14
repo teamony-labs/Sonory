@@ -39,18 +39,17 @@ jobs:
               GH_TOKEN: ${{ github.token }}
            run: |
               manifest=.github/release-candidate
-              if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-                pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-                  --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .head.ref == "release/production" and .head.repo.full_name == env.GITHUB_REPOSITORY)][0].number // ""')
-                if [[ -z "$pr" ]]; then
-                  echo "::error::$manifest changed on main without a merged Release PR."
-                  exit 1
-                fi
-                files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/files" --jq '.[].filename')
-                if [[ "$files" != "$manifest" ]]; then
-                  echo "::error::Release PR must only update $manifest."
-                  exit 1
-                fi
+              changed=$(git log -1 --first-parent --format=%H -- "$manifest")
+              pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$changed/pulls" \
+                --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .head.ref == "release/production" and .head.repo.full_name == env.GITHUB_REPOSITORY)][0].number // ""')
+              if [[ -z "$pr" ]]; then
+                echo "::error::$manifest was last changed on main without a merged Release PR."
+                exit 1
+              fi
+              files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/files" --jq '.[].filename')
+              if [[ "$files" != "$manifest" ]]; then
+                echo "::error::Release PR must only update $manifest."
+                exit 1
               fi
               commit=$(cat "$manifest")
               if [[ ! "$commit" =~ ^[a-f0-9]{40}$ ]] || ! git merge-base --is-ancestor "$commit" HEAD; then
