@@ -11,7 +11,7 @@ permissions:
    contents: read
 
 concurrency:
-   group: ci-${{ github.event.pull_request.number || github.ref }}
+   group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -25,6 +25,7 @@ jobs:
          contracts: ${{ steps.detect.outputs.contracts }}
          db: ${{ steps.detect.outputs.db }}
          python: ${{ steps.detect.outputs.python }}
+         release-only: ${{ steps.detect.outputs.release-only }}
       steps:
          - name: Checkout
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -55,14 +56,25 @@ jobs:
               fi
 
               if [ "$EVENT_NAME" = "pull_request" ]; then
-                CHANGED_FILES=$(git diff --name-only "${PR_BASE_SHA}...HEAD")
+                CHANGED_FILES=$(git diff --no-renames --name-only "${PR_BASE_SHA}...HEAD")
               else
                 if [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
                   echo "Base commit unavailable: enabling all checks"
                   set_all true
                   exit 0
                 fi
-                CHANGED_FILES=$(git diff --name-only "${PUSH_BEFORE_SHA}..${HEAD_SHA}")
+                CHANGED_FILES=$(git diff --no-renames --name-only "${PUSH_BEFORE_SHA}..${HEAD_SHA}")
+              fi
+
+              if [ "$CHANGED_FILES" = ".github/release-candidate" ]; then
+                echo "release-only=true" >> "$GITHUB_OUTPUT"
+                set_all false
+                exit 0
+              fi
+
+              if [ "$EVENT_NAME" = "push" ]; then
+                set_all true
+                exit 0
               fi
 
               echo "Changed files:"
@@ -77,12 +89,17 @@ jobs:
                 fi
               }
 
-              TS=$(match_area '^(apps/(web|api)/|packages/|package\.json$|pnpm-(lock|workspace)\.yaml$|turbo\.json$|tsconfig\.base\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$|\.github/workflows/ci\.yml$)')
-              WEB=$(match_area '^(apps/web/|packages/shared-types/|package\.json$|pnpm-(lock|workspace)\.yaml$|turbo\.json$|tsconfig\.base\.json$|\.github/workflows/ci\.yml$)')
-              API=$(match_area '^(apps/api/|packages/shared-types/|package\.json$|pnpm-(lock|workspace)\.yaml$|turbo\.json$|tsconfig\.base\.json$|\.github/workflows/ci\.yml$)')
-              CONTRACTS=$(match_area '^(apps/api/|packages/shared-types/|package\.json$|pnpm-(lock|workspace)\.yaml$|\.github/workflows/ci\.yml$)')
-              DB=$(match_area '^(apps/api/migrations/|apps/api/wrangler\.jsonc$|\.github/workflows/ci\.yml$)')
-              PYTHON=$(match_area '^(apps/python-audio-analyzer/|packages/shared-types/openapi/audio-analyzer\.json$|\.github/workflows/ci\.yml$)')
+              if [ "$(match_area '^(Taskfile\.yml$|\.github/(workflows/(ci|deploy|release)\.yml$|scripts/))')" = "true" ]; then
+                set_all true
+                exit 0
+              fi
+
+              TS=$(match_area '^(apps/(web|api)/|packages/|vendor/upwind/|package\.json$|pnpm-(lock|workspace)\.yaml$|turbo\.json$|tsconfig\.base\.json$|\.oxlintrc\.json$|\.oxfmtrc\.json$)')
+              WEB=$(match_area '^(apps/web/|packages/|vendor/upwind/|package\.json$|pnpm-(lock|workspace)\.yaml$|turbo\.json$|tsconfig\.base\.json$)')
+              API=$(match_area '^(apps/api/|packages/|package\.json$|pnpm-(lock|workspace)\.yaml$|turbo\.json$|tsconfig\.base\.json$)')
+              CONTRACTS=$(match_area '^(apps/api/|packages/shared-types/|package\.json$|pnpm-(lock|workspace)\.yaml$)')
+              DB=$(match_area '^(apps/api/migrations/|apps/api/wrangler\.jsonc$|pnpm-(lock|workspace)\.yaml$)')
+              PYTHON=$(match_area '^(apps/python-audio-analyzer/|packages/shared-types/openapi/audio-analyzer\.json$)')
 
               {
                 echo "ts=${TS}"
@@ -95,8 +112,8 @@ jobs:
 
               echo "Detected areas: ts=${TS} web=${WEB} api=${API} contracts=${CONTRACTS} db=${DB} python=${PYTHON}"
 
-   lint-format:
-      name: Lint & Format (TS)
+   check-ts:
+      name: Type-check, Lint, Format & Test (TS)
       needs: changes
       if: needs.changes.outputs.ts == 'true'
       runs-on: ubuntu-latest
@@ -116,38 +133,13 @@ jobs:
          - name: Install dependencies
            run: pnpm install --frozen-lockfile
 
-         - name: Run oxlint
-           run: pnpm turbo lint
-
-         - name: Run oxfmt
-           run: pnpm turbo format
-
-   typecheck-and-test:
-      name: Type-check & Test (TS)
-      needs: changes
-      if: needs.changes.outputs.ts == 'true'
-      runs-on: ubuntu-latest
-      steps:
-         - name: Checkout
-           uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-         - name: Set up pnpm
-           uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-         - name: Set up Node.js
-           uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+         - name: Set up Task
+           uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
            with:
-              node-version: 24.x
-              cache: pnpm
+              version: "3.53.1"
 
-         - name: Install dependencies
-           run: pnpm install --frozen-lockfile
-
-         - name: Run type-check
-           run: pnpm turbo type-check
-
-         - name: Run tests
-           run: pnpm turbo test
+         - name: Check TypeScript workspace
+           run: task check
 
    build-web:
       name: Build Web (Upwind)
@@ -233,7 +225,7 @@ jobs:
          - name: Apply D1 migrations locally
            if: needs.changes.outputs.db == 'true'
            working-directory: apps/api
-           run: pnpm wrangler d1 migrations apply DB --local --force
+           run: pnpm wrangler d1 migrations apply DB --local
 
    python-lint-and-test:
       name: Python Lint, Type-check & Test
@@ -297,8 +289,7 @@ jobs:
       name: CI Pass
       needs:
          - changes
-         - lint-format
-         - typecheck-and-test
+         - check-ts
          - build-web
          - build-api
          - contracts-and-db
@@ -310,8 +301,7 @@ jobs:
          - name: Verify all required jobs succeeded or were skipped
            env:
               CHANGES_RESULT: ${{ needs.changes.result }}
-              LINT_FORMAT_RESULT: ${{ needs.lint-format.result }}
-              TYPECHECK_TEST_RESULT: ${{ needs.typecheck-and-test.result }}
+              CHECK_TS_RESULT: ${{ needs.check-ts.result }}
               BUILD_WEB_RESULT: ${{ needs.build-web.result }}
               BUILD_API_RESULT: ${{ needs.build-api.result }}
               CONTRACTS_DB_RESULT: ${{ needs.contracts-and-db.result }}
@@ -326,8 +316,7 @@ jobs:
               fi
 
               for pair in \
-                "lint-format:${LINT_FORMAT_RESULT}" \
-                "typecheck-and-test:${TYPECHECK_TEST_RESULT}" \
+                "check-ts:${CHECK_TS_RESULT}" \
                 "build-web:${BUILD_WEB_RESULT}" \
                 "build-api:${BUILD_API_RESULT}" \
                 "contracts-and-db:${CONTRACTS_DB_RESULT}" \
@@ -342,3 +331,33 @@ jobs:
                   exit 1
                 fi
               done
+
+   deploy-staging:
+      needs: [changes, ci-pass]
+      if: >-
+         github.ref == 'refs/heads/main' &&
+         github.event_name == 'push' &&
+         needs.changes.outputs.release-only != 'true'
+      uses: ./.github/workflows/deploy.yml
+      with:
+         target: staging
+         commit: ${{ github.sha }}
+
+   release-pr:
+      name: Open or update Release PR
+      needs: deploy-staging
+      runs-on: ubuntu-latest
+      concurrency:
+         group: release-pr
+         cancel-in-progress: false
+      steps:
+         - name: Checkout staged commit
+           uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+           with:
+              fetch-depth: 0
+              persist-credentials: false
+
+         - name: Update Release PR
+           env:
+              GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
+           run: bash .github/scripts/release-pr.sh

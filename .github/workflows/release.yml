@@ -1,0 +1,105 @@
+name: Release
+
+on:
+   pull_request:
+      branches: [main]
+      types: [closed]
+
+permissions:
+   contents: read
+
+concurrency:
+   group: ${{ github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'release/production' && 'production-release' || github.run_id }}
+   cancel-in-progress: false
+
+jobs:
+   candidate:
+      name: Verify merged release candidate
+      if: >-
+         github.event.pull_request.merged &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.ref == 'release/production'
+      runs-on: ubuntu-latest
+      permissions:
+         contents: read
+         deployments: read
+         pull-requests: read
+      outputs:
+         commit: ${{ steps.verify.outputs.commit }}
+      steps:
+         - name: Checkout merged Release PR
+           uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+           with:
+              ref: ${{ github.event.pull_request.merge_commit_sha }}
+              fetch-depth: 0
+              persist-credentials: false
+
+         - name: Verify staging deployment and release order
+           id: verify
+           shell: bash
+           env:
+              GH_TOKEN: ${{ github.token }}
+              PR_NUMBER: ${{ github.event.pull_request.number }}
+           run: |
+              manifest=.github/release-candidate
+              files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+              if [[ "$files" != "$manifest" ]]; then
+                echo "::error::Release PR must only update $manifest."
+                exit 1
+              fi
+              commit=$(cat "$manifest")
+              if [[ ! "$commit" =~ ^[a-f0-9]{40}$ ]] || ! git merge-base --is-ancestor "$commit" HEAD; then
+                echo "::error::Release candidate must be a commit in main history."
+                exit 1
+              fi
+
+              deployments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=staging&sha=$commit" --jq '.[].id')
+              staged=false
+              for id in $deployments; do
+                states=$(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[].state')
+                if grep -Fxq success <<< "$states"; then
+                  staged=true
+                  break
+                fi
+              done
+              if [[ "$staged" != true ]]; then
+                echo "::error::Release candidate has no successful staging deployment."
+                exit 1
+              fi
+
+              latest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 \
+                --json tagName --jq '.[0].tagName // ""')
+              if [[ -n "$latest" ]] && ! git merge-base --is-ancestor "$latest" "$commit"; then
+                echo "::error::Release candidate precedes the last published release."
+                exit 1
+              fi
+              if [[ "$latest" != "release-$commit" ]]; then
+                echo "commit=$commit" >> "$GITHUB_OUTPUT"
+              fi
+
+   deploy-production:
+      needs: candidate
+      if: needs.candidate.outputs.commit != ''
+      uses: ./.github/workflows/deploy.yml
+      with:
+         target: production
+         commit: ${{ needs.candidate.outputs.commit }}
+
+   publish:
+      name: Publish GitHub Release
+      needs: [candidate, deploy-production]
+      runs-on: ubuntu-latest
+      permissions:
+         contents: write
+      steps:
+         - name: Publish release for deployed commit
+           shell: bash
+           env:
+              GH_TOKEN: ${{ github.token }}
+              RELEASE_SHA: ${{ needs.candidate.outputs.commit }}
+           run: |
+              tag="release-$RELEASE_SHA"
+              if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
+                  --title "Release ${RELEASE_SHA:0:12}" --generate-notes --latest
+              fi
