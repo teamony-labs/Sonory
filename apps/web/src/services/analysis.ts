@@ -1,23 +1,10 @@
 /**
- * 音声分析サービス
- *
- * バックエンドの Python YAMNet API との通信を集約
+ * 録音した音声のアップロード。分類はブラウザ内で行う（audio-classifier.ts）
  */
 
-import type {
-   AnalyzeAudioResponse,
-   InferenceResult,
-   PythonAnalysisResult,
-   UploadAudioResponse,
-} from "@sonory/shared-types"
+import type { UploadAudioResponse } from "@sonory/shared-types"
 import type { AudioData } from "../store/types"
 import { type ApiClient, defaultApiClient } from "./api-client"
-
-interface APIClassification {
-   label: string
-   confidence: number
-   category?: string
-}
 
 /**
  * 音声ファイルをSupabase Storageにアップロード
@@ -85,48 +72,4 @@ export async function uploadAudioToStorage(
       undefined,
       client,
    )
-}
-
-/**
- * 分析結果をInferenceResult形式に変換
- */
-export function convertAnalysisResult(
-   result: PythonAnalysisResult,
-): InferenceResult[] {
-   const classifications: InferenceResult[] = (result.classifications || [])
-      .slice(0, 5)
-      .map((classification: APIClassification) => ({
-         label: classification.label || "不明",
-         confidence: classification.confidence || 0,
-      }))
-
-   if (classifications.length === 0) {
-      throw new Error("分析結果が空でした")
-   }
-
-   return classifications
-}
-
-/**
- * バックエンド API で音声を同期分析する
- *
- * @param audioId - 音声ID
- * @param audioUrl - 音声URL
- * @param client - APIクライアント（テスト時に差し替え可能）
- */
-export async function callBackendAnalysis(
-   audioId: string,
-   audioUrl: string,
-   client: ApiClient = defaultApiClient,
-): Promise<InferenceResult[]> {
-   const result = await client.post<AnalyzeAudioResponse>(
-      `/api/audio/${encodeURIComponent(audioId)}/analyze`,
-      { audioUrl, topK: 5 },
-   )
-
-   if (!result.success || !result.data) {
-      throw new Error("分析結果が不正です")
-   }
-
-   return convertAnalysisResult(result.data)
 }

@@ -5,6 +5,7 @@ import { useRecorderStore } from "../../../../store/useRecorderStore"
 import { CONFIRM_HOLD_MS } from "../../../molecules/RecordingInstructions/constants"
 import { toast } from "sonner"
 import { useMicrophonePermission } from "@/hooks/useMicrophonePermission"
+import { loadAudioClassifier } from "@/services/audio-classifier"
 // 実際のMediaRecorder APIを使用
 import { RECORDING_DURATION_SECONDS } from "../constants"
 import { useMediaRecorder } from "./useMediaRecorder"
@@ -186,6 +187,9 @@ export function useRecordingInterface(
          // マイクが開くまで画面を録音中にしない。許可を求めている間に
          // 録音が始まったように見せない。確認画面で開いたストリームがあれば待ちは無い
          await startRecording(takeMicrophoneStream())
+
+         // 録音の 10 秒の間に分類器を読み込んでおく。失敗しても解析時にやり直す
+         loadAudioClassifier().catch(() => {})
 
          setRecordingTime(0)
          setStatus("recording")

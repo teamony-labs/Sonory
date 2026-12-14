@@ -26,6 +26,7 @@
       "node_modules/**",
       "out/**",
       "apps/web/public/sw.js",
+      "apps/web/public/mediapipe/**",
       "apps/web/public/workbox-*.js",
       "apps/web/public/worker-*.js",
       "apps/web/public/fallback-*.js",

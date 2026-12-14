@@ -113,7 +113,7 @@ tasks:
       env:
          SONORY_ENV: staging
       cmds:
-         - pnpm run build:sw
+         - pnpm run build:assets
          - pnpm exec upwind deploy
 
    deploy:web:production:
@@ -124,5 +124,5 @@ tasks:
       env:
          SONORY_ENV: production
       cmds:
-         - pnpm run build:sw
+         - pnpm run build:assets
          - pnpm exec upwind deploy
