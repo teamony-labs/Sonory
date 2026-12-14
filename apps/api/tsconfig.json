@@ -6,7 +6,6 @@
       "lib": ["ES2022"],
       "types": ["./worker-configuration.d.ts", "node"],
       "jsx": "react-jsx",
-      "moduleResolution": "node",
       "allowImportingTsExtensions": false,
       "noPropertyAccessFromIndexSignature": false,
       "moduleDetection": "force",
@@ -14,7 +13,6 @@
       "strict": true,
       "skipLibCheck": true,
       "noEmit": true,
-      "baseUrl": ".",
       "esModuleInterop": true,
       "allowSyntheticDefaultImports": true
    },

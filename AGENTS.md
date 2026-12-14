@@ -200,7 +200,7 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 
 | 用途     | コマンド     | 実体                                                   |
 | -------- | ------------ | ------------------------------------------------------ |
-| 検証     | `task check` | `tsc --noEmit` / `oxlint` / `oxfmt --check` / `vitest` |
+| 検証     | `task check` | `tsrs --noEmit --fast` / `oxlint` / `oxfmt --check` / `vitest` |
 | 自動修正 | `task fix`   | `oxlint --fix` + `oxfmt`                               |
 
 **Git フック（[hk](https://hk.jdx.dev/)、設定は `hk.pkl`）**: pre-commit でステージしたファイルに `oxlint --fix` / `oxfmt` をかけて再ステージする。自動修正専用で、型チェックやテストは CI に任せる

@@ -16,7 +16,7 @@
       "lint:fix": "oxlint src scripts --fix",
       "format": "oxfmt --check .",
       "format:fix": "oxfmt .",
-      "type-check": "tsc --noEmit",
+      "type-check": "tsrs --noEmit --fast",
       "test": "vitest run --passWithNoTests",
       "test:watch": "vitest --watch",
       "clean": "rm -rf .wrangler"
@@ -31,6 +31,7 @@
    },
    "devDependencies": {
       "@types/node": "24.19.5",
+      "tsrs": "7.1.0-rc.4",
       "tsx": "4.23.15",
       "typescript": "5.9.3",
       "vite": "8.4.2",
