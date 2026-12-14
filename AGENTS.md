@@ -219,7 +219,7 @@ task dev        # 解析コンテナ + API :8787 + Web :3000 (Upwind)
 task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
 ```
 
-解析は `POST /api/audio/{audioId}/analyze` から R2 の音声バイトを直接 `audio-analyzer`（`/api/v1/analyze/audio/upload`）へ同期送信して完了する（キュー・Cron は廃止済み）。
+音の分類はブラウザ内で行う（`apps/web/src/services/audio-classifier.ts`、MediaPipe の YAMNet）。Web は解析コンテナと API の `/analyze` を使わない。
 
 ## デプロイ
 

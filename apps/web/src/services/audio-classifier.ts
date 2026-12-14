@@ -78,12 +78,10 @@ let classifierPromise: Promise<AudioClassifier> | null = null
  */
 export function loadAudioClassifier(): Promise<AudioClassifier> {
    classifierPromise ??= import("@mediapipe/tasks-audio")
-      .then(({ AudioClassifier }) =>
+      .then(async ({ AudioClassifier, FilesetResolver }) =>
          AudioClassifier.createFromOptions(
-            {
-               wasmLoaderPath: `${WASM_BASE}/audio_wasm_internal.js`,
-               wasmBinaryPath: `${WASM_BASE}/audio_wasm_internal.wasm`,
-            },
+            // WASM SIMD が使えないブラウザ（iOS 16.4 より前など）では nosimd 版を選ぶ
+            await FilesetResolver.forAudioTasks(WASM_BASE),
             { baseOptions: { modelAssetPath: MODEL_PATH }, maxResults: -1 },
          ),
       )
