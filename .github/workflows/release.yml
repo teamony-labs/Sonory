@@ -77,7 +77,7 @@ jobs:
                 echo "::error::Release candidate precedes the last published release."
                 exit 1
               fi
-              if [[ "$latest" != "release-$commit" ]]; then
+              if [[ -z "$latest" || "$(git rev-parse "$latest^{commit}")" != "$commit" ]]; then
                 echo "commit=$commit" >> "$GITHUB_OUTPUT"
               fi
 
@@ -103,8 +103,14 @@ jobs:
               GH_TOKEN: ${{ github.token }}
               RELEASE_SHA: ${{ needs.candidate.outputs.commit }}
            run: |
-              tag="release-$RELEASE_SHA"
-              if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-                gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
-                  --title "Release ${RELEASE_SHA:0:12}" --generate-notes --latest
+              latest=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+                --limit 1 --json tagName --jq '.[0].tagName // ""')
+              if [[ -n "$latest" ]] &&
+                [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$latest" --jq .sha)" == "$RELEASE_SHA" ]]; then
+                exit 0
               fi
+              export TZ=Asia/Tokyo
+              now=$(date '+%s')
+              gh release create "$(date -d "@$now" '+%Y-%m-%d-%H%M%S')" --repo "$GITHUB_REPOSITORY" \
+                --target "$RELEASE_SHA" --title "Release $(date -d "@$now" '+%Y-%m-%d %H:%M:%S') +09:00" \
+                --generate-notes --latest

@@ -15,14 +15,12 @@ if ! git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
    exit 1
 fi
 
-tag="release-$GITHUB_SHA"
-if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-   exit 0
-fi
-
 body=$(mktemp)
 previous_tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
    --limit 1 --json tagName --jq '.[0].tagName // ""')
+if [[ -n "$previous_tag" && "$(git rev-parse "$previous_tag^{commit}")" == "$GITHUB_SHA" ]]; then
+   exit 0
+fi
 range=$GITHUB_SHA
 if [[ -n "$previous_tag" ]]; then
    if ! git merge-base --is-ancestor "$previous_tag" "$GITHUB_SHA"; then
