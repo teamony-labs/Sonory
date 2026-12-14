@@ -81,6 +81,7 @@ jobs:
       needs: candidate
       if: needs.candidate.outputs.commit != ''
       uses: ./.github/workflows/deploy.yml
+      secrets: inherit
       with:
          target: production
          commit: ${{ needs.candidate.outputs.commit }}
