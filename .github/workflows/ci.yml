@@ -339,6 +339,7 @@ jobs:
          github.event_name == 'push' &&
          needs.changes.outputs.release-only != 'true'
       uses: ./.github/workflows/deploy.yml
+      secrets: inherit
       with:
          target: staging
          commit: ${{ github.sha }}
