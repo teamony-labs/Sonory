@@ -70,7 +70,7 @@ git -c user.name='Sonory Release' -c user.email='release@users.noreply.github.co
 git push --force-with-lease="refs/heads/$release_branch:$remote_head" \
    origin "HEAD:refs/heads/$release_branch"
 
-title="Release ${GITHUB_SHA:0:12}"
+title="Release $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S') +09:00"
 pr_info=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head "$release_branch" \
    --state open --json number,labels)
 pr=$(jq -r '.[0].number // ""' <<< "$pr_info")
