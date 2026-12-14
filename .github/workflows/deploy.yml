@@ -9,6 +9,9 @@ on:
          commit:
             required: true
             type: string
+      outputs:
+         deployed:
+            value: ${{ jobs.deploy.outputs.deployed }}
 
 permissions:
    contents: read
@@ -22,6 +25,8 @@ jobs:
           (inputs.target == 'production' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)))
       runs-on: ubuntu-latest
       timeout-minutes: 45
+      outputs:
+         deployed: ${{ steps.freshness.outputs.stale != 'true' }}
       defaults:
          run:
             shell: bash
@@ -61,6 +66,7 @@ jobs:
            run: pnpm install --frozen-lockfile
 
          - name: Verify main has no newer application changes
+           id: freshness
            if: inputs.target == 'staging'
            env:
               GH_TOKEN: ${{ github.token }}
@@ -69,12 +75,13 @@ jobs:
               if [[ "$main_sha" != "$DEPLOY_SHA" ]]; then
                 comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$DEPLOY_SHA...$main_sha")
                 if ! jq -e '.status == "ahead" and ([.files[].filename] - [".github/release-candidate"] | length == 0)' <<< "$comparison" >/dev/null; then
-                  echo "::error::main has newer application changes. See the CI run for the latest push."
-                  exit 1
+                  echo "::notice::Skipped: main has newer application changes, and the CI run for the latest push deploys them."
+                  echo "stale=true" >> "$GITHUB_OUTPUT"
                 fi
               fi
 
          - name: Validate deployment configuration
+           if: steps.freshness.outputs.stale != 'true'
            env:
               CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
               CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -89,18 +96,21 @@ jobs:
               done
 
          - name: Apply pending D1 migrations
+           if: steps.freshness.outputs.stale != 'true'
            env:
               CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
               CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
            run: task --yes "db:migrate:$TARGET"
 
          - name: Deploy API
+           if: steps.freshness.outputs.stale != 'true'
            env:
               CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
               CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
            run: task --yes "deploy:$TARGET"
 
          - name: Deploy Web
+           if: steps.freshness.outputs.stale != 'true'
            env:
               CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
               CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
