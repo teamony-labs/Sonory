@@ -17,7 +17,7 @@ concurrency:
 jobs:
    changes:
       name: Detect changed areas
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       outputs:
          ts: ${{ steps.detect.outputs.ts }}
          web: ${{ steps.detect.outputs.web }}
@@ -116,7 +116,7 @@ jobs:
       name: Type-check, Lint, Format & Test (TS)
       needs: changes
       if: needs.changes.outputs.ts == 'true'
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       steps:
          - name: Checkout
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -145,7 +145,7 @@ jobs:
       name: Build Web (Upwind)
       needs: changes
       if: needs.changes.outputs.web == 'true'
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       steps:
          - name: Checkout
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -169,7 +169,7 @@ jobs:
       name: Build API (Wrangler dry-run)
       needs: changes
       if: needs.changes.outputs.api == 'true'
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       steps:
          - name: Checkout
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -199,7 +199,7 @@ jobs:
       name: Contracts & D1 Migrations
       needs: changes
       if: needs.changes.outputs.contracts == 'true' || needs.changes.outputs.db == 'true'
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       steps:
          - name: Checkout
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -231,7 +231,7 @@ jobs:
       name: Python Lint, Type-check & Test
       needs: changes
       if: needs.changes.outputs.python == 'true'
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       defaults:
          run:
             working-directory: apps/python-audio-analyzer
@@ -271,7 +271,7 @@ jobs:
       name: Python Docker Build
       needs: [changes, python-lint-and-test]
       if: needs.changes.outputs.python == 'true'
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       defaults:
          run:
             working-directory: apps/python-audio-analyzer
@@ -296,7 +296,7 @@ jobs:
          - python-lint-and-test
          - python-docker
       if: always()
-      runs-on: ubuntu-latest
+      runs-on: blacksmith-2vcpu-ubuntu-2604
       steps:
          - name: Verify all required jobs succeeded or were skipped
            env:
