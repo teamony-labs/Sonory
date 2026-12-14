@@ -1,24 +1,22 @@
 name: Release
 
 on:
-   pull_request:
+   push:
       branches: [main]
-      types: [closed]
+      paths: [.github/release-candidate]
+   workflow_dispatch:
 
 permissions:
    contents: read
 
 concurrency:
-   group: ${{ github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'release/production' && 'production-release' || github.run_id }}
+   group: production-release
    cancel-in-progress: false
 
 jobs:
    candidate:
       name: Verify merged release candidate
-      if: >-
-         github.event.pull_request.merged &&
-         github.event.pull_request.head.repo.full_name == github.repository &&
-         github.event.pull_request.head.ref == 'release/production'
+      if: github.ref == 'refs/heads/main'
       runs-on: ubuntu-latest
       permissions:
          contents: read
@@ -27,10 +25,10 @@ jobs:
       outputs:
          commit: ${{ steps.verify.outputs.commit }}
       steps:
-         - name: Checkout merged Release PR
+         - name: Checkout main
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
            with:
-              ref: ${{ github.event.pull_request.merge_commit_sha }}
+              ref: ${{ github.sha }}
               fetch-depth: 0
               persist-credentials: false
 
@@ -39,13 +37,20 @@ jobs:
            shell: bash
            env:
               GH_TOKEN: ${{ github.token }}
-              PR_NUMBER: ${{ github.event.pull_request.number }}
            run: |
               manifest=.github/release-candidate
-              files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
-              if [[ "$files" != "$manifest" ]]; then
-                echo "::error::Release PR must only update $manifest."
-                exit 1
+              if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+                pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+                  --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .head.ref == "release/production" and .head.repo.full_name == env.GITHUB_REPOSITORY)][0].number // ""')
+                if [[ -z "$pr" ]]; then
+                  echo "::error::$manifest changed on main without a merged Release PR."
+                  exit 1
+                fi
+                files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/files" --jq '.[].filename')
+                if [[ "$files" != "$manifest" ]]; then
+                  echo "::error::Release PR must only update $manifest."
+                  exit 1
+                fi
               fi
               commit=$(cat "$manifest")
               if [[ ! "$commit" =~ ^[a-f0-9]{40}$ ]] || ! git merge-base --is-ancestor "$commit" HEAD; then
