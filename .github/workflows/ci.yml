@@ -347,6 +347,7 @@ jobs:
    release-pr:
       name: Open or update Release PR
       needs: deploy-staging
+      if: needs.deploy-staging.outputs.deployed == 'true'
       runs-on: ubuntu-latest
       concurrency:
          group: release-pr
