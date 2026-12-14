@@ -19,7 +19,7 @@ jobs:
       if: >-
          github.ref == 'refs/heads/main' &&
          (inputs.target == 'staging' ||
-          (inputs.target == 'production' && github.event_name == 'pull_request' && github.event.pull_request.merged))
+          (inputs.target == 'production' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)))
       runs-on: ubuntu-latest
       timeout-minutes: 45
       defaults:
