@@ -6,8 +6,3 @@ export type {
    components as HonoApiComponents,
    paths as HonoApiPaths,
 } from "./hono-api.js"
-
-export type {
-   components as AudioAnalyzerComponents,
-   paths as AudioAnalyzerPaths,
-} from "./audio-analyzer.js"

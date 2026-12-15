@@ -1,17 +1,14 @@
 /**
  * Sonoryアプリケーションのグローバル状態管理のための型定義
  *
- * ドメイン型（InferenceResult, PythonAnalysisResult等）は
+ * ドメイン型（InferenceResult等）は
  * @sonory/shared-types から再エクスポート
  */
 
-import type {
-   InferenceResult,
-   PythonAnalysisResult,
-} from "@sonory/shared-types"
+import type { InferenceResult } from "@sonory/shared-types"
 
 // shared-types から再エクスポート（既存の利用箇所との互換性維持）
-export type { InferenceResult, PythonAnalysisResult }
+export type { InferenceResult }
 
 /**
  * 録音状態を表す型

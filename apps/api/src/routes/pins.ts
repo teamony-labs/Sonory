@@ -297,8 +297,6 @@ app.openapi(uploadPinRoute, async (c) => {
             duration: metadata.duration || 10,
             format: audioFormat,
          },
-         // 解析完了後にピンを特定する結合キー。
-         // 渡さないと writeBackToPin が一致するピンを見つけられない
          audio_file_path: uploadResult.audioFilePath,
          // クライアントが metadata に載せてきた解析結果を保存する
          ...(metadata.aiAnalysis ? { aiAnalysis: metadata.aiAnalysis } : {}),
@@ -309,25 +307,6 @@ app.openapi(uploadPinRoute, async (c) => {
       }
 
       const pin = await service.createPin(pinData)
-
-      if (!metadata.aiAnalysis) {
-         logger.info("バックグラウンドでAI分析を実行", { pinId: pin.id })
-
-         c.executionCtx.waitUntil(
-            audioService
-               .analyzeAndWriteBackToPin(
-                  uploadResult.audioUrl,
-                  uploadResult.audioFilePath,
-               )
-               .catch((error) => {
-                  logger.error("バックグラウンドAI分析エラー", {
-                     pinId: pin.id,
-                     error:
-                        error instanceof Error ? error.message : String(error),
-                  })
-               }),
-         )
-      }
 
       return c.json(
          {

@@ -43,8 +43,6 @@ export interface paths {
                            database: "connected" | "disconnected"
                            /** @enum {string} */
                            storage: "connected" | "disconnected"
-                           /** @enum {string} */
-                           ai: "available" | "unavailable"
                         }
                         uptime: number
                      }
@@ -70,7 +68,7 @@ export interface paths {
       }
       /**
        * 詳細ヘルスチェック
-       * @description D1 / R2 / Audio Analyzer の詳細ヘルスチェック
+       * @description D1 / R2 の詳細ヘルスチェック
        */
       get: {
          parameters: {
@@ -100,8 +98,6 @@ export interface paths {
                            database: "connected" | "disconnected"
                            /** @enum {string} */
                            storage: "connected" | "disconnected"
-                           /** @enum {string} */
-                           ai: "available" | "unavailable"
                         }
                         uptime: number
                      }
@@ -127,8 +123,6 @@ export interface paths {
                            database: "connected" | "disconnected"
                            /** @enum {string} */
                            storage: "connected" | "disconnected"
-                           /** @enum {string} */
-                           ai: "available" | "unavailable"
                         }
                         uptime: number
                      }
@@ -202,115 +196,6 @@ export interface paths {
                            duration: number
                            url?: string
                            uploadedAt: string
-                        }
-                     }
-                  }
-               }
-            }
-            /** @description リクエスト不正 */
-            400: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description サーバーエラー */
-            500: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-         }
-      }
-      delete?: never
-      options?: never
-      head?: never
-      patch?: never
-      trace?: never
-   }
-   "/api/audio/{audioId}/analyze": {
-      parameters: {
-         query?: never
-         header?: never
-         path?: never
-         cookie?: never
-      }
-      get?: never
-      put?: never
-      /**
-       * 音声分析実行
-       * @description アップロード済みの音声を YAMNet で同期分析して結果を返す
-       */
-      post: {
-         parameters: {
-            query?: never
-            header?: never
-            path: {
-               audioId: string
-            }
-            cookie?: never
-         }
-         requestBody: {
-            content: {
-               "application/json": {
-                  /** Format: uri */
-                  audioUrl: string
-                  audioFilePath?: string
-                  topK?: number
-               }
-            }
-         }
-         responses: {
-            /** @description YAMNet 分析結果 */
-            200: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: true
-                     data: {
-                        classifications: {
-                           label: string
-                           confidence: number
-                        }[]
-                        environment?: {
-                           primary_type: string
-                           type_scores: {
-                              [key: string]: number
-                           }
-                           description: string
-                        }
-                        performance_metrics?: {
-                           yamnet_inference_time: number
-                           total_time: number
-                           processing_ratio: number
                         }
                      }
                   }

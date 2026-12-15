@@ -7,21 +7,14 @@ tasks:
          - task --list
 
    install:
-      desc: 依存関係をインストールし、解析コンテナをビルドする
+      desc: 依存関係をインストールする
       cmds:
          - pnpm install
-         - docker compose build audio-analyzer
 
    dev:
-      desc: コンテナ・API・Web を起動する（Ctrl+C で API と Web が止まる）
+      desc: API・Web を起動する（Ctrl+C で API と Web が止まる）
       cmds:
-         - task: infra
          - pnpm concurrently "pnpm --filter @sonory/api dev" "pnpm --filter @sonory/web dev" --names api,web --prefix-colors blue,green
-
-   infra:
-      desc: audio-analyzer コンテナを起動する
-      cmds:
-         - docker compose up -d audio-analyzer
 
    api:
       desc: API だけ起動する（:8787）
@@ -32,27 +25,6 @@ tasks:
       desc: Web だけ起動する（:3000 / Upwind dev）
       cmds:
          - pnpm --filter @sonory/web dev
-
-   down:
-      desc: コンテナを停止する
-      cmds:
-         - docker compose down
-
-   status:
-      desc: コンテナの状態を表示する
-      cmds:
-         - docker compose ps
-
-   logs:
-      desc: "コンテナのログを追う（例: task logs -- audio-analyzer）"
-      cmds:
-         - docker compose logs -f {{.CLI_ARGS}}
-
-   rebuild:
-      desc: 解析コンテナをキャッシュなしで作り直す
-      cmds:
-         - docker compose build --no-cache audio-analyzer
-         - task: infra
 
    check:
       desc: 型チェック・lint・フォーマット・テストをすべて実行する
@@ -70,11 +42,9 @@ tasks:
          - pnpm turbo build
 
    clean:
-      desc: ビルド成果物と Sonory のコンテナ・ボリューム・イメージを削除する
-      prompt: コンテナ・ボリューム・イメージを削除します。続けますか？
+      desc: ビルド成果物を削除する
       cmds:
          - pnpm turbo clean
-         - docker compose down -v --rmi local
 
    db:migrate:
       desc: ローカル D1 にマイグレーションを適用する

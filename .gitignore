@@ -112,12 +112,8 @@ apps/web/public/sw.js
 apps/web/public/workbox-*.js
 apps/web/public/mediapipe/
 
-# AI & ML Models (Python Audio Analyzer)
-apps/python-audio-analyzer/tf_hub_cache/
-apps/python-audio-analyzer/__pycache__/
-apps/python-audio-analyzer/*.pyc
-apps/python-audio-analyzer/models/
-apps/python-audio-analyzer/.pytest_cache/
+# 旧ローカル環境のキャッシュ
+apps/python-audio-analyzer/
 
 # Database & Storage
 *.db
@@ -125,9 +121,7 @@ apps/python-audio-analyzer/.pytest_cache/
 *.sqlite
 *.sqlite3
 
-# Docker
 .dockerignore
-Dockerfile.prod
 
 # Serena & Memo
 .serena

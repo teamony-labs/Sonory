@@ -2,7 +2,7 @@
 
 周囲の環境音を10秒録音し、AIが分類して地図上に記録するアプリ。
 Turborepo モノレポ。Web は Next.js (Upwind、Cloudflare Workers にセルフホスト)、API は Hono (Cloudflare Workers)、
-解析は Python (YAMNet)、DB / Storage / Realtime / 認証は Cloudflare D1 (Drizzle) / R2 / Durable Objects / Better Auth。
+解析はブラウザ内の MediaPipe（YAMNet）、DB / Storage / Realtime / 認証は Cloudflare D1 (Drizzle) / R2 / Durable Objects / Better Auth。
 
 このファイルが実体。`CLAUDE.md` はここを参照するだけ。
 
@@ -69,7 +69,6 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
    - 代わりに、リクエストの検証済みセッション（Better Auth）と照合した `isOwner: boolean` のみを返す
    - `GET /api/pins/nearby` は認証済みレスポンスに `Cache-Control: private, no-store` と `Vary: Cookie` を付け、共有キャッシュでの混線を防ぐ
 - **更新・削除は SQL の WHERE 句で `user_id = ownerUserId` を必ず強制する**（[pin.repository.ts](apps/api/src/repositories/pin.repository.ts)）
-- **音声解析（`POST /api/audio/{audioId}/analyze`）は自分の R2 パス（`${userId}/...`）以外は 403 で拒否する**
 - Workers 環境では **D1 バインディングとリクエストヘッダーがリクエストスコープ** のため、`createAuth(env)` やリポジトリをモジュールスコープでキャッシュしない
 
 > **事故:** 旧構成で `user_id` が公開読み取りで返っており、位置と時刻からピンを束ねて
@@ -101,7 +100,6 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 | --------------------- | --------------------------------------------------- |
 | `apps/web/.env.local` | Next.js / Upwind（`NEXT_PUBLIC_*`）                 |
 | `apps/api/.dev.vars`  | wrangler（`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_*`） |
-| ルート `.env`         | docker compose（`audio-analyzer` 用）               |
 
 いずれも隣の `.example` をコピーして作る。
 
@@ -209,17 +207,16 @@ Tailwind v4 は `@config` の宣言が無い限り `tailwind.config.ts` を読�
 - Git 2.54+ では `hook.*` 設定として登録されるため、グローバルな `core.hooksPath` と共存する
 - 手動実行は `hk check` / `hk fix`（`--all` で全ファイル）
 
-**CI (`.github/workflows/ci.yml`)**: 変更領域を検知し、`task check`・Web ビルド（Upwind）・API バンドル検証（Wrangler dry-run）・OpenAPI/D1 マイグレーション・Python（Ruff/MyPy/pytest/Docker）を並列実行し、`CI Pass` ジョブに集約する
+**CI (`.github/workflows/ci.yml`)**: 変更領域を検知し、`task check`・Web ビルド（Upwind）・API バンドル検証（Wrangler dry-run）・OpenAPI/D1 マイグレーションを並列実行し、`CI Pass` ジョブに集約する
 
 ## ローカル起動
 
 ```bash
 task db:migrate # 初回・マイグレーション追加時（ローカル D1 へ適用）
-task dev        # 解析コンテナ + API :8787 + Web :3000 (Upwind)
-task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
+task dev        # API :8787 + Web :3000 (Upwind)
 ```
 
-音の分類はブラウザ内で行う（`apps/web/src/services/audio-classifier.ts`、MediaPipe の YAMNet）。Web は解析コンテナと API の `/analyze` を使わない。
+音の分類はブラウザ内で行う（`apps/web/src/services/audio-classifier.ts`、MediaPipe の YAMNet）。
 
 ## デプロイ
 
@@ -241,4 +238,3 @@ task down       # コンテナを停止（API と Web は Ctrl+C で止まる）
 - ステージングと本番では対象コミットの未適用の D1 マイグレーションを適用してから、API、Web の順にデプロイする。本番に適用する SQL は Release PR のマージ前にレビューする。マイグレーションが失敗した場合、API と Web のデプロイは停止する。適用済みの SQL は後続の処理が失敗しても残る。
 - 初回実行前に Web のカスタムドメインと API Worker の実行時シークレットを設定する。
 - API が Cloudflare Access で保護されている環境では、Web の API 中継用に `ACCESS_CLIENT_ID` と `ACCESS_CLIENT_SECRET` を Environment Secrets に登録する。
-- Python 解析サービスは CI でテストと Docker ビルドを検証する。自動配置には解析サービスのホスティング先と API の `PYTHON_AUDIO_ANALYZER_URL` の設定が必要。

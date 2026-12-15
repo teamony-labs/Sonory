@@ -8,7 +8,7 @@ export const openApiDocumentConfig = {
       title: "Sonory API",
       version: "0.1.0",
       description:
-         "音声ピン管理・AI分析のためのAPI。Hono + Cloudflare Workers上で動作。",
+         "音声ピン管理のためのAPI。Hono + Cloudflare Workers上で動作。",
    },
    servers: [{ url: "http://localhost:8787", description: "ローカル開発環境" }],
 }
