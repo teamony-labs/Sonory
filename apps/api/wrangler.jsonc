@@ -62,8 +62,6 @@
    // BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
    "vars": {
       "ENVIRONMENT": "development",
-      "PYTHON_AUDIO_ANALYZER_URL": "http://localhost:8000",
-      "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
       "CORS_ORIGIN": "http://localhost:3000",
       "BETTER_AUTH_URL": "http://localhost:3000",
    },
@@ -123,8 +121,6 @@
          ],
          "vars": {
             "ENVIRONMENT": "staging",
-            "PYTHON_AUDIO_ANALYZER_URL": "",
-            "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
             "CORS_ORIGIN": "https://s-stg.ojoxux.com",
             "BETTER_AUTH_URL": "https://s-stg.ojoxux.com",
          },
@@ -184,8 +180,6 @@
          ],
          "vars": {
             "ENVIRONMENT": "production",
-            "PYTHON_AUDIO_ANALYZER_URL": "",
-            "PYTHON_AUDIO_ANALYZER_TIMEOUT": "120000",
             "CORS_ORIGIN": "https://s.ojoxux.com",
             "BETTER_AUTH_URL": "https://s.ojoxux.com",
          },

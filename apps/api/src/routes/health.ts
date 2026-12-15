@@ -6,7 +6,6 @@ import { logger } from "../utils/logger"
 const ServiceStatusSchema = z.object({
    database: z.enum(["connected", "disconnected"]),
    storage: z.enum(["connected", "disconnected"]),
-   ai: z.enum(["available", "unavailable"]),
 })
 
 const HealthCheckResponseSchema = z.object({
@@ -24,7 +23,6 @@ interface HealthCheckResponse {
    services: {
       database: "connected" | "disconnected"
       storage: "connected" | "disconnected"
-      ai: "available" | "unavailable"
    }
    uptime: number
 }
@@ -57,7 +55,7 @@ const healthDetailedRoute = createRoute({
    path: "/detailed",
    tags: ["Health"],
    summary: "詳細ヘルスチェック",
-   description: "D1 / R2 / Audio Analyzer の詳細ヘルスチェック",
+   description: "D1 / R2 の詳細ヘルスチェック",
    responses: {
       200: {
          content: {
@@ -130,7 +128,6 @@ healthRoutes.openapi(healthRoute, async (c) => {
          services: {
             database,
             storage,
-            ai: c.env.PYTHON_AUDIO_ANALYZER_URL ? "available" : "unavailable",
          },
          uptime: Date.now() - startTime,
       },
@@ -141,41 +138,20 @@ healthRoutes.openapi(healthRoute, async (c) => {
 
 healthRoutes.openapi(healthDetailedRoute, async (c) => {
    const { database, storage } = await checkBindings(c.env)
-   let ai: "available" | "unavailable" = "unavailable"
-
-   if (c.env.PYTHON_AUDIO_ANALYZER_URL) {
-      try {
-         const res = await fetch(
-            `${c.env.PYTHON_AUDIO_ANALYZER_URL.replace(/\/$/, "")}/api/v1/health`,
-            { signal: AbortSignal.timeout(3000) },
-         )
-         if (res.ok) {
-            ai = "available"
-         }
-      } catch {
-         ai = "unavailable"
-      }
-   }
-
    const dbOk = database === "connected"
    const storageOk = storage === "connected"
-   const allHealthy = dbOk && storageOk && ai === "available"
-   const status = allHealthy
-      ? "healthy"
-      : dbOk && storageOk
-        ? "degraded"
-        : "unhealthy"
+   const allHealthy = dbOk && storageOk
 
    const response: APIResponse<HealthCheckResponse> = {
       success: true,
       data: {
-         status,
+         status: allHealthy ? "healthy" : "unhealthy",
          timestamp: new Date().toISOString(),
          version: "0.1.0",
-         services: { database, storage, ai },
+         services: { database, storage },
          uptime: Date.now() - startTime,
       },
    }
 
-   return c.json(response, dbOk && storageOk ? 200 : 503)
+   return c.json(response, allHealthy ? 200 : 503)
 })

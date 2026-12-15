@@ -51,7 +51,3 @@ export type NearbyPin = NearbyPinsResponse["data"][number]
 
 export type CreatePinRequestBody = HonoJsonRequestBody<"/api/pins", "post">
 export type UploadAudioResponse = HonoJsonResponse<"/api/audio/upload", "post">
-export type AnalyzeAudioResponse = HonoJsonResponse<
-   "/api/audio/{audioId}/analyze",
-   "post"
->

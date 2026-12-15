@@ -30,7 +30,7 @@ export const rateLimit = (binding: RateLimitBinding): AppMiddleware => {
 }
 
 /**
- * Durable Object で利用者ごとに厳密に数える。R2 や解析サーバーに負荷のかかる操作に使う
+ * Durable Object で利用者ごとに厳密に数える。R2に負荷のかかる操作に使う
  */
 export const strictRateLimit = (
    name: string,
@@ -53,8 +53,6 @@ export const strictRateLimit = (
 export const rateLimits = {
    // 音声アップロード: 5リクエスト/分（厳密）
    audioUpload: strictRateLimit("audioUpload", 5, 60_000),
-   // 音声解析: 10リクエスト/分（厳密）
-   analyze: strictRateLimit("analyze", 10, 60_000),
    // ピン作成: 20リクエスト/分（厳密）
    createPin: strictRateLimit("createPin", 20, 60_000),
    // ピン取得: 100リクエスト/分

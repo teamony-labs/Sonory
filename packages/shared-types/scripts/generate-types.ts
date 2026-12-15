@@ -18,11 +18,6 @@ const SPECS = [
       output: path.join(generatedDir, "hono-api.ts"),
       label: "Hono API",
    },
-   {
-      input: path.join(openapiDir, "audio-analyzer.json"),
-      output: path.join(generatedDir, "audio-analyzer.ts"),
-      label: "Audio Analyzer",
-   },
 ] as const
 
 function generateTypes(): void {

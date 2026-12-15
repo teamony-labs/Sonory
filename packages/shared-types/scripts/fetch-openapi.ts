@@ -1,7 +1,7 @@
 /**
  * openapi.json を取得する。
  * ローカルサーバーが起動していれば HTTP で取得し、
- * 未起動の場合は各 API の export スクリプトにフォールバックする。
+ * 未起動の場合はHono API の export スクリプトにフォールバックする。
  */
 
 import { execSync } from "node:child_process"
@@ -15,12 +15,6 @@ const repoRoot = path.resolve(packageRoot, "../..")
 const openapiDir = path.join(packageRoot, "openapi")
 
 const HONO_OPENAPI_URL = "http://localhost:8787/api/openapi.json"
-const AUDIO_ANALYZER_OPENAPI_URL = "http://localhost:8000/openapi.json"
-
-const OUTPUT_FILES = {
-   hono: path.join(openapiDir, "hono-api.json"),
-   audioAnalyzer: path.join(openapiDir, "audio-analyzer.json"),
-} as const
 
 async function fetchJson(url: string): Promise<unknown | null> {
    try {
@@ -50,37 +44,9 @@ function exportHonoSpec(): void {
    })
 }
 
-function exportAudioAnalyzerSpec(): void {
-   execSync("python3 apps/python-audio-analyzer/scripts/export_openapi.py", {
-      cwd: repoRoot,
-      stdio: "inherit",
-   })
+const spec = await fetchJson(HONO_OPENAPI_URL)
+if (spec === null) {
+   exportHonoSpec()
+} else {
+   writeJson(path.join(openapiDir, "hono-api.json"), spec)
 }
-
-async function syncSpec(
-   name: keyof typeof OUTPUT_FILES,
-   url: string,
-   fallback: () => void,
-): Promise<void> {
-   const fetched = await fetchJson(url)
-
-   if (fetched !== null) {
-      writeJson(OUTPUT_FILES[name], fetched)
-      console.log(`✅ Fetched ${name} OpenAPI spec from ${url}`)
-      return
-   }
-
-   console.log(`ℹ️  ${url} unavailable — exporting ${name} spec locally`)
-   fallback()
-}
-
-async function fetchOpenApiSpecs(): Promise<void> {
-   await syncSpec("hono", HONO_OPENAPI_URL, exportHonoSpec)
-   await syncSpec(
-      "audioAnalyzer",
-      AUDIO_ANALYZER_OPENAPI_URL,
-      exportAudioAnalyzerSpec,
-   )
-}
-
-await fetchOpenApiSpecs()
