@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { anonymous } from "better-auth/plugins"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
+import { allowedOrigins } from "../middleware/cors"
 import * as schema from "../db/schema"
 import type { Env } from "../types/env"
 import { logger } from "../utils/logger"
@@ -28,11 +29,6 @@ export function createAuth(env: Env) {
    }
 
    const baseURL = env.BETTER_AUTH_URL || "http://localhost:3000"
-   const trustedOrigins = (env.CORS_ORIGIN || "http://localhost:3000")
-      .split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-
    const hasGoogleOAuth = Boolean(
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET,
    )
@@ -45,7 +41,9 @@ export function createAuth(env: Env) {
       baseURL,
       basePath: "/api/auth",
       secret,
-      trustedOrigins,
+      trustedOrigins: allowedOrigins(env),
+      rateLimit: { enabled: isHosted },
+      advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
       ...(hasGoogleOAuth
          ? {
               socialProviders: {

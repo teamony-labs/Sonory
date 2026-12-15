@@ -18,7 +18,7 @@ function constantTimeEqual(a: string, b: string): boolean {
  * レート制限で利用者を数えるための IP。
  * Web の中継が正しい共有シークレットを付けたときだけ、中継が伝えた IP を信用する。
  */
-export function clientIp(c: AppContext): string {
+export function clientIp(c: Pick<AppContext, "req" | "env">): string {
    const secret = c.env.API_PROXY_SECRET
    const presented = c.req.header(PROXY_HEADERS.SECRET)
    const proxiedIp = c.req.header(PROXY_HEADERS.CLIENT_IP)
@@ -59,6 +59,6 @@ function rateLimitAddress(ip: string): string {
 /**
  * レート制限で数える単位。IPv4 はアドレス、IPv6 は先頭 /64
  */
-export function rateLimitKey(c: AppContext): string {
+export function rateLimitKey(c: Pick<AppContext, "req" | "env">): string {
    return rateLimitAddress(clientIp(c))
 }
