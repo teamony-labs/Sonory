@@ -2,7 +2,9 @@ import { OpenAPIHono } from "@hono/zod-openapi"
 import { requestId } from "hono/request-id"
 import { timing } from "hono/timing"
 import { createAuth } from "./lib/auth"
-import { getCorsMiddleware } from "./middleware/cors"
+import { clientIp } from "./middleware/clientIp"
+import { rateLimits } from "./middleware/rateLimit"
+import { checkWriteOrigin, getCorsMiddleware } from "./middleware/cors"
 import { errorHandler } from "./middleware/error"
 import { openApiDocumentConfig } from "./openapi-config"
 import audioRoutes from "./routes/audio"
@@ -39,7 +41,6 @@ export function createApp(): OpenAPIHono<{
          requestId: c.get("requestId"),
          method,
          path: url.pathname,
-         query: Object.fromEntries(url.searchParams),
          userAgent: c.req.header("user-agent"),
       })
 
@@ -70,12 +71,17 @@ export function createApp(): OpenAPIHono<{
    })
 
    // Better Auth（匿名ログイン・Google OAuth・セッション管理）
+   app.use("/api/auth/*", rateLimits.default)
    app.on(["GET", "POST"], "/api/auth/*", (c) => {
       const auth = createAuth(c.env)
-      return auth.handler(c.req.raw)
+      const headers = new Headers(c.req.raw.headers)
+      headers.set("cf-connecting-ip", clientIp(c))
+      return auth.handler(new Request(c.req.raw, { headers }))
    })
 
    app.route("/api/health", healthRoutes)
+   app.use("/api/audio/*", checkWriteOrigin)
+   app.use("/api/pins/*", checkWriteOrigin)
    app.route("/api/audio", audioRoutes)
    app.route("/api/pins", pinsRoutes)
    app.route("/api/realtime", realtimeRoutes)

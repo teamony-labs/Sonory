@@ -46,49 +46,38 @@ export const errorHandler = (error: Error, c: Context): Response => {
    const requestId = c.get("requestId") || crypto.randomUUID()
    const timestamp = new Date().toISOString()
 
-   if (error instanceof APIException) {
-      const apiError: ApiError = {
-         code: error.code,
-         message: error.message,
-         details: error.details,
-         timestamp,
-         requestId,
-      }
-
-      return new Response(JSON.stringify({ success: false, error: apiError }), {
-         status: error.statusCode,
-         headers: { ...error.headers, "Content-Type": "application/json" },
-      })
+   const status =
+      error instanceof APIException
+         ? error.statusCode
+         : error instanceof HTTPException
+           ? error.status
+           : 500
+   const serverError = status >= 500
+   if (serverError) {
+      logger.error("Server error", { requestId, status, name: error.name })
    }
-
-   if (error instanceof HTTPException) {
-      const apiError: ApiError = {
-         code: "HTTP_ERROR",
-         message: error.message,
-         timestamp,
-         requestId,
-      }
-
-      return new Response(JSON.stringify({ success: false, error: apiError }), {
-         status: error.status,
-         headers: { "Content-Type": "application/json" },
-      })
-   }
-
-   logger.error("Unhandled error", {
-      error: error.message,
-      stack: error.stack,
-   })
 
    const apiError: ApiError = {
-      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
-      message: "An unexpected error occurred",
+      code:
+         error instanceof APIException
+            ? error.code
+            : error instanceof HTTPException
+              ? "HTTP_ERROR"
+              : ERROR_CODES.INTERNAL_SERVER_ERROR,
+      message: serverError ? "An unexpected error occurred" : error.message,
+      details:
+         !serverError && error instanceof APIException
+            ? error.details
+            : undefined,
       timestamp,
       requestId,
    }
 
    return new Response(JSON.stringify({ success: false, error: apiError }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
+      status,
+      headers: {
+         ...(error instanceof APIException ? error.headers : {}),
+         "Content-Type": "application/json",
+      },
    })
 }
