@@ -30,18 +30,12 @@ import { usePinAudioPlayer } from "./usePinAudioPlayer"
  *
  * @param pin 再生する音声ピン
  * @param onClose シートが閉じきったときのコールバック
- *
- * @example
- * ```tsx
- * <PinAudioPlayer
- *   pin={selectedPin}
- *   onClose={() => setSelectedPin(null)}
- * />
- * ```
+ * @param onCloseAutoFocus シートを閉じた直後の自動フォーカス制御
  */
 export function PinAudioPlayer({
    pin,
    onClose,
+   onCloseAutoFocus,
 }: PinAudioPlayerProps): ReactElement {
    const [open, setOpen] = useState(true)
    const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
@@ -73,9 +67,11 @@ export function PinAudioPlayer({
       }
    }
 
+   const primaryResult = pin.classificationResults[0]
+
    return (
       <Sheet open={open} onClose={handleClose} onExited={onClose}>
-         <SheetContent>
+         <SheetContent {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
             <SoundWaveBackground
                opacity={0.01}
                animated={playbackState === "playing"}
@@ -95,11 +91,9 @@ export function PinAudioPlayer({
 
                      <DebugInfo pin={pin} />
 
-                     {pin.classificationResults.length > 0 ? (
+                     {primaryResult ? (
                         <div className="mb-4 space-y-3">
-                           <PrimaryResult
-                              result={pin.classificationResults[0]}
-                           />
+                           <PrimaryResult result={primaryResult} />
 
                            <OtherResultsAccordion
                               results={pin.classificationResults.slice(1)}

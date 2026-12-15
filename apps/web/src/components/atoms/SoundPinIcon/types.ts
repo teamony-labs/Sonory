@@ -9,7 +9,7 @@ export interface SoundPinIconProps {
    /** 追加のCSSクラス */
    className?: string
    /** クリック時のコールバック関数 */
-   onClick?: () => void
+   onClick?: (triggerElement: HTMLButtonElement) => void
    /** アニメーション効果の有効/無効 */
    animated?: boolean
    /** 音分類の主要ラベル */

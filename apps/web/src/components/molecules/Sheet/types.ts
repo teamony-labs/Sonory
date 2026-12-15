@@ -20,6 +20,8 @@ export type SheetProps = {
  */
 export type SheetContentProps = {
    children: ReactNode
+   /** シートを閉じた直後の自動フォーカス制御 */
+   onCloseAutoFocus?: (event: Event) => void
 }
 
 /**

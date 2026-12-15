@@ -2,7 +2,7 @@
  * 音声ピンマーカー管理コンポーネント
  *
  * @description 地図上の音声ピンマーカーの作成・更新・削除を管理
- * クラスタリング機能とパフォーマンス最適化を含む
+ * 広域クラスタリング・高ズーム時の重なり散らし配置・パフォーマンス最適化を含む
  * @example
  * ```tsx
  * <SoundPinMarkers
@@ -18,12 +18,16 @@
 
 import mapboxgl from "mapbox-gl"
 import { MotionConfig } from "motion/react"
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { ClusterBadge } from "@/components/atoms/ClusterBadge"
 import { SoundPinIcon } from "@/components/atoms/SoundPinIcon"
 import type { SoundPin } from "@/store/useSoundPinStore"
-import { clusterPins, type PinCluster } from "@/utils/clustering"
+import {
+   clusterPins,
+   DEFAULT_CLUSTERING_CONFIG,
+   type PinCluster,
+} from "@/utils/clustering"
 
 export type SoundPinMarkersProps = {
    /** Mapboxマップインスタンス */
@@ -35,7 +39,49 @@ export type SoundPinMarkersProps = {
    /** 選択中のピンID */
    selectedPinId: string | null
    /** ピン選択時のコールバック */
-   onPinSelect: (pinId: string | null) => void
+   onPinSelect: (
+      pinId: string | null,
+      triggerElement?: HTMLElement | null,
+   ) => void
+}
+
+function pinVisualChanged(next: SoundPin, prev: SoundPin): boolean {
+   return (
+      next.id !== prev.id ||
+      next.isPersisted !== prev.isPersisted ||
+      next.isOwner !== prev.isOwner ||
+      next.primaryLabel !== prev.primaryLabel ||
+      next.primaryConfidence !== prev.primaryConfidence ||
+      next.classificationResults.length !== prev.classificationResults.length ||
+      next.audioData.duration !== prev.audioData.duration ||
+      next.recordedAt.getTime() !== prev.recordedAt.getTime()
+   )
+}
+
+function clusterChanged(next: PinCluster, prev: PinCluster): boolean {
+   if (
+      next.id !== prev.id ||
+      next.count !== prev.count ||
+      next.isSingle !== prev.isSingle ||
+      next.canSeparateByZoom !== prev.canSeparateByZoom ||
+      next.offset.x !== prev.offset.x ||
+      next.offset.y !== prev.offset.y ||
+      Math.abs(next.center.latitude - prev.center.latitude) > 0.000001 ||
+      Math.abs(next.center.longitude - prev.center.longitude) > 0.000001 ||
+      next.pins.length !== prev.pins.length
+   ) {
+      return true
+   }
+
+   for (let i = 0; i < next.pins.length; i++) {
+      const nextPin = next.pins[i]
+      const prevPin = prev.pins[i]
+      if (!nextPin || !prevPin || pinVisualChanged(nextPin, prevPin)) {
+         return true
+      }
+   }
+
+   return false
 }
 
 export function SoundPinMarkers({
@@ -49,101 +95,114 @@ export function SoundPinMarkers({
    const rootMapRef = useRef<Map<string, Root>>(new Map())
    const currentClustersRef = useRef<PinCluster[]>([])
    const currentZoomRef = useRef<number>(0)
-   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+   const lastSelectedPinIdRef = useRef<string | null>(null)
+   const updateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-   // propsをrefに保存してエフェクト内で安全に使用
    const onPinSelectRef = useRef(onPinSelect)
    const selectedPinIdRef = useRef(selectedPinId)
 
-   // 最新の値を常に保持
    useEffect(() => {
       onPinSelectRef.current = onPinSelect
       selectedPinIdRef.current = selectedPinId
    })
 
-   // ピンデータの安定化（メモ化）
-   const stablePins = useMemo(() => {
-      return pins.map((pin) => ({
-         id: pin.id,
-         latitude: pin.latitude,
-         longitude: pin.longitude,
-         isPersisted: pin.isPersisted,
-         audioData: pin.audioData,
-         classificationResults: pin.classificationResults,
-         recordedAt: pin.recordedAt,
-         primaryLabel: pin.primaryLabel,
-         primaryConfidence: pin.primaryConfidence,
-         weather: pin.weather,
-         timeTag: pin.timeTag,
-         environment: pin.environment,
-      }))
-   }, [pins])
+   const renderMarkerContent = useCallback(
+      (root: Root, markerElement: HTMLElement, cluster: PinCluster): void => {
+         if (!map) return
 
-   /**
-    * クラスタマーカーを作成
-    */
+         // Mapbox が付与する mapboxgl-marker / mapboxgl-marker-anchor-center を消さないよう classList を使う
+         markerElement.classList.add("cluster-marker")
+         markerElement.style.cursor = "pointer"
+         markerElement.dataset.clusterId = cluster.id
+         markerElement.dataset.pinIds = cluster.pins
+            .map((pin) => pin.id)
+            .join(",")
+
+         if (cluster.isSingle) {
+            const pin = cluster.pins[0]
+            if (!pin) return
+
+            const isSelected = selectedPinIdRef.current === pin.id
+            markerElement.style.zIndex = isSelected ? "20" : "10"
+
+            const isAnalyzing = !pin.isPersisted || !pin.classificationResults
+            const iconVariant = isSelected
+               ? "active"
+               : isAnalyzing
+                 ? "analyzing"
+                 : "default"
+
+            const handlePinClick = (
+               triggerElement: HTMLButtonElement,
+            ): void => {
+               onPinSelectRef.current(
+                  selectedPinIdRef.current === pin.id ? null : pin.id,
+                  triggerElement,
+               )
+            }
+
+            // マーカーは別の React ルートなので、Providers の MotionConfig が届かない
+            root.render(
+               <MotionConfig reducedMotion="user">
+                  <SoundPinIcon
+                     size="medium"
+                     variant={iconVariant}
+                     onClick={handlePinClick}
+                     animated={true}
+                     primaryLabel={pin.primaryLabel}
+                     primaryConfidence={pin.primaryConfidence}
+                  />
+               </MotionConfig>,
+            )
+            return
+         }
+
+         markerElement.style.zIndex = "15"
+
+         const handleClusterClick = (): void => {
+            if (cluster.canSeparateByZoom) {
+               const bounds = new mapboxgl.LngLatBounds()
+               for (const pin of cluster.pins) {
+                  bounds.extend([pin.longitude, pin.latitude])
+               }
+               map.fitBounds(bounds, {
+                  padding: 50,
+                  maxZoom: DEFAULT_CLUSTERING_CONFIG.expandMaxZoom,
+               })
+            } else {
+               map.easeTo({
+                  center: [cluster.center.longitude, cluster.center.latitude],
+                  zoom: Math.max(
+                     map.getZoom(),
+                     DEFAULT_CLUSTERING_CONFIG.expandMaxZoom,
+                  ),
+                  duration: 500,
+               })
+            }
+         }
+
+         // ClusterBadge は CSS で入るので MotionConfig は不要
+         root.render(
+            <ClusterBadge count={cluster.count} onClick={handleClusterClick} />,
+         )
+      },
+      [map],
+   )
+
    const createClusterMarker = useCallback(
       (cluster: PinCluster): mapboxgl.Marker | null => {
          if (!map) return null
 
          try {
             const markerElement = document.createElement("div")
-            markerElement.className = "cluster-marker"
-            markerElement.style.cursor = "pointer"
-
             const root = createRoot(markerElement)
             rootMapRef.current.set(cluster.id, root)
-
-            const handleClick = () => {
-               if (cluster.isSingle) {
-                  const pin = cluster.pins[0]
-                  onPinSelectRef.current(
-                     selectedPinIdRef.current === pin.id ? null : pin.id,
-                  )
-               } else {
-                  const bounds = new mapboxgl.LngLatBounds()
-                  for (const pin of cluster.pins) {
-                     bounds.extend([pin.longitude, pin.latitude])
-                  }
-                  map.fitBounds(bounds, { padding: 50, maxZoom: 18 })
-               }
-            }
-
-            if (cluster.isSingle) {
-               const pin = cluster.pins[0]
-               const isSelected = selectedPinIdRef.current === pin.id
-               const isAnalyzing =
-                  !pin.isPersisted || !pin.classificationResults
-
-               const iconVariant = isSelected
-                  ? "active"
-                  : isAnalyzing
-                    ? "analyzing"
-                    : "default"
-
-               // マーカーは別の React ルートなので、Providers の MotionConfig が届かない
-               root.render(
-                  <MotionConfig reducedMotion="user">
-                     <SoundPinIcon
-                        size="medium"
-                        variant={iconVariant}
-                        onClick={handleClick}
-                        animated={true}
-                        primaryLabel={pin.primaryLabel}
-                        primaryConfidence={pin.primaryConfidence}
-                     />
-                  </MotionConfig>,
-               )
-            } else {
-               // ClusterBadge は CSS で入るので MotionConfig は不要
-               root.render(
-                  <ClusterBadge count={cluster.count} onClick={handleClick} />,
-               )
-            }
+            renderMarkerContent(root, markerElement, cluster)
 
             const marker = new mapboxgl.Marker({
                element: markerElement,
                anchor: "center",
+               offset: [cluster.offset.x, cluster.offset.y],
             })
                .setLngLat([cluster.center.longitude, cluster.center.latitude])
                .addTo(map)
@@ -154,31 +213,26 @@ export function SoundPinMarkers({
             return null
          }
       },
-      [map],
+      [map, renderMarkerContent],
    )
 
-   /**
-    * クラスタが変更されたかどうかを判定
-    */
    const clustersChanged = useCallback(
       (newClusters: PinCluster[], oldClusters: PinCluster[]): boolean => {
+         if (selectedPinIdRef.current !== lastSelectedPinIdRef.current) {
+            return true
+         }
+
          if (newClusters.length !== oldClusters.length) {
             return true
          }
 
          for (let i = 0; i < newClusters.length; i++) {
-            const newCluster = newClusters[i]
-            const oldCluster = oldClusters[i]
-
+            const nextCluster = newClusters[i]
+            const prevCluster = oldClusters[i]
             if (
-               newCluster.count !== oldCluster.count ||
-               newCluster.isSingle !== oldCluster.isSingle ||
-               Math.abs(
-                  newCluster.center.latitude - oldCluster.center.latitude,
-               ) > 0.000001 ||
-               Math.abs(
-                  newCluster.center.longitude - oldCluster.center.longitude,
-               ) > 0.000001
+               !nextCluster ||
+               !prevCluster ||
+               clusterChanged(nextCluster, prevCluster)
             ) {
                return true
             }
@@ -189,60 +243,6 @@ export function SoundPinMarkers({
       [],
    )
 
-   /**
-    * 新規マーカーを作成する
-    */
-   const createNewMarkers = useCallback(
-      (
-         newClusters: PinCluster[],
-         _existingClusterIds: Set<string>,
-      ): Map<string, mapboxgl.Marker> => {
-         const newMarkersToAdd = new Map<string, mapboxgl.Marker>()
-
-         for (const cluster of newClusters) {
-            const existingMarker = clusterMarkersRef.current.get(cluster.id)
-
-            if (!existingMarker) {
-               const marker = createClusterMarker(cluster)
-               if (marker) {
-                  newMarkersToAdd.set(cluster.id, marker)
-               }
-            }
-         }
-
-         return newMarkersToAdd
-      },
-      [createClusterMarker],
-   )
-
-   /**
-    * 既存マーカーの位置を更新する
-    */
-   const updateExistingMarkerPositions = useCallback(
-      (newClusters: PinCluster[]): void => {
-         for (const cluster of newClusters) {
-            const existingMarker = clusterMarkersRef.current.get(cluster.id)
-
-            if (existingMarker) {
-               const currentLngLat = existingMarker.getLngLat()
-               const newLng = cluster.center.longitude
-               const newLat = cluster.center.latitude
-
-               if (
-                  Math.abs(currentLngLat.lng - newLng) > 0.000001 ||
-                  Math.abs(currentLngLat.lat - newLat) > 0.000001
-               ) {
-                  existingMarker.setLngLat([newLng, newLat])
-               }
-            }
-         }
-      },
-      [],
-   )
-
-   /**
-    * 不要になったマーカーを削除する
-    */
    const removeObsoleteMarkers = useCallback(
       (newClusterIds: Set<string>): void => {
          const existingClusterIds = new Set(clusterMarkersRef.current.keys())
@@ -268,134 +268,179 @@ export function SoundPinMarkers({
       [],
    )
 
-   /**
-    * マーカーの差分更新
-    */
    const updateMarkersIncremental = useCallback(
-      (newClusters: PinCluster[]) => {
+      (newClusters: PinCluster[]): void => {
          if (!map) return
 
-         // 新しいクラスターが空の場合は処理をスキップ
-         if (newClusters.length === 0) {
-            return
-         }
-
-         const existingClusterIds = new Set(clusterMarkersRef.current.keys())
          const newClusterIds = new Set(newClusters.map((c) => c.id))
 
-         // 既存マーカーの位置更新
-         updateExistingMarkerPositions(newClusters)
+         for (const cluster of newClusters) {
+            const existingMarker = clusterMarkersRef.current.get(cluster.id)
 
-         // 新規マーカーを作成
-         const newMarkersToAdd = createNewMarkers(
-            newClusters,
-            existingClusterIds,
-         )
+            if (existingMarker) {
+               const currentLngLat = existingMarker.getLngLat()
+               const newLng = cluster.center.longitude
+               const newLat = cluster.center.latitude
 
-         // 新規マーカーをマップに追加
-         for (const [clusterId, marker] of newMarkersToAdd) {
-            clusterMarkersRef.current.set(clusterId, marker)
+               if (
+                  Math.abs(currentLngLat.lng - newLng) > 0.000001 ||
+                  Math.abs(currentLngLat.lat - newLat) > 0.000001
+               ) {
+                  existingMarker.setLngLat([newLng, newLat])
+               }
+
+               const currentOffset = existingMarker.getOffset?.()
+               if (
+                  !currentOffset ||
+                  currentOffset.x !== cluster.offset.x ||
+                  currentOffset.y !== cluster.offset.y
+               ) {
+                  existingMarker.setOffset([cluster.offset.x, cluster.offset.y])
+               }
+
+               const existingRoot = rootMapRef.current.get(cluster.id)
+               if (existingRoot) {
+                  renderMarkerContent(
+                     existingRoot,
+                     existingMarker.getElement(),
+                     cluster,
+                  )
+               }
+            } else {
+               const marker = createClusterMarker(cluster)
+               if (marker) {
+                  clusterMarkersRef.current.set(cluster.id, marker)
+               }
+            }
          }
 
-         // 不要になったマーカーを削除
+         // 展開・再集約でフォーカス中のマーカーが消える場合のみ移動する
+         const focused = currentClustersRef.current.find(
+            (cluster) =>
+               !newClusterIds.has(cluster.id) &&
+               clusterMarkersRef.current
+                  .get(cluster.id)
+                  ?.getElement()
+                  .contains(document.activeElement),
+         )
          removeObsoleteMarkers(newClusterIds)
+         const pinId = focused?.pins[0]?.id
+         if (pinId) {
+            const target = newClusters.find((cluster) =>
+               cluster.pins.some((pin) => pin.id === pinId),
+            )
+            if (target) {
+               requestAnimationFrame(() => {
+                  if (document.activeElement !== document.body) return
+                  clusterMarkersRef.current
+                     .get(target.id)
+                     ?.getElement()
+                     .querySelector("button")
+                     ?.focus({ preventScroll: true })
+               })
+            }
+         }
 
          currentClustersRef.current = newClusters
+         lastSelectedPinIdRef.current = selectedPinIdRef.current
       },
-      [
-         map,
-         createNewMarkers,
-         updateExistingMarkerPositions,
-         removeObsoleteMarkers,
-      ],
+      [map, createClusterMarker, renderMarkerContent, removeObsoleteMarkers],
    )
 
-   /**
-    * デバウンス付きマーカー更新
-    */
+   const updateMarkersNow = useCallback(() => {
+      if (!map || !mapStyleLoaded) return
+
+      const currentZoom = map.getZoom()
+      const zoomDiff = Math.abs(currentZoom - currentZoomRef.current)
+      const isSignificantZoomChange = zoomDiff > 0.5
+
+      const newClusters = clusterPins(pins, map)
+      const hasChanges = clustersChanged(
+         newClusters,
+         currentClustersRef.current,
+      )
+      const hasNoMarkers =
+         clusterMarkersRef.current.size === 0 && newClusters.length > 0
+      const shouldUpdate = hasChanges || isSignificantZoomChange || hasNoMarkers
+
+      if (shouldUpdate) {
+         updateMarkersIncremental(newClusters)
+      }
+
+      currentZoomRef.current = currentZoom
+   }, [map, mapStyleLoaded, pins, clustersChanged, updateMarkersIncremental])
+
    const debouncedUpdateMarkers = useCallback(() => {
       if (!map || !mapStyleLoaded) return
 
-      // 既存のタイマーをクリア
       if (updateTimeoutRef.current) {
          clearTimeout(updateTimeoutRef.current)
       }
 
       updateTimeoutRef.current = setTimeout(() => {
-         const currentZoom = map.getZoom()
+         updateMarkersNow()
+      }, 50)
+   }, [map, mapStyleLoaded, updateMarkersNow])
 
-         // ズームレベルが大きく変わっていない場合は、軽量な更新のみ
-         const zoomDiff = Math.abs(currentZoom - currentZoomRef.current)
-         const isSignificantZoomChange = zoomDiff > 0.5
-
-         // クラスタリング実行
-         const newClusters = clusterPins(stablePins, map)
-
-         // 前回と比較して変更があるかチェック
-         const hasChanges = clustersChanged(
-            newClusters,
-            currentClustersRef.current,
-         )
-
-         // マーカーが存在しない場合は強制的に作成
-         const hasNoMarkers = clusterMarkersRef.current.size === 0
-         const shouldUpdate =
-            hasChanges || isSignificantZoomChange || hasNoMarkers
-
-         if (shouldUpdate) {
-            updateMarkersIncremental(newClusters)
-         }
-
-         currentZoomRef.current = currentZoom
-      }, 100) // 100msのデバウンス
-   }, [
-      map,
-      mapStyleLoaded,
-      stablePins,
-      clustersChanged,
-      updateMarkersIncremental,
-   ])
-
-   // ピンデータ変更時の更新（依存配列を最適化）
-   // selectedPinIdの変更も含めて、すべての変更をdebouncedUpdateMarkersで処理
    useEffect(() => {
       debouncedUpdateMarkers()
-   }, [map, stablePins, mapStyleLoaded, selectedPinId, debouncedUpdateMarkers])
+   }, [map, pins, mapStyleLoaded, selectedPinId, debouncedUpdateMarkers])
 
-   // ズームイベントの最適化
    useEffect(() => {
       if (!map || !mapStyleLoaded) return
 
-      const handleZoomEnd = () => {
-         debouncedUpdateMarkers()
+      const handleZoom = (): void => {
+         const z = map.getZoom()
+         const prevZ = currentZoomRef.current
+         const crossedExpandZoom =
+            prevZ < DEFAULT_CLUSTERING_CONFIG.maxZoom !==
+            z < DEFAULT_CLUSTERING_CONFIG.maxZoom
+         if (crossedExpandZoom || Math.abs(z - prevZ) >= 0.5) {
+            if (updateTimeoutRef.current) {
+               clearTimeout(updateTimeoutRef.current)
+               updateTimeoutRef.current = null
+            }
+            updateMarkersNow()
+         }
       }
 
-      // ズーム終了時のみ更新（ズーム中は更新しない）
-      map.on("zoomend", handleZoomEnd)
+      const handleMoveEnd = (): void => {
+         if (updateTimeoutRef.current) {
+            clearTimeout(updateTimeoutRef.current)
+            updateTimeoutRef.current = null
+         }
+         updateMarkersNow()
+      }
+
+      map.on("zoom", handleZoom)
+      map.on("moveend", handleMoveEnd)
 
       return () => {
-         map.off("zoomend", handleZoomEnd)
+         map.off("zoom", handleZoom)
+         map.off("moveend", handleMoveEnd)
       }
-   }, [map, mapStyleLoaded, debouncedUpdateMarkers])
+   }, [map, mapStyleLoaded, updateMarkersNow])
 
-   // クリーンアップ
    useEffect(() => {
+      const markers = clusterMarkersRef.current
+      const roots = rootMapRef.current
+
       return () => {
          if (updateTimeoutRef.current) {
             clearTimeout(updateTimeoutRef.current)
          }
 
-         for (const marker of clusterMarkersRef.current.values()) {
+         for (const marker of markers.values()) {
             marker.remove()
          }
-         clusterMarkersRef.current.clear()
+         markers.clear()
 
-         for (const root of rootMapRef.current.values()) {
+         for (const root of roots.values()) {
             setTimeout(() => {
                root.unmount()
             }, 0)
          }
-         rootMapRef.current.clear()
+         roots.clear()
 
          currentClustersRef.current = []
       }

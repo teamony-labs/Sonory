@@ -10,7 +10,7 @@ export type ClusterBadgeProps = {
    /** バッジサイズ（指定しない場合は自動計算） */
    size?: ClusterBadgeSize
    /** クリック時のコールバック */
-   onClick?: () => void
+   onClick?: (triggerElement: HTMLButtonElement) => void
    /** 追加のCSSクラス */
    className?: string
 }

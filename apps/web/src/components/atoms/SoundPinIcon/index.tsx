@@ -51,14 +51,19 @@ export function SoundPinIcon({
    const currentSize = getCurrentSize(size)
    const currentVariant = getCurrentVariant(variant)
 
+   const handleClick = (e: React.MouseEvent<HTMLButtonElement>): void => {
+      e.stopPropagation()
+      onClick?.(e.currentTarget)
+   }
+
    return (
       <div className="relative">
          {/* メインピンボタン */}
          {/* 反応は CSS で付ける。hover: はホバーできる端末でだけ効く */}
          <button
             type="button"
-            onClick={onClick}
-            className={`relative z-10 flex items-center justify-center ${currentSize.container} ${currentVariant.bg} ${currentVariant.shadow} ${currentVariant.border} cursor-pointer touch-manipulation rounded-full ${animated ? "transition-transform duration-press ease-out hover:scale-105 active:scale-97" : ""} ${className}`}
+            onClick={handleClick}
+            className={`relative z-10 flex items-center justify-center ${currentSize.container} ${currentVariant.bg} ${currentVariant.shadow} ${currentVariant.border} cursor-pointer touch-manipulation rounded-full focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 ${animated ? "transition-transform duration-press ease-out hover:scale-105 active:scale-97" : ""} ${className}`}
             aria-label={`音声録音地点: ${primaryLabel || "未分類"}${
                primaryConfidence != null
                   ? ` (信頼度: ${(primaryConfidence * 100).toFixed(0)}%)`
