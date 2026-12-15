@@ -7,7 +7,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "fastapi[all]>=0.167.0",
+    "fastapi[all]>=0.168.0",
     "uvicorn[standard]>=0.56.0",
     "tensorflow>=2.22.0",
     "tensorflow-hub>=0.16.1",
