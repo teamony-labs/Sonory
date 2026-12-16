@@ -290,7 +290,7 @@ export function resolveScatteredOffsets(
             const separation = minSeparationPx + posA.radius + posB.radius
             const dx = posB.base.x - posA.base.x
             const dy = posB.base.y - posA.base.y
-            const dist = Math.hypot(dx, dy)
+            const dist = Math.sqrt(dx * dx + dy * dy)
             let ux: number
             let uy: number
             if (dist === 0) {
