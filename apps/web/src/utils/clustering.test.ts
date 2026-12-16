@@ -141,6 +141,36 @@ describe("clusterPins", () => {
       expect(clusters[1]?.offset).toEqual({ x: 0, y: 0 })
    })
 
+   it("寄って隣のピンが離れても同じ地点の2本は並び直さない", () => {
+      const pins = [
+         createDummyPin({ id: "a", longitude: 139.0001 }),
+         createDummyPin({ id: "b" }),
+         createDummyPin({ id: "c" }),
+      ]
+      const layouts = [18, 18.5, 19, 19.5, 20, 19, 18].map((zoom) => {
+         const map = createFakeMap(zoom, 400000 * 2 ** (zoom - 18))
+         const [neighbor, left, right] = clusterPins(pins, map)
+         if (!neighbor || !left || !right) throw new Error("ピンが不足しています")
+         const positions = [neighbor, left, right].map(({ center, offset }) => {
+            const point = map.project([center.longitude, center.latitude])
+            return { x: point.x + offset.x, y: point.y + offset.y }
+         })
+         for (const [i, point] of positions.entries()) {
+            for (const other of positions.slice(i + 1)) {
+               expect(calculatePixelDistance(point, other)).toBeGreaterThanOrEqual(54)
+            }
+         }
+         return {
+            x: right.offset.x - left.offset.x,
+            y: right.offset.y - left.offset.y,
+         }
+      })
+
+      for (const layout of layouts) {
+         expect(calculatePixelDistance(layout, layouts[0]!)).toBeLessThan(2)
+      }
+   })
+
    it("地図の傾きで画面上だけ近くなったピンを離す", () => {
       const pins = [
          createDummyPin({ id: "a" }),
