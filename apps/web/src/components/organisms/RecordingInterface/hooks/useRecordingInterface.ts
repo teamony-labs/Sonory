@@ -15,7 +15,12 @@ function getMicrophoneErrorMessage(
    error: unknown,
    fallbackMessage: string,
 ): string {
-   if (error instanceof Error && error.name === "NotAllowedError") {
+   if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      error.name === "NotAllowedError"
+   ) {
       return "マイクへのアクセスが許可されていません。ブラウザの設定でマイクを許可してください。"
    }
    return fallbackMessage
