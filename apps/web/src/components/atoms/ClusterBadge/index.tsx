@@ -15,8 +15,8 @@
 
 "use client"
 
-import { memo } from "react"
 import { Volume2 } from "lucide-react"
+import { memo } from "react"
 import type { ClusterBadgeProps, ClusterBadgeSize } from "./types"
 
 const SIZE_CONFIG = {
@@ -71,9 +71,9 @@ export const ClusterBadge = memo<ClusterBadgeProps>(function ClusterBadge({
 
    const displayText = count > 99 ? "99+" : count.toString()
 
-   const handleClick = (e: React.MouseEvent): void => {
+   const handleClick = (e: React.MouseEvent<HTMLButtonElement>): void => {
       e.stopPropagation()
-      onClick?.()
+      onClick?.(e.currentTarget)
    }
 
    // 入りは CSS に任せる。マーカーは document に繋がっていない要素へ別の React ルートから
@@ -82,7 +82,7 @@ export const ClusterBadge = memo<ClusterBadgeProps>(function ClusterBadge({
    return (
       <button
          type="button"
-         className={`${currentSize.container} ${variantClass} fade-in flex cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-full border-2 border-white font-bold text-white transition-transform duration-press ease-out hover:scale-105 active:scale-97 ${className}`}
+         className={`${currentSize.container} ${variantClass} fade-in flex cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-full border-2 border-white font-bold text-white transition-transform duration-press ease-out hover:scale-105 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 active:scale-97 ${className}`}
          onClick={handleClick}
          aria-label={`${count}個のピンが集まったクラスタ`}
       >

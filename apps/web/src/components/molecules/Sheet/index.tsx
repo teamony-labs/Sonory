@@ -72,9 +72,15 @@ export function Sheet({
 /**
  * シートの面。ハンドルを持ち、高さは中身に合わせて画面の 11/12 まで伸びる
  */
-export function SheetContent({ children }: SheetContentProps): ReactElement {
+export function SheetContent({
+   children,
+   onCloseAutoFocus,
+}: SheetContentProps): ReactElement {
    return (
-      <Drawer.Content className="glass fixed inset-x-0 bottom-0 z-sheet flex max-h-11/12 flex-col rounded-t-2xl border-t shadow-2xl outline-none">
+      <Drawer.Content
+         className="glass fixed inset-x-0 bottom-0 z-sheet flex max-h-11/12 flex-col rounded-t-2xl border-t shadow-2xl outline-none"
+         {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+      >
          <div
             aria-hidden="true"
             className="mx-auto mt-3 mb-2 h-1 w-12 shrink-0 rounded-full bg-white/20"

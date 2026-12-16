@@ -18,6 +18,8 @@ export interface PinAudioPlayerProps {
    pin: SoundPin
    /** 閉じるボタンが押されたときのコールバック */
    onClose: () => void
+   /** シートを閉じた直後の自動フォーカス制御 */
+   onCloseAutoFocus?: (event: Event) => void
 }
 
 /**

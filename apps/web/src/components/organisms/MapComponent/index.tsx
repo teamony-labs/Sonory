@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react"
 import "mapbox-gl/dist/mapbox-gl.css"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { UserMarker } from "@/components/molecules/UserMarker"
 import { DebugPanel } from "@/components/organisms/DebugPanel"
 import { PinAudioPlayer } from "@/components/organisms/PinAudioPlayer"
@@ -11,6 +11,31 @@ import { useMapRealtime } from "@/hooks/useRealtime"
 import type { MapBounds, SoundPin } from "@/store/useSoundPinStore"
 import { useMapComponent } from "./hooks"
 import type { MapComponentProps } from "./mapbox.types"
+
+type FocusReturnTarget = {
+   element: HTMLElement | null
+   pinId: string
+}
+
+function findSurvivingPinButton(
+   container: HTMLElement | null,
+   pinId: string,
+): HTMLButtonElement | null {
+   if (!container) return null
+
+   const markerElements =
+      container.querySelectorAll<HTMLElement>(".cluster-marker")
+
+   for (const markerElement of markerElements) {
+      const markerPinIds = markerElement.dataset.pinIds?.split(",") ?? []
+      if (markerPinIds.includes(pinId)) {
+         const button = markerElement.querySelector<HTMLButtonElement>("button")
+         if (button) return button
+      }
+   }
+
+   return null
+}
 
 /**
  * Mapbox GLを使用したマップコンポーネント
@@ -25,6 +50,7 @@ export function MapComponent({
    onBearingChange,
 }: MapComponentProps): ReactElement {
    const [playingPin, setPlayingPin] = useState<SoundPin | null>(null)
+   const focusReturnTargetRef = useRef<FocusReturnTarget | null>(null)
 
    const {
       mapContainerRef,
@@ -48,12 +74,8 @@ export function MapComponent({
       onBearingChange,
    })
 
-   // リアルタイム機能統合
    const realtime = useMapRealtime(position)
 
-   /**
-    * 地図範囲変更時のリアルタイム購読更新
-    */
    const handleMapBoundsChange = useCallback(
       (bounds: MapBounds): void => {
          if (position && realtime.isConnected) {
@@ -63,9 +85,6 @@ export function MapComponent({
       [position, realtime],
    )
 
-   /**
-    * 地図移動イベントの監視
-    */
    useEffect(() => {
       if (!map || !mapStyleLoaded) return
 
@@ -82,10 +101,8 @@ export function MapComponent({
          }
       }
 
-      // 地図移動完了時に購読を更新
       map.on("moveend", handleMoveEnd)
 
-      // 初回の購読設定
       if (position) {
          handleMoveEnd()
       }
@@ -95,31 +112,67 @@ export function MapComponent({
       }
    }, [map, mapStyleLoaded, position, handleMapBoundsChange])
 
-   /**
-    * ピン選択時の処理（音声再生対応）
-    */
+   const restoreMarkerFocus = useCallback(
+      (target: FocusReturnTarget | null): boolean => {
+         if (!target) return false
+
+         const buttonToFocus = target.element?.isConnected
+            ? target.element
+            : findSurvivingPinButton(mapContainerRef.current, target.pinId)
+
+         if (!buttonToFocus) return false
+
+         buttonToFocus.focus({ preventScroll: true })
+         return true
+      },
+      [mapContainerRef],
+   )
+
+   const handleSheetCloseAutoFocus = useCallback(
+      (event: Event): void => {
+         if (restoreMarkerFocus(focusReturnTargetRef.current)) {
+            event.preventDefault()
+         }
+      },
+      [restoreMarkerFocus],
+   )
+
    const handlePinSelect = useCallback(
-      (pinId: string | null): void => {
+      (pinId: string | null, triggerElement?: HTMLElement | null): void => {
          selectPin(pinId)
 
          if (pinId) {
-            // 選択されたピンを見つけて音声再生用に設定
             const selectedPin = pins.find((pin) => pin.id === pinId)
             if (selectedPin?.isPersisted) {
+               focusReturnTargetRef.current = {
+                  element: triggerElement ?? null,
+                  pinId,
+               }
                setPlayingPin(selectedPin)
             }
+         } else {
+            setPlayingPin(null)
          }
       },
       [pins, selectPin],
    )
 
-   /**
-    * 音声再生を閉じる
-    */
-   const handleCloseAudioPlayer = (): void => {
+   const handleCloseAudioPlayer = useCallback((): void => {
       setPlayingPin(null)
       selectPin(null)
-   }
+      const target = focusReturnTargetRef.current
+      queueMicrotask(() => {
+         if (
+            document.activeElement === null ||
+            document.activeElement === document.body
+         ) {
+            restoreMarkerFocus(target)
+         }
+         if (focusReturnTargetRef.current === target) {
+            focusReturnTargetRef.current = null
+         }
+      })
+   }, [selectPin, restoreMarkerFocus])
 
    return (
       <>
@@ -164,7 +217,11 @@ export function MapComponent({
 
          {/* 音声ピン再生 */}
          {playingPin && (
-            <PinAudioPlayer pin={playingPin} onClose={handleCloseAudioPlayer} />
+            <PinAudioPlayer
+               pin={playingPin}
+               onClose={handleCloseAudioPlayer}
+               onCloseAutoFocus={handleSheetCloseAutoFocus}
+            />
          )}
       </>
    )
