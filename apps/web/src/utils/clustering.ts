@@ -2,7 +2,7 @@
  * ピンクラスタリング・重なり散らしユーティリティ
  *
  * @description 広域では近接ピンをクラスタ化し、ある程度ズームインしたら
- * 重なるピン同士を決定論的ランダム＋衝突解消で重ならないように散らす（元座標は変更しない）
+ * 重なるピン同士を同地点ごとの固定配置と衝突解消で重ならないように散らす（元座標は変更しない）
  */
 
 import type mapboxgl from "mapbox-gl"
@@ -223,7 +223,7 @@ function canSeparateAtExpandZoom(
 }
 
 /**
- * 重なるピン同士をピンID由来の決定論的ランダム配置と反発計算で互いに重ならないよう散らす
+ * 重なるピン同士をピンID由来の固定配置と反発計算で互いに重ならないよう散らす
  *
  * 他のピンと重ならない単独ピンは `{ x: 0, y: 0 }` のまま返す。
  */
@@ -240,79 +240,27 @@ export function resolveScatteredOffsets(
       latLngToPixel(map, pin.latitude, pin.longitude),
    )
 
-   // まずは重なり合う連結成分を見つける
-   const visited = Array.from({ length: ordered.length }, () => false)
-   const components: number[][] = []
-
-   for (let i = 0; i < ordered.length; i++) {
-      if (visited[i]) continue
-      visited[i] = true
-      const queue = [i]
-      const component: number[] = []
-
-      while (queue.length > 0) {
-         const current = queue.shift()
-         if (current === undefined) continue
-         component.push(current)
-         const currentPos = basePositions[current]
-         if (!currentPos) continue
-
-         for (let j = 0; j < ordered.length; j++) {
-            if (visited[j]) continue
-            const otherPos = basePositions[j]
-            if (!otherPos) continue
-            if (
-               calculatePixelDistance(currentPos, otherPos) < minSeparationPx
-            ) {
-               visited[j] = true
-               queue.push(j)
-            }
-         }
-      }
-
-      components.push(component)
-   }
-
-   if (components.length === ordered.length) {
-      for (const pin of ordered) offsets.set(pin.id, { x: 0, y: 0 })
-      return offsets
-   }
-
-   const positions = basePositions.map((pos) => ({ x: pos.x, y: pos.y }))
-
-   // 重なりがある成分に対してのみ、IDシード由来のランダム初期ジッターを与える
-   for (const component of components) {
-      if (component.length < 2) continue
-
-      const ranked = [...component].sort((a, b) => {
-         const pinA = ordered[a]
-         const pinB = ordered[b]
-         if (!pinA || !pinB) return 0
-         return hash32(pinA.id) - hash32(pinB.id)
-      })
-      const anchorPin = ordered[component[0] ?? 0]
-      const baseAngle = seededUnit(anchorPin?.id ?? "", 0) * 2 * Math.PI
-      const count = ranked.length
-      const scaleFactor = count <= 5 ? 1 : Math.sqrt(count / 5)
-
-      for (let rank = 0; rank < count; rank++) {
-         const idx = ranked[rank]
-         if (idx === undefined) continue
-         const pin = ordered[idx]
-         const pos = positions[idx]
-         if (!pin || !pos) continue
-
-         const jitterAngle = (seededUnit(pin.id, 1) - 0.5) * 0.75
-         const angle = baseAngle + ((2 * Math.PI) / count) * rank + jitterAngle
-         const radius =
-            minSeparationPx *
-            (0.32 + 0.28 * seededUnit(pin.id, 2)) *
-            scaleFactor
-
-         pos.x += Math.cos(angle) * radius
-         pos.y += Math.sin(angle) * radius
+   // 同地点の並びは隣のピンが離れても変えない。別地点は投影した方向に沿って離す。
+   const byLocation = new Map<string, number[]>()
+   const groups = ordered.map((pin, index) => {
+      const key = `${pin.latitude}:${pin.longitude}`
+      const group = byLocation.get(key) ?? []
+      group.push(index)
+      byLocation.set(key, group)
+      return group
+   })
+   const positions = basePositions.map((pos) => ({ ...pos }))
+   for (const group of byLocation.values()) {
+      if (group.length < 2) continue
+      const angle = seededUnit(ordered[group[0]].id, 0) * 2 * Math.PI
+      const radius = minSeparationPx / (2 * Math.sin(Math.PI / group.length))
+      for (const [rank, index] of group.entries()) {
+         const direction = angle + (2 * Math.PI * rank) / group.length
+         positions[index].x += Math.cos(direction) * radius
+         positions[index].y += Math.sin(direction) * radius
       }
    }
+   const targets = positions.map((pos) => ({ ...pos }))
 
    // 全ピン間で衝突解消を反復し、散らしたピンが隣接ピンにぶつかるのも防ぐ
    const totalIterations = 40
@@ -327,6 +275,7 @@ export function resolveScatteredOffsets(
          if (!posA || !pinA) continue
 
          for (let j = i + 1; j < ordered.length; j++) {
+            if (groups[i] === groups[j]) continue
             const posB = positions[j]
             const pinB = ordered[j]
             if (!posB || !pinB) continue
@@ -350,19 +299,23 @@ export function resolveScatteredOffsets(
                }
 
                const push = (minSeparationPx - dist) * 0.52
-               posA.x -= ux * push
-               posA.y -= uy * push
-               posB.x += ux * push
-               posB.y += uy * push
+               for (const index of groups[i]) {
+                  positions[index].x -= ux * push
+                  positions[index].y -= uy * push
+               }
+               for (const index of groups[j]) {
+                  positions[index].x += ux * push
+                  positions[index].y += uy * push
+               }
             }
          }
       }
 
       if (iter < pullEndIteration) {
-         // 元の実座標から離れすぎないよう弱く引き戻す
+         // 同地点の並びを保ったまま初期位置へ引き戻す
          for (let i = 0; i < ordered.length; i++) {
             const pos = positions[i]
-            const base = basePositions[i]
+            const base = targets[i]
             if (!pos || !base) continue
             pos.x += (base.x - pos.x) * 0.08
             pos.y += (base.y - pos.y) * 0.08
