@@ -37,8 +37,10 @@ export async function requestMicrophoneStream(): Promise<MediaStream> {
       ) {
          session.type = "auto"
       }
-   } catch {
-      // Audio Session API を変更できない環境でもマイク取得は試す。
+   } catch (error) {
+      if (process.env.NODE_ENV === "development") {
+         console.warn("Failed to reset audio session before recording", error)
+      }
    }
 
    return navigator.mediaDevices.getUserMedia({ audio: true })
