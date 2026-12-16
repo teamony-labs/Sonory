@@ -11,20 +11,19 @@ import { RECORDING_DURATION_SECONDS } from "../constants"
 import { useMediaRecorder } from "./useMediaRecorder"
 import { useMicrophoneLevels } from "./useMicrophoneLevels"
 
-/**
- * マイク周りの失敗をユーザーに伝わる文言に変換する
- *
- * 権限拒否（NotAllowedError）だけは「何をすればよいか」が分かる文言にする
- */
 function getMicrophoneErrorMessage(
    error: unknown,
-   fallbackPrefix: string,
+   fallbackMessage: string,
 ): string {
-   if (error instanceof Error && error.name === "NotAllowedError") {
+   if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      error.name === "NotAllowedError"
+   ) {
       return "マイクへのアクセスが許可されていません。ブラウザの設定でマイクを許可してください。"
    }
-   const detail = error instanceof Error ? error.message : "不明なエラー"
-   return `${fallbackPrefix}: ${detail}`
+   return fallbackMessage
 }
 
 /**
@@ -204,8 +203,12 @@ export function useRecordingInterface(
          console.error("録音の開始に失敗しました:", error)
          setStatus("idle")
          setShowInstructions(false)
+         const detail = error instanceof Error ? error.message : "不明なエラー"
          toast.error(
-            getMicrophoneErrorMessage(error, "録音の開始に失敗しました"),
+            getMicrophoneErrorMessage(
+               error,
+               `録音の開始に失敗しました: ${detail}`,
+            ),
          )
       }
    }
@@ -217,7 +220,10 @@ export function useRecordingInterface(
          await requestMicrophonePermission()
       } catch (error) {
          toast.error(
-            getMicrophoneErrorMessage(error, "マイクを準備できませんでした"),
+            getMicrophoneErrorMessage(
+               error,
+               "マイクを開けませんでした。もう一度お試しください",
+            ),
          )
       }
    }

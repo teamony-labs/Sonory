@@ -1,6 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
+import { toast } from "sonner"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { useRecordingInterface } from "./useRecordingInterface"
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 
 function fakeStream(): MediaStream {
    const track = { readyState: "live", stop: vi.fn() }
@@ -75,9 +78,29 @@ function stubPendingMicrophone(): {
 
 afterEach(() => {
    vi.unstubAllGlobals()
+   vi.clearAllMocks()
 })
 
 describe("useRecordingInterface", () => {
+   it.each([
+      ["InvalidStateError", "マイクを開けませんでした。もう一度お試しください"],
+      [
+         "NotAllowedError",
+         "マイクへのアクセスが許可されていません。ブラウザの設定でマイクを許可してください。",
+      ],
+   ])("マイク準備時の %s を案内する", async (name, message) => {
+      const error = new DOMException("Internal audio error", name)
+      const getUserMedia = vi
+         .fn<() => Promise<never>>()
+         .mockRejectedValue(error)
+      vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } })
+      const { result } = renderHook(() => useRecordingInterface())
+
+      await act(() => result.current.handleRequestMicrophonePermission())
+
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(message)
+   })
+
    it("マイクが開くまで画面を録音中にしない", async () => {
       const microphone = stubPendingMicrophone()
       const { result } = renderHook(() => useRecordingInterface())
