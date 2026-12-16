@@ -1,5 +1,5 @@
 <div align=center>
-   <img src="apps/web/public/Sonory-App-Icon-PNG.png" width="360" alt="Sonory Logo">
+   <img src=".github/assets/sonory-readme-logo.png" width="360" alt="Sonory Logo">
 </div>
 <div align=center>
    <a href="https://deepwiki.com/Ojoxux/Sonory"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki" />
