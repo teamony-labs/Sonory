@@ -2,7 +2,7 @@
  * ピンクラスタリング・重なり散らしユーティリティ
  *
  * @description 広域では近接ピンをクラスタ化し、ある程度ズームインしたら
- * 重なるピン同士を決定論的ランダム＋衝突解消で重ならないように散らす（元座標は変更しない）
+ * 重なるピン同士を同地点ごとの固定配置と衝突解消で重ならないように散らす（元座標は変更しない）
  */
 
 import type mapboxgl from "mapbox-gl"
@@ -222,8 +222,34 @@ function canSeparateAtExpandZoom(
    return projectedSpanPx > minSeparationPx
 }
 
+// 1周に収まらない場合は同心円に分け、同地点の録音が増えても広がりすぎないようにする。
+function createSlots(members: SoundPin[], spacing: number) {
+   const slots: { id: string; x: number; y: number }[] = []
+   const angle = seededUnit(members[0].id, 0) * 2 * Math.PI
+   let radius = 0
+   if (members.length === 1 || members.length > 6) {
+      slots.push({ id: members[0].id, x: 0, y: 0 })
+   }
+   for (let ring = 1; slots.length < members.length; ring++) {
+      const count = Math.min(6 * ring, members.length - slots.length)
+      radius =
+         members.length <= 6
+            ? spacing / (2 * Math.sin(Math.PI / count))
+            : spacing * ring
+      for (let rank = 0; rank < count; rank++) {
+         const direction = angle + (2 * Math.PI * rank) / count
+         slots.push({
+            id: members[slots.length].id,
+            x: Math.cos(direction) * radius,
+            y: Math.sin(direction) * radius,
+         })
+      }
+   }
+   return { slots, radius }
+}
+
 /**
- * 重なるピン同士をピンID由来の決定論的ランダム配置と反発計算で互いに重ならないよう散らす
+ * 重なるピン同士をピンID由来の固定配置と反発計算で互いに重ならないよう散らす
  *
  * 他のピンと重ならない単独ピンは `{ x: 0, y: 0 }` のまま返す。
  */
@@ -236,120 +262,53 @@ export function resolveScatteredOffsets(
    if (pins.length === 0) return offsets
 
    const ordered = [...pins].sort((a, b) => a.id.localeCompare(b.id))
-   const basePositions = ordered.map((pin) =>
-      latLngToPixel(map, pin.latitude, pin.longitude),
-   )
-
-   // まずは重なり合う連結成分を見つける
-   const visited = Array.from({ length: ordered.length }, () => false)
-   const components: number[][] = []
-
-   for (let i = 0; i < ordered.length; i++) {
-      if (visited[i]) continue
-      visited[i] = true
-      const queue = [i]
-      const component: number[] = []
-
-      while (queue.length > 0) {
-         const current = queue.shift()
-         if (current === undefined) continue
-         component.push(current)
-         const currentPos = basePositions[current]
-         if (!currentPos) continue
-
-         for (let j = 0; j < ordered.length; j++) {
-            if (visited[j]) continue
-            const otherPos = basePositions[j]
-            if (!otherPos) continue
-            if (
-               calculatePixelDistance(currentPos, otherPos) < minSeparationPx
-            ) {
-               visited[j] = true
-               queue.push(j)
-            }
-         }
-      }
-
-      components.push(component)
+   // 同地点ごとに並びを固定し、周囲とは円の中心同士を離す。
+   const byLocation = new Map<string, SoundPin[]>()
+   for (const pin of ordered) {
+      const key = `${pin.latitude}:${pin.longitude}`
+      const group = byLocation.get(key) ?? []
+      group.push(pin)
+      byLocation.set(key, group)
    }
+   const groups = Array.from(byLocation.values(), (members) => {
+      const [anchor] = members
+      const base = latLngToPixel(map, anchor.latitude, anchor.longitude)
+      const slots = createSlots(members, minSeparationPx)
+      return { base, ...base, id: anchor.id, ...slots }
+   })
 
-   if (components.length === ordered.length) {
-      for (const pin of ordered) offsets.set(pin.id, { x: 0, y: 0 })
-      return offsets
-   }
-
-   const positions = basePositions.map((pos) => ({ x: pos.x, y: pos.y }))
-
-   // 重なりがある成分に対してのみ、IDシード由来のランダム初期ジッターを与える
-   for (const component of components) {
-      if (component.length < 2) continue
-
-      const ranked = [...component].sort((a, b) => {
-         const pinA = ordered[a]
-         const pinB = ordered[b]
-         if (!pinA || !pinB) return 0
-         return hash32(pinA.id) - hash32(pinB.id)
-      })
-      const anchorPin = ordered[component[0] ?? 0]
-      const baseAngle = seededUnit(anchorPin?.id ?? "", 0) * 2 * Math.PI
-      const count = ranked.length
-      const scaleFactor = count <= 5 ? 1 : Math.sqrt(count / 5)
-
-      for (let rank = 0; rank < count; rank++) {
-         const idx = ranked[rank]
-         if (idx === undefined) continue
-         const pin = ordered[idx]
-         const pos = positions[idx]
-         if (!pin || !pos) continue
-
-         const jitterAngle = (seededUnit(pin.id, 1) - 0.5) * 0.75
-         const angle = baseAngle + ((2 * Math.PI) / count) * rank + jitterAngle
-         const radius =
-            minSeparationPx *
-            (0.32 + 0.28 * seededUnit(pin.id, 2)) *
-            scaleFactor
-
-         pos.x += Math.cos(angle) * radius
-         pos.y += Math.sin(angle) * radius
-      }
-   }
-
-   // 全ピン間で衝突解消を反復し、散らしたピンが隣接ピンにぶつかるのも防ぐ
-   const totalIterations = 40
+   // 別地点のピンが円の中を通り抜けて反対側へ飛ばないようにする
+   const totalIterations = 96
    const pullEndIteration = 25
 
    for (let iter = 0; iter < totalIterations; iter++) {
       let moved = false
 
-      for (let i = 0; i < ordered.length; i++) {
-         const posA = positions[i]
-         const pinA = ordered[i]
-         if (!posA || !pinA) continue
+      for (const [i, posA] of groups.entries()) {
+         for (let j = i + 1; j < groups.length; j++) {
+            const posB = groups[j]
+            const separation = minSeparationPx + posA.radius + posB.radius
+            const dx = posB.base.x - posA.base.x
+            const dy = posB.base.y - posA.base.y
+            const dist = Math.sqrt(dx * dx + dy * dy)
+            let ux: number
+            let uy: number
+            if (dist === 0) {
+               const angle =
+                  seededUnit(`${posA.id}|${posB.id}`, 3) * 2 * Math.PI
+               ux = Math.cos(angle)
+               uy = Math.sin(angle)
+            } else {
+               ux = dx / dist
+               uy = dy / dist
+            }
 
-         for (let j = i + 1; j < ordered.length; j++) {
-            const posB = positions[j]
-            const pinB = ordered[j]
-            if (!posB || !pinB) continue
-
-            const dx = posB.x - posA.x
-            const dy = posB.y - posA.y
-            const dist = Math.hypot(dx, dy)
-
-            if (dist < minSeparationPx) {
+            // 元の2地点を結ぶ軸に沿った間隔を保ち、近隣の反発で並びが反転するのを防ぐ。
+            const gap = (posB.x - posA.x) * ux + (posB.y - posA.y) * uy
+            if (gap < separation - 0.1) {
                moved = true
-               let ux: number
-               let uy: number
-               if (dist < 0.001) {
-                  const angle =
-                     seededUnit(`${pinA.id}|${pinB.id}`, 3) * 2 * Math.PI
-                  ux = Math.cos(angle)
-                  uy = Math.sin(angle)
-               } else {
-                  ux = dx / dist
-                  uy = dy / dist
-               }
-
-               const push = (minSeparationPx - dist) * 0.52
+               const push =
+                  (separation - gap) * (iter < pullEndIteration ? 0.5 : 0.75)
                posA.x -= ux * push
                posA.y -= uy * push
                posB.x += ux * push
@@ -358,32 +317,22 @@ export function resolveScatteredOffsets(
          }
       }
 
+      if (!moved) break
       if (iter < pullEndIteration) {
-         // 元の実座標から離れすぎないよう弱く引き戻す
-         for (let i = 0; i < ordered.length; i++) {
-            const pos = positions[i]
-            const base = basePositions[i]
-            if (!pos || !base) continue
-            pos.x += (base.x - pos.x) * 0.08
-            pos.y += (base.y - pos.y) * 0.08
+         for (const pos of groups) {
+            pos.x += (pos.base.x - pos.x) * 0.08
+            pos.y += (pos.base.y - pos.y) * 0.08
          }
-      } else if (!moved) {
-         break
       }
    }
 
-   for (let i = 0; i < ordered.length; i++) {
-      const pin = ordered[i]
-      const pos = positions[i]
-      const base = basePositions[i]
-      if (!pin || !pos || !base) continue
-
-      const dx = Math.round(pos.x - base.x)
-      const dy = Math.round(pos.y - base.y)
-      offsets.set(pin.id, {
-         x: dx === 0 ? 0 : dx,
-         y: dy === 0 ? 0 : dy,
-      })
+   for (const group of groups) {
+      for (const slot of group.slots) {
+         offsets.set(slot.id, {
+            x: Math.round(group.x - group.base.x + slot.x) || 0,
+            y: Math.round(group.y - group.base.y + slot.y) || 0,
+         })
+      }
    }
 
    return offsets
