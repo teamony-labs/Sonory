@@ -25,6 +25,21 @@ export async function requestMicrophoneStream(): Promise<MediaStream> {
       throw new Error("このブラウザではマイクを利用できません")
    }
 
+   // WaveSurfer の WebAudio 再生後は playback が残り、WebKit が録音を拒否する。
+   try {
+      const session = "audioSession" in navigator ? navigator.audioSession : null
+      if (
+         session &&
+         typeof session === "object" &&
+         "type" in session &&
+         session.type === "playback"
+      ) {
+         session.type = "auto"
+      }
+   } catch {
+      // Audio Session API を変更できない環境でもマイク取得は試す。
+   }
+
    return navigator.mediaDevices.getUserMedia({ audio: true })
 }
 
