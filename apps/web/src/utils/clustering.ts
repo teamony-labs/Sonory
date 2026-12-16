@@ -278,7 +278,7 @@ export function resolveScatteredOffsets(
    })
 
    // 別地点のピンが円の中を通り抜けて反対側へ飛ばないようにする
-   const totalIterations = 40
+   const totalIterations = 96
    const pullEndIteration = 25
 
    for (let iter = 0; iter < totalIterations; iter++) {
@@ -305,9 +305,10 @@ export function resolveScatteredOffsets(
 
             // 元の2地点を結ぶ軸に沿った間隔を保ち、近隣の反発で並びが反転するのを防ぐ。
             const gap = (posB.x - posA.x) * ux + (posB.y - posA.y) * uy
-            if (gap < separation) {
+            if (gap < separation - 0.1) {
                moved = true
-               const push = (separation - gap) * 0.52
+               const push =
+                  (separation - gap) * (iter < pullEndIteration ? 0.5 : 0.75)
                posA.x -= ux * push
                posA.y -= uy * push
                posB.x += ux * push

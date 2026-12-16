@@ -200,6 +200,21 @@ describe("clusterPins", () => {
       }
    })
 
+   it("一直線に密集した別地点でも並び順とタップ間隔を保つ", () => {
+      const pins = Array.from({ length: 12 }, (_, index) =>
+         createDummyPin({ id: String(index), longitude: 139 + index / 400000 }),
+      )
+      const map = createFakeMap(18)
+      const offsets = resolveScatteredOffsets(pins, map)
+      let previousX = -Infinity
+      for (const pin of pins) {
+         const point = map.project([pin.longitude, pin.latitude])
+         const x = point.x + (offsets.get(pin.id)?.x ?? 0)
+         expect(x - previousX).toBeGreaterThanOrEqual(54)
+         previousX = x
+      }
+   })
+
    it("地図の傾きで画面上だけ近くなったピンを離す", () => {
       const pins = [
          createDummyPin({ id: "a" }),
