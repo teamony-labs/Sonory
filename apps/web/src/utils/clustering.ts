@@ -232,9 +232,10 @@ function createSlots(members: SoundPin[], spacing: number) {
    }
    for (let ring = 1; slots.length < members.length; ring++) {
       const count = Math.min(6 * ring, members.length - slots.length)
-      radius = members.length <= 6
-         ? spacing / (2 * Math.sin(Math.PI / count))
-         : spacing * ring
+      radius =
+         members.length <= 6
+            ? spacing / (2 * Math.sin(Math.PI / count))
+            : spacing * ring
       for (let rank = 0; rank < count; rank++) {
          const direction = angle + (2 * Math.PI * rank) / count
          slots.push({
@@ -287,25 +288,26 @@ export function resolveScatteredOffsets(
          for (let j = i + 1; j < groups.length; j++) {
             const posB = groups[j]
             const separation = minSeparationPx + posA.radius + posB.radius
-            const dx = posB.x - posA.x
-            const dy = posB.y - posA.y
+            const dx = posB.base.x - posA.base.x
+            const dy = posB.base.y - posA.base.y
             const dist = Math.hypot(dx, dy)
+            let ux: number
+            let uy: number
+            if (dist === 0) {
+               const angle =
+                  seededUnit(`${posA.id}|${posB.id}`, 3) * 2 * Math.PI
+               ux = Math.cos(angle)
+               uy = Math.sin(angle)
+            } else {
+               ux = dx / dist
+               uy = dy / dist
+            }
 
-            if (dist < separation) {
+            // 元の2地点を結ぶ軸に沿った間隔を保ち、近隣の反発で並びが反転するのを防ぐ。
+            const gap = (posB.x - posA.x) * ux + (posB.y - posA.y) * uy
+            if (gap < separation) {
                moved = true
-               let ux: number
-               let uy: number
-               if (dist < 0.001) {
-                  const angle =
-                     seededUnit(`${posA.id}|${posB.id}`, 3) * 2 * Math.PI
-                  ux = Math.cos(angle)
-                  uy = Math.sin(angle)
-               } else {
-                  ux = dx / dist
-                  uy = dy / dist
-               }
-
-               const push = (separation - dist) * 0.52
+               const push = (separation - gap) * 0.52
                posA.x -= ux * push
                posA.y -= uy * push
                posB.x += ux * push

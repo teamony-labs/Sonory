@@ -150,14 +150,17 @@ describe("clusterPins", () => {
       const layouts = [18, 18.5, 19, 19.5, 20, 19, 18].map((zoom) => {
          const map = createFakeMap(zoom, 400000 * 2 ** (zoom - 18))
          const [neighbor, left, right] = clusterPins(pins, map)
-         if (!neighbor || !left || !right) throw new Error("ピンが不足しています")
+         if (!neighbor || !left || !right)
+            throw new Error("ピンが不足しています")
          const positions = [neighbor, left, right].map(({ center, offset }) => {
             const point = map.project([center.longitude, center.latitude])
             return { x: point.x + offset.x, y: point.y + offset.y }
          })
          for (const [i, point] of positions.entries()) {
             for (const other of positions.slice(i + 1)) {
-               expect(calculatePixelDistance(point, other)).toBeGreaterThanOrEqual(54)
+               expect(
+                  calculatePixelDistance(point, other),
+               ).toBeGreaterThanOrEqual(54)
             }
          }
          return {
@@ -166,8 +169,34 @@ describe("clusterPins", () => {
          }
       })
 
+      const [initial] = layouts
+      if (!initial) throw new Error("配置がありません")
       for (const layout of layouts) {
-         expect(calculatePixelDistance(layout, layouts[0]!)).toBeLessThan(2)
+         expect(calculatePixelDistance(layout, initial)).toBeLessThan(2)
+      }
+   })
+
+   it("近接している別地点の2本も周囲のピンに押されて反転しない", () => {
+      const pins = [
+         createDummyPin({ id: "c", longitude: 139, latitude: 35 }),
+         createDummyPin({
+            id: "a",
+            longitude: 139.0000025,
+            latitude: 34.9999975,
+         }),
+         createDummyPin({
+            id: "b",
+            longitude: 139.00009575,
+            latitude: 34.99991965,
+         }),
+      ]
+      for (const zoom of [18, 18.5, 19, 19.5, 20, 18.5, 18]) {
+         const map = createFakeMap(zoom, 400000 * 2 ** (zoom - 18))
+         const [a, , c] = clusterPins(pins, map)
+         if (!a || !c) throw new Error("ピンが不足しています")
+         const dx = a.offset.x - c.offset.x
+         const dy = a.offset.y - c.offset.y
+         expect(dx + dy).toBeGreaterThan(0)
       }
    })
 
