@@ -27,7 +27,8 @@ export async function requestMicrophoneStream(): Promise<MediaStream> {
 
    // WaveSurfer の WebAudio 再生後は playback が残り、WebKit が録音を拒否する。
    try {
-      const session = "audioSession" in navigator ? navigator.audioSession : null
+      const session =
+         "audioSession" in navigator ? navigator.audioSession : null
       if (
          session &&
          typeof session === "object" &&

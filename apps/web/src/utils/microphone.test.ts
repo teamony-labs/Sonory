@@ -9,11 +9,16 @@ describe("requestMicrophoneStream", () => {
    it("録音の確認直後に何度撮り直しても、マイク取得前に再生専用モードを解除する", async () => {
       const audioSession = { type: "auto" }
       const modes: string[] = []
-      const getUserMedia = vi.fn(async () => {
+      const getUserMedia = vi.fn<
+         () => Promise<{ getTracks: () => { stop: () => void }[] }>
+      >(async () => {
          modes.push(audioSession.type)
-         return { getTracks: () => [{ stop: vi.fn() }] }
+         return { getTracks: () => [{ stop: vi.fn<() => void>() }] }
       })
-      vi.stubGlobal("navigator", { audioSession, mediaDevices: { getUserMedia } })
+      vi.stubGlobal("navigator", {
+         audioSession,
+         mediaDevices: { getUserMedia },
+      })
 
       for (let i = 0; i < 3; i++) {
          const request = requestMicrophoneStream()
@@ -28,8 +33,11 @@ describe("requestMicrophoneStream", () => {
 
    it("録音できるモードは変更しない", async () => {
       const audioSession = { type: "play-and-record" }
-      const getUserMedia = vi.fn().mockResolvedValue({})
-      vi.stubGlobal("navigator", { audioSession, mediaDevices: { getUserMedia } })
+      const getUserMedia = vi.fn<() => Promise<object>>().mockResolvedValue({})
+      vi.stubGlobal("navigator", {
+         audioSession,
+         mediaDevices: { getUserMedia },
+      })
 
       await requestMicrophoneStream()
 
@@ -38,7 +46,7 @@ describe("requestMicrophoneStream", () => {
    })
 
    it("Audio Session API がなくてもマイクを開く", async () => {
-      const getUserMedia = vi.fn().mockResolvedValue({})
+      const getUserMedia = vi.fn<() => Promise<object>>().mockResolvedValue({})
       vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } })
 
       await requestMicrophoneStream()
@@ -49,8 +57,13 @@ describe("requestMicrophoneStream", () => {
    it("モードが変更できなくてもマイクの拒否理由をそのまま返す", async () => {
       const audioSession = Object.freeze({ type: "playback" })
       const denied = new DOMException("denied", "NotAllowedError")
-      const getUserMedia = vi.fn().mockRejectedValue(denied)
-      vi.stubGlobal("navigator", { audioSession, mediaDevices: { getUserMedia } })
+      const getUserMedia = vi
+         .fn<() => Promise<never>>()
+         .mockRejectedValue(denied)
+      vi.stubGlobal("navigator", {
+         audioSession,
+         mediaDevices: { getUserMedia },
+      })
 
       await expect(requestMicrophoneStream()).rejects.toBe(denied)
       expect(getUserMedia).toHaveBeenCalledOnce()
