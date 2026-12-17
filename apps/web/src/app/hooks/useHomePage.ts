@@ -1,5 +1,6 @@
 "use client"
 
+import { type MotionValue, useMotionValue } from "motion/react"
 import { useState } from "react"
 import { useBrowserGeolocation } from "@/components/organisms/MapComponent/hooks/useBrowserGeolocation"
 import { useDebugStore } from "@/store/useDebugStore"
@@ -33,7 +34,7 @@ export const useHomePage = (): {
       timestamp: number
    } | null
    debugTimeOverride: number | null
-   mapBearing: number
+   mapBearing: MotionValue<number>
    isSettingsOpen: boolean
    isAppInfoOpen: boolean
    handleSettingsClick: () => void
@@ -53,7 +54,7 @@ export const useHomePage = (): {
    const [returnToLocation, setReturnToLocation] = useState<
       (() => void) | null
    >(null)
-   const [mapBearing, setMapBearing] = useState<number>(0)
+   const mapBearing = useMotionValue(0)
    const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
    const [isAppInfoOpen, setIsAppInfoOpen] = useState<boolean>(false)
 
@@ -91,7 +92,7 @@ export const useHomePage = (): {
    }
 
    const handleBearingChange = (bearing: number): void => {
-      setMapBearing(bearing)
+      mapBearing.set(bearing)
    }
 
    return {

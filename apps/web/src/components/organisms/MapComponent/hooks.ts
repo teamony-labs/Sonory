@@ -5,7 +5,7 @@
  */
 
 import mapboxgl from "mapbox-gl"
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { getLightPreset } from "@/domain/daylight"
 import { convertDbPinToSoundPin } from "@/domain/pin-converter"
 import { useNearbyPins } from "@/hooks/useNearbyPins"
@@ -31,7 +31,6 @@ import {
    getInitialCamera,
    LAST_POSITION_STORAGE_KEY,
 } from "./utils/initialCamera"
-import { mapboxHelpers } from "./utils/mapboxHelpers"
 
 // 型をre-export
 export type { MapBounds } from "./types"
@@ -57,10 +56,12 @@ export const useIntegratedPins = (bounds: MapBounds | null) => {
 
       const combined = [...persistedPins, ...tempPins, ...convertedApiPins]
 
-      return combined.filter(
-         (pin, index, array) =>
-            array.findIndex((p) => p.id === pin.id) === index,
-      )
+      const seen = new Set<string>()
+      return combined.filter((pin) => {
+         if (seen.has(pin.id)) return false
+         seen.add(pin.id)
+         return true
+      })
    }, [persistedPins, tempPins, nearbyPinsResult.pins, bounds])
 
    return {
@@ -89,7 +90,6 @@ export function useMapComponent({
 }: UseMapComponentProps): UseMapComponentReturn {
    // Refs
    const mapContainerRef = useRef<HTMLDivElement | null>(null)
-   const mapInitializedRef = useRef<boolean>(false)
    const geolocateControlRef = useRef<mapboxgl.GeolocateControl | null>(null)
 
    // カスタムフック: 状態管理
@@ -181,7 +181,6 @@ export function useMapComponent({
       map,
       mapStyleLoaded,
       debugTimeOverride,
-      mapboxHelpers,
    })
 
    // キーボードショートカット
@@ -211,34 +210,19 @@ export function useMapComponent({
       }
    })
 
-   /**
-    * マップ境界を更新する関数
-    */
-   const updateMapBounds = useCallback(
-      (
-         mapInstance: mapboxgl.Map,
-         setMapBounds: (bounds: MapBounds) => void,
-      ): void => {
-         setTimeout(() => {
-            const bounds = mapInstance.getBounds()
-            if (bounds) {
-               const newBounds: MapBounds = {
-                  north: bounds.getNorth(),
-                  south: bounds.getSouth(),
-                  east: bounds.getEast(),
-                  west: bounds.getWest(),
-               }
-               setMapBounds(newBounds)
-            }
-         }, 100)
-      },
-      [],
+   const notifyReady = useEffectEvent(() => {
+      onGeolocationReady?.(attemptGeolocation)
+      onReturnToLocationReady?.(() => returnToLocationRef.current())
+   })
+   const notifyBearing = useEffectEvent((bearing: number) => {
+      onBearingChange?.(bearing)
+   })
+   const initialHour = useEffectEvent(
+      () => debugTimeOverride ?? new Date().getHours(),
    )
 
-   // マップ初期化（一度だけ実行）
-   // MEMO: attemptGeolocationはuseCallbackでメモ化されているため、依存配列に含めても再初期化は発生しない
    useEffect(() => {
-      if (!mapContainerRef.current || mapInitializedRef.current) return
+      if (!mapContainerRef.current) return
 
       const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
 
@@ -249,15 +233,14 @@ export function useMapComponent({
       mapboxgl.accessToken = mapboxToken
 
       try {
-         const initialLightPreset = getLightPreset(
-            debugTimeOverride ?? new Date().getHours(),
-         )
+         const initialLightPreset = getLightPreset(initialHour())
 
          const mapOptions: MapboxMapOptions = {
             container: mapContainerRef.current,
             style: "mapbox://styles/mapbox/standard",
             ...getInitialCamera(readLastPosition()),
-            antialias: true,
+            // iPhone 実機で地形と MSAA を切ると 20ms 超のフレームが 44% から 5% に減った
+            antialias: false,
             // Standard Style の初期設定（現在時刻に基づく）
             config: {
                basemap: {
@@ -296,38 +279,10 @@ export function useMapComponent({
          // イベントリスナー設定
          mapInstance.on("load", () => {
             setMapStyleLoaded(true)
-            updateMapBounds(mapInstance, setMapBounds)
-         })
-
-         // スタイル読み込み完了時の処理（より確実な検知）
-         mapInstance.on("styledata", () => {
-            if (mapInstance.isStyleLoaded()) {
-               setMapStyleLoaded(true)
-
-               // スタイル読み込み完了後にライティング設定を適用
-               setTimeout(() => {
-                  if (mapInstance.isStyleLoaded()) {
-                     updateLightingAndShadows(mapInstance)
-                  }
-               }, 500)
-
-               updateMapBounds(mapInstance, setMapBounds)
-            }
-         })
-
-         // スタイルが完全に読み込まれた時の追加チェック
-         mapInstance.on("idle", () => {
-            // スタイルは読み込まれているがマップ全体の初期化が完了していない場合の補完的チェック
-            if (mapInstance.isStyleLoaded() && !mapInitializedRef.current) {
-               setMapStyleLoaded(true)
-
-               updateMapBounds(mapInstance, setMapBounds)
-            }
          })
 
          mapInstance.on("rotate", () => {
-            const bearing = mapInstance.getBearing()
-            onBearingChange?.(bearing)
+            notifyBearing(mapInstance.getBearing())
          })
 
          // Geolocationコントロールのイベント
@@ -349,42 +304,20 @@ export function useMapComponent({
             // 位置追跡終了
          })
 
-         // mapのインスタンス化にはDOM要素が必要で、useStateの初期値では不可能
-         // また、mapは他のuseEffectの依存配列に含まれており、再レンダリングのトリガーとして機能する必要がある
          setMap(mapInstance)
-         mapInitializedRef.current = true
+         notifyBearing(mapInstance.getBearing())
+         notifyReady()
 
-         // コールバック関数を設定
-         onGeolocationReady?.(attemptGeolocation)
-         onReturnToLocationReady?.(() => returnToLocationRef.current())
+         return () => {
+            geolocateControlRef.current = null
+            mapInstance.remove()
+            setMap(null)
+            setMapStyleLoaded(false)
+         }
       } catch (error) {
          console.error("マップの初期化に失敗:", error)
       }
-
-      const cleanupMap = (): void => {
-         if (mapInitializedRef.current && map) {
-            map.remove()
-            setMap(null)
-            mapInitializedRef.current = false
-         }
-      }
-
-      return cleanupMap
-   }, [
-      attemptGeolocation,
-      debugTimeOverride,
-      savePosition,
-      updateLightingAndShadows,
-      onGeolocationReady,
-      onReturnToLocationReady,
-      onBearingChange,
-      map,
-      setMap,
-      setMapStyleLoaded,
-      setGeolocateInitialized,
-      setMapBounds,
-      updateMapBounds,
-   ]) // 依存関係を追加。mapInitializedRefでガードされているため再初期化は発生しない
+   }, [savePosition, setMap, setMapStyleLoaded, setGeolocateInitialized])
 
    // マップ境界の管理
    useMapBoundsManager({ map, mapStyleLoaded, setMapBounds })

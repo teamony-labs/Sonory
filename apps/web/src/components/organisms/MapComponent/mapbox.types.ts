@@ -48,35 +48,3 @@ export type MapboxMapOptions = {
    antialias: boolean
    config: MapboxStandardStyleConfig
 }
-
-/**
- * MapboxのsetStyleメソッドのオプション型定義
- */
-export type MapboxSetStyleOptions = {
-   config: MapboxStandardStyleConfig
-}
-
-/**
- * Mapboxの拡張メソッドを持つMap型
- */
-export type MapboxExtendedMap = mapboxgl.Map & {
-   setConfigProperty?: (
-      namespace: string,
-      property: string,
-      value: unknown,
-   ) => void
-   setTerrain?: (config: Record<string, unknown>) => void
-}
-
-/**
- * Mapboxの非標準メソッドを安全に呼び出すためのヘルパー型
- */
-export type MapboxNonStandardMethods = {
-   setConfigProperty: (
-      map: mapboxgl.Map,
-      namespace: keyof MapboxStandardStyleConfig,
-      property: string,
-      value: unknown,
-   ) => void
-   setTerrain: (map: mapboxgl.Map, config: Record<string, unknown>) => void
-}

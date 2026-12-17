@@ -1,3 +1,5 @@
+import type { MotionValue } from "motion/react"
+
 /**
  * UIOverlayコンポーネントのProps型定義
  */
@@ -15,7 +17,7 @@ export interface UIOverlayProps {
    /** デバッグ用時間オーバーライド（時間のみ0-23） */
    debugTimeOverride?: number | null
    /** マップのbearing（回転角度） */
-   mapBearing?: number
+   mapBearing: MotionValue<number>
    /** 設定シートの開閉状態 */
    isSettingsOpen: boolean
    /** 設定シートを閉じる時のハンドラー */

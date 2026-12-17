@@ -58,9 +58,7 @@ export function useMapBoundsManager({
       map.on("moveend", handleMapMove)
       map.on("zoomend", handleMapMove)
 
-      setTimeout(() => {
-         handleMapMove()
-      }, 100)
+      handleMapMove()
 
       return () => {
          map.off("moveend", handleMapMove)

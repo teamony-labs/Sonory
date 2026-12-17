@@ -272,12 +272,28 @@ export function SoundPinMarkers({
       (newClusters: PinCluster[]): void => {
          if (!map) return
 
+         const previous = new Map(
+            currentClustersRef.current.map((cluster) => [cluster.id, cluster]),
+         )
          const newClusterIds = new Set(newClusters.map((c) => c.id))
 
          for (const cluster of newClusters) {
             const existingMarker = clusterMarkersRef.current.get(cluster.id)
 
             if (existingMarker) {
+               const prev = previous.get(cluster.id)
+               const pinId = cluster.isSingle ? cluster.pins[0]?.id : undefined
+               const selectionChanged =
+                  (pinId === selectedPinIdRef.current) !==
+                  (pinId === lastSelectedPinIdRef.current)
+               if (
+                  prev &&
+                  !selectionChanged &&
+                  !clusterChanged(cluster, prev)
+               ) {
+                  continue
+               }
+
                const currentLngLat = existingMarker.getLngLat()
                const newLng = cluster.center.longitude
                const newLat = cluster.center.latitude
@@ -351,8 +367,6 @@ export function SoundPinMarkers({
       if (!map || !mapStyleLoaded) return
 
       const currentZoom = map.getZoom()
-      const zoomDiff = Math.abs(currentZoom - currentZoomRef.current)
-      const isSignificantZoomChange = zoomDiff > 0.5
 
       const newClusters = clusterPins(pins, map)
       const hasChanges = clustersChanged(
@@ -361,7 +375,7 @@ export function SoundPinMarkers({
       )
       const hasNoMarkers =
          clusterMarkersRef.current.size === 0 && newClusters.length > 0
-      const shouldUpdate = hasChanges || isSignificantZoomChange || hasNoMarkers
+      const shouldUpdate = hasChanges || hasNoMarkers
 
       if (shouldUpdate) {
          updateMarkersIncremental(newClusters)
@@ -378,6 +392,7 @@ export function SoundPinMarkers({
       }
 
       updateTimeoutRef.current = setTimeout(() => {
+         updateTimeoutRef.current = null
          updateMarkersNow()
       }, 50)
    }, [map, mapStyleLoaded, updateMarkersNow])
@@ -405,6 +420,14 @@ export function SoundPinMarkers({
       }
 
       const handleMoveEnd = (): void => {
+         // 展開前のクラスタは画面位置に依存しない。ピン更新の予約は残す。
+         const zoom = map.getZoom()
+         if (
+            zoom < DEFAULT_CLUSTERING_CONFIG.maxZoom &&
+            zoom === currentZoomRef.current
+         ) {
+            return
+         }
          if (updateTimeoutRef.current) {
             clearTimeout(updateTimeoutRef.current)
             updateTimeoutRef.current = null

@@ -155,6 +155,36 @@ afterEach(() => {
 })
 
 describe("SoundPinMarkers", () => {
+   it("選択と無関係なマーカーのDOMは更新しない", async () => {
+      const { map } = createFakeMap(18)
+      const props = {
+         map,
+         mapStyleLoaded: true,
+         pins: [createDummyPin({ id: "a" }), createDummyPin({ id: "b" })],
+         onPinSelect: vi.fn(),
+      }
+      const { rerender } = render(
+         <SoundPinMarkers {...props} selectedPinId={null} />,
+      )
+      await flushMarkerUpdates()
+      const other = markerContainer.querySelector('[data-pin-ids="b"]')
+      if (!other) throw new Error("マーカーがありません")
+      const changed = vi.fn()
+      const observer = new MutationObserver(changed)
+      observer.observe(other, {
+         attributes: true,
+         childList: true,
+         subtree: true,
+      })
+      rerender(<SoundPinMarkers {...props} selectedPinId="a" />)
+      await flushMarkerUpdates()
+      observer.disconnect()
+      expect(changed).not.toHaveBeenCalled()
+      expect(
+         markerContainer.querySelector('[data-pin-ids="a"] button')?.className,
+      ).toContain("border-green-400")
+   })
+
    it("ズーム18以上で同座標ピンを互いに重ならないオフセットで個別展開し、増減・0件時に既存マーカーを正しく更新する", async () => {
       const { map } = createFakeMap(18)
       const onPinSelect =

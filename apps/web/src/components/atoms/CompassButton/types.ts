@@ -1,3 +1,5 @@
+import type { MotionValue } from "motion/react"
+
 import type { MouseEventHandler } from "react"
 
 /**
@@ -7,7 +9,7 @@ export interface CompassButtonProps {
    /** クリック時のハンドラー */
    onClick?: MouseEventHandler<HTMLButtonElement>
    /** マップのbearing（回転角度） */
-   mapBearing?: number
+   mapBearing: MotionValue<number>
    /** 追加のCSSクラス */
    className?: string
    /** ダークモードかどうか */
