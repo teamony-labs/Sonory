@@ -81,4 +81,27 @@ describe("API のリクエスト保護", () => {
       expect(res.status).toBe(503)
       expect(await res.text()).not.toContain("internal")
    })
+
+   it.each(["/api/openapi.json", "/api/docs"])(
+      "%s はローカル開発以外では返さない",
+      async (path) => {
+         const production = await app.request(
+            path,
+            {},
+            {
+               ENVIRONMENT: "production",
+            },
+         )
+         expect(production.status).toBe(404)
+
+         const development = await app.request(
+            path,
+            {},
+            {
+               ENVIRONMENT: "development",
+            },
+         )
+         expect(development.status).toBe(200)
+      },
+   )
 })

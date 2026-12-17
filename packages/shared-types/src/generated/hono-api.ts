@@ -49,6 +49,25 @@ export interface paths {
                   }
                }
             }
+            /** @description レート制限超過 */
+            429: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
          }
       }
       put?: never
@@ -100,6 +119,25 @@ export interface paths {
                            storage: "connected" | "disconnected"
                         }
                         uptime: number
+                     }
+                  }
+               }
+            }
+            /** @description レート制限超過 */
+            429: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
                      }
                   }
                }

@@ -45,3 +45,16 @@ export const AudioFileSchema = z
       message: "音声ファイルが必要です",
    })
    .openapi({ type: "string", format: "binary" })
+
+/** Better Auth のセッション Cookie。ホスト環境では `__Secure-` が前に付く */
+export const SESSION_COOKIE_SECURITY_SCHEME = {
+   type: "apiKey",
+   in: "cookie",
+   name: "better-auth.session_token",
+} as const
+
+/** `requireAuth` のルートに付ける */
+export const requiresSession = [{ sessionCookie: [] }]
+
+/** `optionalAuth` のルートに付ける。未ログインでも呼べる */
+export const acceptsSession = [{}, { sessionCookie: [] }]

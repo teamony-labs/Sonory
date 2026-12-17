@@ -11,9 +11,6 @@ const sources = import.meta.glob("./*.ts", {
    eager: true,
 }) as Record<string, string>
 
-/** 認証もレート制限も課さないファイル。監視用途のため意図的に開けている */
-const EXEMPT_FILES = ["./health.ts"]
-
 /** 書き込み系とみなすメソッド */
 const WRITE_METHODS = ["post", "put", "delete", "patch"]
 
@@ -30,7 +27,7 @@ function collectRoutes(): RouteBlock[] {
    const routes: RouteBlock[] = []
 
    for (const [file, source] of Object.entries(sources)) {
-      if (file.endsWith(".test.ts") || EXEMPT_FILES.includes(file)) {
+      if (file.endsWith(".test.ts")) {
          continue
       }
 
@@ -73,5 +70,17 @@ describe("ルートのガード宣言", () => {
    )("%s（書き込み系）に認証ガードがある", (_label, route) => {
       const hasGuard = WRITE_GUARDS.some((g) => route.body.includes(g))
       expect(hasGuard).toBe(true)
+   })
+
+   it.each(
+      routes
+         .filter((r) => /requireAuth|optionalAuth/.test(r.body))
+         .map((r) => [`${r.file} ${r.name}`, r] as const),
+   )("%s の認証が OpenAPI の security に出ている", (_label, route) => {
+      expect(route.body).toContain(
+         route.body.includes("requireAuth")
+            ? "security: requiresSession"
+            : "security: acceptsSession",
+      )
    })
 })

@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi"
 import { requestId } from "hono/request-id"
 import { timing } from "hono/timing"
 import { createAuth } from "./lib/auth"
+import { SESSION_COOKIE_SECURITY_SCHEME } from "./lib/openapi"
 import { clientIp } from "./middleware/clientIp"
 import { rateLimits } from "./middleware/rateLimit"
 import { checkWriteOrigin, getCorsMiddleware } from "./middleware/cors"
@@ -12,7 +13,15 @@ import { healthRoutes } from "./routes/health"
 import pinsRoutes from "./routes/pins"
 import realtimeRoutes from "./routes/realtime"
 import type { Env, Variables } from "./types/env"
+import type { AppMiddleware } from "./types/api"
 import { logger } from "./utils/logger"
+
+const developmentOnly: AppMiddleware = async (c, next) => {
+   if (c.env.ENVIRONMENT !== "development") {
+      return c.notFound()
+   }
+   await next()
+}
 
 /**
  * OpenAPIHono アプリケーションを構築する。
@@ -86,13 +95,18 @@ export function createApp(): OpenAPIHono<{
    app.route("/api/pins", pinsRoutes)
    app.route("/api/realtime", realtimeRoutes)
 
+   app.openAPIRegistry.registerComponent(
+      "securitySchemes",
+      "sessionCookie",
+      SESSION_COOKIE_SECURITY_SCHEME,
+   )
+
+   // ルート構成を外に見せないよう、Spec と Swagger UI はローカル開発でだけ返す
+   app.use("/api/openapi.json", developmentOnly)
+   app.use("/api/docs", developmentOnly)
    app.doc("/api/openapi.json", openApiDocumentConfig)
 
    app.get("/api/docs", (c) => {
-      if (c.env.ENVIRONMENT !== "development") {
-         return c.notFound()
-      }
-
       return c.html(`<!DOCTYPE html>
 <html>
 <head>
