@@ -2,7 +2,7 @@
 
 import type mapboxgl from "mapbox-gl"
 import { useCallback, useEffect, useRef } from "react"
-import { getPositionTransitionMs } from "@/domain/geo"
+import { calculateDistanceMeters, getPositionTransitionMs } from "@/domain/geo"
 import type { LocationData } from "../mapbox.types"
 
 /** 現在地に寄ったときのカメラ。初回と「現在地に戻る」で使う */
@@ -17,6 +17,18 @@ function centerOnPosition(
    position: LocationData,
    duration: number,
 ): void {
+   // 静止時の測位更新でカメラを動かさない。微小な移動は地図中心からの累積で判定する。
+   const center = map.getCenter()
+   if (
+      calculateDistanceMeters(
+         center.lat,
+         center.lng,
+         position.latitude,
+         position.longitude,
+      ) < 1
+   )
+      return
+
    map.easeTo({
       center: [position.longitude, position.latitude],
       duration,

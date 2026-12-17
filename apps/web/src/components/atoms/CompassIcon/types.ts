@@ -1,3 +1,5 @@
+import type { MotionValue } from "motion/react"
+
 /**
  * CompassIconコンポーネントのProps型定義
  */
@@ -7,5 +9,5 @@ export interface CompassIconProps {
    /** アイコンのサイズ（ピクセル） */
    size?: number
    /** マップのbearing（回転角度）- 北を指すために使用 */
-   mapBearing?: number
+   mapBearing: MotionValue<number>
 }

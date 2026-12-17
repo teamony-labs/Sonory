@@ -1,3 +1,5 @@
+import type { MotionValue } from "motion/react"
+
 /**
  * AppHeaderコンポーネントのProps型定義
  */
@@ -15,5 +17,5 @@ export interface AppHeaderProps {
    /** デバッグ用時間オーバーライド（時間のみ0-23） */
    debugTimeOverride?: number | null
    /** マップのbearing（回転角度） */
-   mapBearing?: number
+   mapBearing: MotionValue<number>
 }

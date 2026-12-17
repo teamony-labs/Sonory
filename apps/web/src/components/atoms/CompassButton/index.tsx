@@ -19,18 +19,16 @@ import type { CompassButtonProps } from "./types"
  * ```tsx
  * <CompassButton
  *   onClick={() => console.log('コンパスボタンがクリックされました')}
- *   mapBearing={45}
+ *   mapBearing={mapBearing}
  * />
  * ```
  */
 export function CompassButton({
    onClick,
-   mapBearing = 0,
+   mapBearing,
    className = "",
    isDarkMode = false,
 }: CompassButtonProps) {
-   const hasRotation = mapBearing !== 0
-
    const surfaceClass = isDarkMode
       ? "border-white/20 bg-white/10 text-white shadow-md shadow-black/30 hover:bg-white/15"
       : "border-black/5 bg-white/70 text-neutral-800 shadow-md hover:bg-white/80"
@@ -43,7 +41,7 @@ export function CompassButton({
          className={`relative flex h-14 w-14 touch-manipulation items-center justify-center rounded-full border backdrop-blur-md transition duration-press ease-out active:scale-97 ${surfaceClass} ${className}`}
       >
          <CompassIcon
-            className={`h-10 w-10 ${hasRotation ? "opacity-90" : "opacity-80"}`}
+            className="h-10 w-10 opacity-90"
             mapBearing={mapBearing}
          />
       </button>

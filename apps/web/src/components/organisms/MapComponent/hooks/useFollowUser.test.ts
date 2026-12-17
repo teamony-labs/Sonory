@@ -9,6 +9,7 @@ type Listener = (event: object) => void
 function createFakeMap() {
    const listeners = new Map<string, Listener>()
    const fake = {
+      getCenter: () => ({ lat: 35.68, lng: 139.7 }),
       flyTo: vi.fn<(options: object) => void>(),
       easeTo: vi.fn<(options: object) => void>(),
       isMoving: () => true,
@@ -44,6 +45,16 @@ afterEach(() => {
 })
 
 describe("useFollowUser", () => {
+   it("静止中の測位の揺れを無視し、中心から離れたら追従する", () => {
+      const { fake, map } = createFakeMap()
+      const { rerender } = renderFollow(map)
+      fake.emit("moveend")
+      rerender({ position: at(139.700005) })
+      expect(fake.easeTo).not.toHaveBeenCalled()
+      rerender({ position: at(139.700015) })
+      expect(fake.easeTo).toHaveBeenCalledOnce()
+   })
+
    it("最初の測位で現在地に寄り、以降は中心だけを動かす", () => {
       vi.useFakeTimers()
       const { fake, map } = createFakeMap()
