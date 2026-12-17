@@ -31,3 +31,16 @@ it("時間帯が変わったときだけ地図の照明を更新し、離脱後�
    vi.advanceTimersByTime(6 * 60 * 60 * 1000)
    expect(setConfigProperty).toHaveBeenCalledTimes(1)
 })
+
+it("破棄済みの地図には触れない", () => {
+   const getConfigProperty = vi.fn<() => string>(() => "day")
+   const map = {
+      _removed: true,
+      getConfigProperty,
+      setConfigProperty: vi.fn<() => void>(),
+   } as unknown as mapboxgl.Map
+   renderHook(() =>
+      useMapEnvironment({ map, mapStyleLoaded: true, debugTimeOverride: 0 }),
+   )
+   expect(getConfigProperty).not.toHaveBeenCalled()
+})
