@@ -1,6 +1,8 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 import type { APIResponse } from "@sonory/shared-types"
 import type { Env, Variables } from "../index"
+import { errorResponses } from "../lib/openapi"
+import { rateLimits } from "../middleware/rateLimit"
 import { logger } from "../utils/logger"
 
 const ServiceStatusSchema = z.object({
@@ -32,6 +34,7 @@ const startTime = Date.now()
 const healthRoute = createRoute({
    method: "get",
    path: "/",
+   middleware: [rateLimits.default],
    tags: ["Health"],
    summary: "基本ヘルスチェック",
    description: "D1 / R2 接続確認付きの基本的なヘルスチェック",
@@ -47,12 +50,14 @@ const healthRoute = createRoute({
          },
          description: "サービス状態",
       },
+      ...errorResponses(429),
    },
 })
 
 const healthDetailedRoute = createRoute({
    method: "get",
    path: "/detailed",
+   middleware: [rateLimits.default],
    tags: ["Health"],
    summary: "詳細ヘルスチェック",
    description: "D1 / R2 の詳細ヘルスチェック",
@@ -79,6 +84,7 @@ const healthDetailedRoute = createRoute({
          },
          description: "サービス異常時",
       },
+      ...errorResponses(429),
    },
 })
 
@@ -133,7 +139,7 @@ healthRoutes.openapi(healthRoute, async (c) => {
       },
    }
 
-   return c.json(response)
+   return c.json(response, 200)
 })
 
 healthRoutes.openapi(healthDetailedRoute, async (c) => {

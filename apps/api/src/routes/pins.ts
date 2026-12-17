@@ -9,7 +9,12 @@ import {
    PinAudioUrlSchema,
    SoundPinApiSchema,
 } from "@sonory/shared-types"
-import { AudioFileSchema, errorResponses } from "../lib/openapi"
+import {
+   AudioFileSchema,
+   acceptsSession,
+   errorResponses,
+   requiresSession,
+} from "../lib/openapi"
 import { optionalAuth, requireAuth } from "../middleware/auth"
 import { APIException } from "../middleware/error"
 import { rateLimits } from "../middleware/rateLimit"
@@ -33,6 +38,7 @@ const createPinRoute = createRoute({
    method: "post",
    path: "/",
    middleware: [rateLimits.createPin, requireAuth],
+   security: requiresSession,
    tags: ["Pins"],
    summary: "ピン作成",
    description: "新しい音声ピンを作成",
@@ -61,6 +67,7 @@ const uploadPinRoute = createRoute({
    method: "post",
    path: "/upload",
    middleware: [rateLimits.audioUpload, requireAuth],
+   security: requiresSession,
    tags: ["Pins"],
    summary: "音声アップロード付きピン作成",
    description: "音声ファイルをアップロードしてピンを作成",
@@ -95,6 +102,7 @@ const nearbyPinsRoute = createRoute({
    method: "get",
    path: "/nearby",
    middleware: [rateLimits.getPins, optionalAuth],
+   security: acceptsSession,
    tags: ["Pins"],
    summary: "周辺ピン取得",
    description: "指定された境界内のピンを取得",
@@ -120,6 +128,7 @@ const getAudioUrlRoute = createRoute({
    method: "get",
    path: "/{id}/audio-url",
    middleware: [rateLimits.getAudioUrl, optionalAuth],
+   security: acceptsSession,
    tags: ["Pins"],
    summary: "音声URL取得",
    description: "ピンの音声配信URLを取得",
@@ -145,6 +154,7 @@ const streamAudioRoute = createRoute({
    method: "get",
    path: "/{id}/audio",
    middleware: [rateLimits.getAudioUrl, optionalAuth],
+   security: acceptsSession,
    tags: ["Pins"],
    summary: "音声ファイル配信",
    description: "R2 に保存されたピンの音声データを配信する",
@@ -171,6 +181,7 @@ const deletePinRoute = createRoute({
    method: "delete",
    path: "/{id}",
    middleware: [rateLimits.default, requireAuth],
+   security: requiresSession,
    tags: ["Pins"],
    summary: "ピン削除",
    description: "ピンを削除",

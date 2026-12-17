@@ -12,6 +12,13 @@
       }
    ],
    "components": {
+      "securitySchemes": {
+         "sessionCookie": {
+            "type": "apiKey",
+            "in": "cookie",
+            "name": "better-auth.session_token"
+         }
+      },
       "schemas": {},
       "parameters": {}
    },
@@ -93,6 +100,54 @@
                            "required": [
                               "success",
                               "data"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "429": {
+                  "description": "レート制限超過",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
                            ]
                         }
                      }
@@ -183,6 +238,54 @@
                      }
                   }
                },
+               "429": {
+                  "description": "レート制限超過",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
                "503": {
                   "description": "サービス異常時",
                   "content": {
@@ -267,6 +370,11 @@
             ],
             "summary": "音声ファイルアップロード",
             "description": "音声ファイルを直接アップロード（FormData）",
+            "security": [
+               {
+                  "sessionCookie": []
+               }
+            ],
             "requestBody": {
                "required": true,
                "content": {
@@ -617,6 +725,11 @@
       },
       "/api/pins": {
          "post": {
+            "security": [
+               {
+                  "sessionCookie": []
+               }
+            ],
             "tags": [
                "Pins"
             ],
@@ -1261,6 +1374,11 @@
       },
       "/api/pins/upload": {
          "post": {
+            "security": [
+               {
+                  "sessionCookie": []
+               }
+            ],
             "tags": [
                "Pins"
             ],
@@ -1727,6 +1845,12 @@
       },
       "/api/pins/nearby": {
          "get": {
+            "security": [
+               {},
+               {
+                  "sessionCookie": []
+               }
+            ],
             "tags": [
                "Pins"
             ],
@@ -2148,6 +2272,12 @@
       },
       "/api/pins/{id}/audio-url": {
          "get": {
+            "security": [
+               {},
+               {
+                  "sessionCookie": []
+               }
+            ],
             "tags": [
                "Pins"
             ],
@@ -2399,6 +2529,12 @@
       },
       "/api/pins/{id}/audio": {
          "get": {
+            "security": [
+               {},
+               {
+                  "sessionCookie": []
+               }
+            ],
             "tags": [
                "Pins"
             ],
@@ -2622,6 +2758,11 @@
       },
       "/api/pins/{id}": {
          "delete": {
+            "security": [
+               {
+                  "sessionCookie": []
+               }
+            ],
             "tags": [
                "Pins"
             ],

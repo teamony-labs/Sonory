@@ -6,7 +6,11 @@ import {
 } from "@sonory/shared-types"
 import type { Context } from "hono"
 import type { Env, Variables } from "../index"
-import { AudioFileSchema, errorResponses } from "../lib/openapi"
+import {
+   AudioFileSchema,
+   errorResponses,
+   requiresSession,
+} from "../lib/openapi"
 import { requireAuth } from "../middleware/auth"
 import { APIException } from "../middleware/error"
 import { rateLimits } from "../middleware/rateLimit"
@@ -24,6 +28,7 @@ const uploadRoute = createRoute({
    summary: "音声ファイルアップロード",
    description: "音声ファイルを直接アップロード（FormData）",
    middleware: [rateLimits.audioUpload, requireAuth],
+   security: requiresSession,
    request: {
       body: {
          required: true,
