@@ -43,7 +43,7 @@
       "zustand": "^5.1.0"
    },
    "devDependencies": {
-      "@stayingupwind/adapter": "0.5.0",
+      "@stayingupwind/adapter": "0.6.0",
       "@tailwindcss/postcss": "4.3.5",
       "@testing-library/jest-dom": "6.9.1",
       "@testing-library/react": "16.3.3",
