@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react"
+import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import type mapboxgl from "mapbox-gl"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SoundPin } from "@/store/useSoundPinStore"
@@ -149,7 +149,10 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-   vi.runOnlyPendingTimers()
+   cleanup()
+   act(() => {
+      vi.runOnlyPendingTimers()
+   })
    vi.useRealTimers()
    markerContainer.remove()
 })
