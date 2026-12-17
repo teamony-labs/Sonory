@@ -5,12 +5,12 @@
 const targets = {
    staging: {
       name: "sonory-web-stg",
-      hostnames: ["s-stg.ojoxux.com"],
+      hostnames: ["stg.sonory.teamony.jp"],
       workersDev: false,
    },
    production: {
       name: "sonory-web",
-      hostnames: ["s.ojoxux.com"],
+      hostnames: ["sonory.teamony.jp"],
       workersDev: false,
    },
 } as const

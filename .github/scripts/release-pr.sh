@@ -35,7 +35,7 @@ fi
 {
    printf '対象コミット https://github.com/%s/commit/%s\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
    printf '## マージ前の確認\n\n'
-   printf '%s\n' '- [ ] [ステージングで動作を確認](https://s-stg.ojoxux.com)'
+   printf '%s\n' '- [ ] [ステージングで動作を確認](https://stg.sonory.teamony.jp)'
    if [[ -n "$migrations" ]]; then
       printf '%s\n' '- [ ] マージ後に本番 D1 へ自動適用する SQL を確認'
    fi

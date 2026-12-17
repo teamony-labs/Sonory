@@ -72,7 +72,7 @@
          "preview_urls": false,
          "routes": [
             {
-               "pattern": "s-api-stg.ojoxux.com",
+               "pattern": "api.stg.sonory.teamony.jp",
                "custom_domain": true,
             },
          ],
@@ -121,8 +121,8 @@
          ],
          "vars": {
             "ENVIRONMENT": "staging",
-            "CORS_ORIGIN": "https://s-stg.ojoxux.com",
-            "BETTER_AUTH_URL": "https://s-stg.ojoxux.com",
+            "CORS_ORIGIN": "https://stg.sonory.teamony.jp",
+            "BETTER_AUTH_URL": "https://stg.sonory.teamony.jp",
          },
       },
       "production": {
@@ -131,7 +131,7 @@
          "preview_urls": false,
          "routes": [
             {
-               "pattern": "s-api.ojoxux.com",
+               "pattern": "api.sonory.teamony.jp",
                "custom_domain": true,
             },
          ],
@@ -180,8 +180,8 @@
          ],
          "vars": {
             "ENVIRONMENT": "production",
-            "CORS_ORIGIN": "https://s.ojoxux.com",
-            "BETTER_AUTH_URL": "https://s.ojoxux.com",
+            "CORS_ORIGIN": "https://sonory.teamony.jp",
+            "BETTER_AUTH_URL": "https://sonory.teamony.jp",
          },
       },
    },
