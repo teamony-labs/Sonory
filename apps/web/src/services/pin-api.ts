@@ -95,7 +95,7 @@ export async function uploadPinWithAudio(
       metadata: JSON.stringify(metadata),
    }
    const formData = new FormData()
-   formData.append("audio", formShape.audio as Blob, "audio.webm")
+   formData.append("audio", formShape.audio, "audio.webm")
    formData.append("location", formShape.location)
    formData.append("metadata", formShape.metadata ?? "{}")
 

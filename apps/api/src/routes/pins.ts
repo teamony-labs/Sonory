@@ -1,6 +1,5 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 import {
-   ApiErrorResponseSchema,
    ApiSuccessResponseSchema,
    ApiSuccessWithMetaResponseSchema,
    CreatePinRequestSchema,
@@ -10,6 +9,7 @@ import {
    PinAudioUrlSchema,
    SoundPinApiSchema,
 } from "@sonory/shared-types"
+import { AudioFileSchema, errorResponses } from "../lib/openapi"
 import { optionalAuth, requireAuth } from "../middleware/auth"
 import { APIException } from "../middleware/error"
 import { rateLimits } from "../middleware/rateLimit"
@@ -28,25 +28,6 @@ type CreatePinRequest = Parameters<PinService["createPin"]>[0]
 const app = new OpenAPIHono<{ Bindings: Env; Variables: Variables }>({
    defaultHook: onOpenAPIValidationError,
 })
-
-const standardErrorResponses = {
-   400: {
-      content: { "application/json": { schema: ApiErrorResponseSchema } },
-      description: "リクエスト不正",
-   },
-   401: {
-      content: { "application/json": { schema: ApiErrorResponseSchema } },
-      description: "認証が必要",
-   },
-   404: {
-      content: { "application/json": { schema: ApiErrorResponseSchema } },
-      description: "対象が見つからない",
-   },
-   500: {
-      content: { "application/json": { schema: ApiErrorResponseSchema } },
-      description: "サーバーエラー",
-   },
-}
 
 const createPinRoute = createRoute({
    method: "post",
@@ -72,7 +53,7 @@ const createPinRoute = createRoute({
          },
          description: "作成されたピン",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 401, 403, 429, 500),
    },
 })
 
@@ -89,7 +70,7 @@ const uploadPinRoute = createRoute({
          content: {
             "multipart/form-data": {
                schema: z.object({
-                  audio: z.any(),
+                  audio: AudioFileSchema,
                   location: z.string(),
                   metadata: z.string().optional(),
                }),
@@ -106,7 +87,7 @@ const uploadPinRoute = createRoute({
          },
          description: "作成されたピン",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 401, 403, 429, 500),
    },
 })
 
@@ -131,7 +112,7 @@ const nearbyPinsRoute = createRoute({
          },
          description: "周辺ピン一覧",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 429, 500),
    },
 })
 
@@ -156,7 +137,7 @@ const getAudioUrlRoute = createRoute({
          },
          description: "音声の配信URL",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 404, 429, 500),
    },
 })
 
@@ -182,7 +163,7 @@ const streamAudioRoute = createRoute({
       416: {
          description: "要求されたバイト範囲が不正",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 404, 429, 500),
    },
 })
 
@@ -209,7 +190,7 @@ const deletePinRoute = createRoute({
          },
          description: "削除結果",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 401, 403, 404, 429, 500),
    },
 })
 
@@ -233,21 +214,11 @@ app.openapi(uploadPinRoute, async (c) => {
    const audioService = new AudioService(c)
 
    try {
-      const formData = c.req.valid("form") as {
-         audio?: File | string
-         location?: string
-         metadata?: string
-      }
-      const audioFile = formData.audio as unknown as File
-      const locationStr = formData.location
-      const metadataStr = formData.metadata
-
-      if (!audioFile || !(audioFile instanceof File)) {
-         throw new APIException(
-            ERROR_CODES.INVALID_AUDIO_FORMAT,
-            "音声ファイルが必要です",
-         )
-      }
+      const {
+         audio: audioFile,
+         location: locationStr,
+         metadata: metadataStr,
+      } = c.req.valid("form")
 
       if (!locationStr) {
          throw new APIException(
