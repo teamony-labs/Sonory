@@ -18,7 +18,8 @@ export function useMapEnvironment({
    debugTimeOverride,
 }: UseMapLightingProps): UseMapLightingReturn {
    const updateLightingAndShadows = useCallback(() => {
-      if (!map || !mapStyleLoaded) return
+      // Fast Refresh で effect が一斉に再実行されると、破棄済みの地図がここに届く
+      if (!map || !mapStyleLoaded || map._removed) return
 
       const preset = getLightPreset(debugTimeOverride ?? new Date().getHours())
       if (map.getConfigProperty("basemap", "lightPreset") !== preset) {
