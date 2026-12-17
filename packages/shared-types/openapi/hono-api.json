@@ -275,9 +275,13 @@
                         "type": "object",
                         "properties": {
                            "audio": {
-                              "nullable": true
+                              "type": "string",
+                              "format": "binary"
                            }
-                        }
+                        },
+                        "required": [
+                           "audio"
+                        ]
                      }
                   }
                }
@@ -370,6 +374,150 @@
                },
                "400": {
                   "description": "リクエスト不正",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "401": {
+                  "description": "認証が必要",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "403": {
+                  "description": "操作が許可されていない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "429": {
+                  "description": "レート制限超過",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -964,8 +1112,56 @@
                      }
                   }
                },
-               "404": {
-                  "description": "対象が見つからない",
+               "403": {
+                  "description": "操作が許可されていない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "429": {
+                  "description": "レート制限超過",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -1078,7 +1274,8 @@
                         "type": "object",
                         "properties": {
                            "audio": {
-                              "nullable": true
+                              "type": "string",
+                              "format": "binary"
                            },
                            "location": {
                               "type": "string"
@@ -1088,6 +1285,7 @@
                            }
                         },
                         "required": [
+                           "audio",
                            "location"
                         ]
                      }
@@ -1380,8 +1578,56 @@
                      }
                   }
                },
-               "404": {
-                  "description": "対象が見つからない",
+               "403": {
+                  "description": "操作が許可されていない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "429": {
+                  "description": "レート制限超過",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -1801,56 +2047,8 @@
                      }
                   }
                },
-               "401": {
-                  "description": "認証が必要",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
-               "404": {
-                  "description": "対象が見つからない",
+               "429": {
+                  "description": "レート制限超過",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -2052,8 +2250,8 @@
                      }
                   }
                },
-               "401": {
-                  "description": "認証が必要",
+               "404": {
+                  "description": "対象が見つからない",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -2100,8 +2298,8 @@
                      }
                   }
                },
-               "404": {
-                  "description": "対象が見つからない",
+               "429": {
+                  "description": "レート制限超過",
                   "content": {
                      "application/json": {
                         "schema": {
@@ -2272,54 +2470,6 @@
                      }
                   }
                },
-               "401": {
-                  "description": "認証が必要",
-                  "content": {
-                     "application/json": {
-                        "schema": {
-                           "type": "object",
-                           "properties": {
-                              "success": {
-                                 "type": "boolean",
-                                 "enum": [
-                                    false
-                                 ]
-                              },
-                              "error": {
-                                 "type": "object",
-                                 "properties": {
-                                    "code": {
-                                       "type": "string"
-                                    },
-                                    "message": {
-                                       "type": "string"
-                                    },
-                                    "details": {
-                                       "nullable": true
-                                    },
-                                    "timestamp": {
-                                       "type": "string"
-                                    },
-                                    "requestId": {
-                                       "type": "string"
-                                    }
-                                 },
-                                 "required": [
-                                    "code",
-                                    "message",
-                                    "timestamp",
-                                    "requestId"
-                                 ]
-                              }
-                           },
-                           "required": [
-                              "success",
-                              "error"
-                           ]
-                        }
-                     }
-                  }
-               },
                "404": {
                   "description": "対象が見つからない",
                   "content": {
@@ -2370,6 +2520,54 @@
                },
                "416": {
                   "description": "要求されたバイト範囲が不正"
+               },
+               "429": {
+                  "description": "レート制限超過",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
                },
                "500": {
                   "description": "サーバーエラー",
@@ -2569,8 +2767,104 @@
                      }
                   }
                },
+               "403": {
+                  "description": "操作が許可されていない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
                "404": {
                   "description": "対象が見つからない",
+                  "content": {
+                     "application/json": {
+                        "schema": {
+                           "type": "object",
+                           "properties": {
+                              "success": {
+                                 "type": "boolean",
+                                 "enum": [
+                                    false
+                                 ]
+                              },
+                              "error": {
+                                 "type": "object",
+                                 "properties": {
+                                    "code": {
+                                       "type": "string"
+                                    },
+                                    "message": {
+                                       "type": "string"
+                                    },
+                                    "details": {
+                                       "nullable": true
+                                    },
+                                    "timestamp": {
+                                       "type": "string"
+                                    },
+                                    "requestId": {
+                                       "type": "string"
+                                    }
+                                 },
+                                 "required": [
+                                    "code",
+                                    "message",
+                                    "timestamp",
+                                    "requestId"
+                                 ]
+                              }
+                           },
+                           "required": [
+                              "success",
+                              "error"
+                           ]
+                        }
+                     }
+                  }
+               },
+               "429": {
+                  "description": "レート制限超過",
                   "content": {
                      "application/json": {
                         "schema": {

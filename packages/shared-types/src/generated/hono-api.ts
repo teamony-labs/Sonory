@@ -162,7 +162,8 @@ export interface paths {
          requestBody: {
             content: {
                "multipart/form-data": {
-                  audio?: unknown
+                  /** Format: binary */
+                  audio: Blob
                }
             }
          }
@@ -203,6 +204,63 @@ export interface paths {
             }
             /** @description リクエスト不正 */
             400: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 認証が必要 */
+            401: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description 操作が許可されていない */
+            403: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description レート制限超過 */
+            429: {
                headers: {
                   [name: string]: unknown
                }
@@ -418,8 +476,27 @@ export interface paths {
                   }
                }
             }
-            /** @description 対象が見つからない */
-            404: {
+            /** @description 操作が許可されていない */
+            403: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description レート制限超過 */
+            429: {
                headers: {
                   [name: string]: unknown
                }
@@ -487,7 +564,8 @@ export interface paths {
          requestBody: {
             content: {
                "multipart/form-data": {
-                  audio?: unknown
+                  /** Format: binary */
+                  audio: Blob
                   location: string
                   metadata?: string
                }
@@ -591,8 +669,27 @@ export interface paths {
                   }
                }
             }
-            /** @description 対象が見つからない */
-            404: {
+            /** @description 操作が許可されていない */
+            403: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description レート制限超過 */
+            429: {
                headers: {
                   [name: string]: unknown
                }
@@ -745,27 +842,8 @@ export interface paths {
                   }
                }
             }
-            /** @description 認証が必要 */
-            401: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
-            /** @description 対象が見つからない */
-            404: {
+            /** @description レート制限超過 */
+            429: {
                headers: {
                   [name: string]: unknown
                }
@@ -869,8 +947,8 @@ export interface paths {
                   }
                }
             }
-            /** @description 認証が必要 */
-            401: {
+            /** @description 対象が見つからない */
+            404: {
                headers: {
                   [name: string]: unknown
                }
@@ -888,8 +966,8 @@ export interface paths {
                   }
                }
             }
-            /** @description 対象が見つからない */
-            404: {
+            /** @description レート制限超過 */
+            429: {
                headers: {
                   [name: string]: unknown
                }
@@ -991,25 +1069,6 @@ export interface paths {
                   }
                }
             }
-            /** @description 認証が必要 */
-            401: {
-               headers: {
-                  [name: string]: unknown
-               }
-               content: {
-                  "application/json": {
-                     /** @enum {boolean} */
-                     success: false
-                     error: {
-                        code: string
-                        message: string
-                        details?: unknown
-                        timestamp: string
-                        requestId: string
-                     }
-                  }
-               }
-            }
             /** @description 対象が見つからない */
             404: {
                headers: {
@@ -1035,6 +1094,25 @@ export interface paths {
                   [name: string]: unknown
                }
                content?: never
+            }
+            /** @description レート制限超過 */
+            429: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
             }
             /** @description サーバーエラー */
             500: {
@@ -1143,8 +1221,46 @@ export interface paths {
                   }
                }
             }
+            /** @description 操作が許可されていない */
+            403: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
             /** @description 対象が見つからない */
             404: {
+               headers: {
+                  [name: string]: unknown
+               }
+               content: {
+                  "application/json": {
+                     /** @enum {boolean} */
+                     success: false
+                     error: {
+                        code: string
+                        message: string
+                        details?: unknown
+                        timestamp: string
+                        requestId: string
+                     }
+                  }
+               }
+            }
+            /** @description レート制限超過 */
+            429: {
                headers: {
                   [name: string]: unknown
                }

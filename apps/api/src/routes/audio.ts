@@ -1,12 +1,12 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 import {
-   ApiErrorResponseSchema,
    ApiSuccessResponseSchema,
    AudioUploadResultSchema,
    ERROR_CODES,
 } from "@sonory/shared-types"
 import type { Context } from "hono"
 import type { Env, Variables } from "../index"
+import { AudioFileSchema, errorResponses } from "../lib/openapi"
 import { requireAuth } from "../middleware/auth"
 import { APIException } from "../middleware/error"
 import { rateLimits } from "../middleware/rateLimit"
@@ -16,17 +16,6 @@ import { AudioService } from "../services/audio.service"
 const app = new OpenAPIHono<{ Bindings: Env; Variables: Variables }>({
    defaultHook: onOpenAPIValidationError,
 })
-
-const standardErrorResponses = {
-   400: {
-      content: { "application/json": { schema: ApiErrorResponseSchema } },
-      description: "リクエスト不正",
-   },
-   500: {
-      content: { "application/json": { schema: ApiErrorResponseSchema } },
-      description: "サーバーエラー",
-   },
-}
 
 const uploadRoute = createRoute({
    method: "post",
@@ -41,7 +30,7 @@ const uploadRoute = createRoute({
          content: {
             "multipart/form-data": {
                schema: z.object({
-                  audio: z.any(),
+                  audio: AudioFileSchema,
                }),
             },
          },
@@ -56,7 +45,7 @@ const uploadRoute = createRoute({
          },
          description: "アップロード結果",
       },
-      ...standardErrorResponses,
+      ...errorResponses(400, 401, 403, 429, 500),
    },
 })
 
@@ -66,23 +55,7 @@ app.openapi(uploadRoute, async (c) => {
    )
 
    try {
-      const formData = c.req.valid("form") as {
-         audio?: File | string
-      }
-      const fileEntry = formData.audio
-
-      const file =
-         fileEntry && typeof fileEntry === "object" && "name" in fileEntry
-            ? (fileEntry as File)
-            : null
-
-      if (!file) {
-         throw new APIException(
-            ERROR_CODES.INVALID_AUDIO_FORMAT,
-            "Audio file is required",
-            400,
-         )
-      }
+      const file = c.req.valid("form").audio
 
       if (file.size === 0) {
          throw new APIException(
