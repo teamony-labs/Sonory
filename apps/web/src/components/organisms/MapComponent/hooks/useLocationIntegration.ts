@@ -9,6 +9,7 @@
 import type mapboxgl from "mapbox-gl"
 import { useCallback, useState } from "react"
 import type { LocationData } from "../mapbox.types"
+import { toLocationData } from "../utils/functional"
 import { dismissLocationError, showLocationError } from "./locationToast"
 
 export type UseMapGeolocationProps = {
@@ -86,13 +87,7 @@ export function useLocationIntegration({
             navigator.geolocation.getCurrentPosition(
                (position) => {
                   dismissLocationError()
-                  const newPosition: LocationData = {
-                     latitude: position.coords.latitude,
-                     longitude: position.coords.longitude,
-                     accuracy: position.coords.accuracy,
-                     timestamp: position.timestamp,
-                  }
-                  setMapboxPosition(newPosition)
+                  setMapboxPosition(toLocationData(position))
                },
                (error) => {
                   if (fallbackLevel === 1 && error.code === 3) {

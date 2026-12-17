@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { calculateDistanceMeters } from "@/domain/geo"
+import { toLocationData } from "../utils/functional"
 import { dismissLocationError, showLocationError } from "./locationToast"
 
 type Position = {
@@ -14,10 +15,24 @@ type GeolocationInstance = {
    subscribers: Set<(position: Position | null) => void>
    watchId: number | null
    error: GeolocationPositionError | null
+   highAccuracy: boolean
 }
 
 // シングルトンインスタンス
 let geolocationInstance: GeolocationInstance | null = null
+
+const HIGH_ACCURACY_OPTIONS: PositionOptions = {
+   enableHighAccuracy: true,
+   maximumAge: 0,
+   timeout: 27000,
+}
+
+// GPS の無い Mac は高精度の測位に失敗し続けるため、Wi-Fi の測位やキャッシュに落とす
+const LOW_ACCURACY_OPTIONS: PositionOptions = {
+   enableHighAccuracy: false,
+   maximumAge: 300000,
+   timeout: 27000,
+}
 
 // 位置情報の更新条件。止まっているときの GPS の揺れだけを捨て、歩く程度の移動は毎回反映する
 const UPDATE_CONDITIONS = {
@@ -78,6 +93,7 @@ export function useBrowserGeolocation(): {
             subscribers: new Set(),
             watchId: null,
             error: null,
+            highAccuracy: true,
          }
 
          const instance = geolocationInstance
@@ -90,12 +106,7 @@ export function useBrowserGeolocation(): {
                instance.error = null
                dismissLocationError()
             }
-            const newPos: Position = {
-               latitude: geo.coords.latitude,
-               longitude: geo.coords.longitude,
-               accuracy: geo.coords.accuracy,
-               timestamp: geo.timestamp,
-            }
+            const newPos: Position = toLocationData(geo)
 
             if (shouldUpdatePosition(geolocationInstance.position, newPos)) {
                geolocationInstance.position = newPos
@@ -108,32 +119,36 @@ export function useBrowserGeolocation(): {
          // エラー時のコールバック
          const handleError = (err: GeolocationPositionError) => {
             if (geolocationInstance !== instance) return
+            // 止まっている端末は監視が周期的にタイムアウトし、Mac は一時的に測位不能も返す。
+            // どちらも監視は続くので、位置が取れているなら知らせない
+            if (err.code !== 1 && instance.position) return
+            if (err.code !== 1 && instance.highAccuracy) {
+               startWatch(false)
+               return
+            }
             if (instance.error?.code === err.code) return
             instance.error = err
-            showLocationError(err.code, startWatch)
+            showLocationError(err.code, () => startWatch())
          }
 
          // 位置情報の監視を開始
-         function startWatch(): void {
+         function startWatch(highAccuracy = true): void {
             if (geolocationInstance !== instance) return
             if (instance.watchId !== null) {
                navigator.geolocation.clearWatch(instance.watchId)
             }
             instance.error = null
+            instance.highAccuracy = highAccuracy
             instance.watchId = navigator.geolocation.watchPosition(
                handleSuccess,
                handleError,
-               {
-                  enableHighAccuracy: true,
-                  maximumAge: 0,
-                  timeout: 27000,
-               },
+               highAccuracy ? HIGH_ACCURACY_OPTIONS : LOW_ACCURACY_OPTIONS,
             )
          }
          if (navigator.geolocation) {
             startWatch()
          } else {
-            showLocationError(2, startWatch)
+            showLocationError(2, () => startWatch())
          }
       }
 
