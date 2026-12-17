@@ -26,7 +26,11 @@ import type {
    UseMapComponentProps,
    UseMapComponentReturn,
 } from "./types"
-import { isValidPosition, selectBestPosition } from "./utils/functional"
+import {
+   isValidPosition,
+   selectBestPosition,
+   toLocationData,
+} from "./utils/functional"
 import {
    getInitialCamera,
    LAST_POSITION_STORAGE_KEY,
@@ -287,13 +291,7 @@ export function useMapComponent({
 
          // Geolocationコントロールのイベント
          geolocateControl.on("geolocate", (e) => {
-            const newPosition = {
-               latitude: e.coords.latitude,
-               longitude: e.coords.longitude,
-               accuracy: e.coords.accuracy,
-               timestamp: e.timestamp,
-            }
-            savePosition(newPosition)
+            savePosition(toLocationData(e))
          })
 
          geolocateControl.on("trackuserlocationstart", () => {
