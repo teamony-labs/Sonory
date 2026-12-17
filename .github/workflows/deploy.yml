@@ -32,15 +32,15 @@ jobs:
             shell: bash
       environment:
          name: ${{ inputs.target }}
-         url: ${{ inputs.target == 'production' && 'https://s.ojoxux.com' || 'https://s-stg.ojoxux.com' }}
+         url: ${{ inputs.target == 'production' && 'https://sonory.teamony.jp' || 'https://stg.sonory.teamony.jp' }}
       concurrency:
          group: cloudflare-${{ inputs.target }}
          cancel-in-progress: false
       env:
          TARGET: ${{ inputs.target }}
          DEPLOY_SHA: ${{ inputs.commit }}
-         NEXT_PUBLIC_API_URL: ${{ inputs.target == 'production' && 'https://s-api.ojoxux.com' || 'https://s-api-stg.ojoxux.com' }}
-         NEXT_PUBLIC_SITE_URL: ${{ inputs.target == 'production' && 'https://s.ojoxux.com' || 'https://s-stg.ojoxux.com' }}
+         NEXT_PUBLIC_API_URL: ${{ inputs.target == 'production' && 'https://api.sonory.teamony.jp' || 'https://api.stg.sonory.teamony.jp' }}
+         NEXT_PUBLIC_SITE_URL: ${{ inputs.target == 'production' && 'https://sonory.teamony.jp' || 'https://stg.sonory.teamony.jp' }}
       steps:
          - name: Checkout verified commit
            uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

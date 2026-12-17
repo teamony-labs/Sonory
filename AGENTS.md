@@ -220,10 +220,10 @@ task dev        # API :8787 + Web :3000 (Upwind)
 
 ## デプロイ
 
-| 対象 | コマンド                                                 | 先                                          |
-| ---- | -------------------------------------------------------- | ------------------------------------------- |
-| API  | `task deploy:staging` / `task deploy:production`         | `s-api-stg.ojoxux.com` / `s-api.ojoxux.com` |
-| Web  | `task deploy:web:staging` / `task deploy:web:production` | `s-stg.ojoxux.com` / `s.ojoxux.com`         |
+| 対象 | コマンド                                                 | 先                                                     |
+| ---- | -------------------------------------------------------- | ------------------------------------------------------ |
+| API  | `task deploy:staging` / `task deploy:production`         | `api.stg.sonory.teamony.jp` / `api.sonory.teamony.jp`  |
+| Web  | `task deploy:web:staging` / `task deploy:web:production` | `stg.sonory.teamony.jp` / `sonory.teamony.jp`          |
 
 - Web は `upwind deploy` で Cloudflare Workers に置く。`task deploy:web:*` の前に `apps/web/.env.deploy.<env>` を `.env.deploy.example` から作る
 - 独自ドメインは Cloudflare で `<name>-edge` の Worker に Custom Domain として手で付け、`apps/web/upwind.config.ts` の `hostnames` にも書く
