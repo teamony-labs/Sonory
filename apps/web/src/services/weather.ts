@@ -5,7 +5,6 @@
  */
 
 import type { WeatherData } from "@sonory/shared-types"
-import { type ApiClient, defaultApiClient } from "./api-client"
 
 const WEATHER_CONDITIONS: Readonly<Record<number, string>> = {
    0: "晴れ",
@@ -42,24 +41,34 @@ interface OpenMeteoResponse {
    }
 }
 
+const WEATHER_TIMEOUT_MS = 3000
+
 /**
  * Open-Meteo APIから天気情報を取得
  *
  * @param lat - 緯度
  * @param lng - 経度
- * @param client - APIクライアント（テスト時に差し替え可能）
+ * @param fetchFn - fetch 実装（テスト時に差し替え可能）
  * @returns 天気データ（取得失敗時はundefined）
  */
 export async function fetchWeatherData(
    lat: number,
    lng: number,
-   client: ApiClient = defaultApiClient,
+   fetchFn: typeof fetch = globalThis.fetch,
 ): Promise<WeatherData | undefined> {
    try {
-      const data = await client.get<OpenMeteoResponse>(
+      const response = await fetchFn(
          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true&timezone=auto`,
+         {
+            credentials: "omit",
+            signal: AbortSignal.timeout(WEATHER_TIMEOUT_MS),
+         },
       )
+      if (!response.ok) {
+         return undefined
+      }
 
+      const data = (await response.json()) as OpenMeteoResponse
       if (data.current_weather) {
          return {
             temperature: data.current_weather.temperature,

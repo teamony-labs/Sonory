@@ -137,7 +137,7 @@ export const useSoundPinStore = create<SoundPinState>((set) => ({
          const now = new Date()
          const timeTag = generateTimeTag(now)
          const primaryResult = analysisResult[0]
-         const weatherData = await fetchWeatherData(
+         const weatherPromise = fetchWeatherData(
             location.latitude,
             location.longitude,
          )
@@ -148,7 +148,7 @@ export const useSoundPinStore = create<SoundPinState>((set) => ({
             analysisResult,
             primaryResult,
             timeTag,
-            weatherData,
+            undefined,
             duration,
             now,
          )
@@ -157,6 +157,8 @@ export const useSoundPinStore = create<SoundPinState>((set) => ({
             tempPins: [...state.tempPins, tempPin],
             lastCreatedPinId: tempPin.id,
          }))
+
+         const weatherData = await weatherPromise
 
          const apiParams = {
             location: {
