@@ -1,15 +1,15 @@
-/// <reference types="vite/client" />
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-/**
- * ルート定義ファイルの中身をビルド時に文字列として取り込む。
- * vitest の environment は miniflare のため node:fs は使えない。
- */
-const sources = import.meta.glob("./*.ts", {
-   query: "?raw",
-   import: "default",
-   eager: true,
-}) as Record<string, string>
+const sources = Object.fromEntries(
+   readdirSync(import.meta.dirname)
+      .filter((file) => file.endsWith(".ts"))
+      .map((file) => [
+         file,
+         readFileSync(join(import.meta.dirname, file), "utf8"),
+      ]),
+)
 
 /** 書き込み系とみなすメソッド */
 const WRITE_METHODS = ["post", "put", "delete", "patch"]
