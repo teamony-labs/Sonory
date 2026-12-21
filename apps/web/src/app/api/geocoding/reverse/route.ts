@@ -27,7 +27,11 @@ interface CachedResult {
       city?: string
       town?: string
       village?: string
+      municipality?: string
+      city_district?: string
+      suburb?: string
       county?: string
+      province?: string
       state?: string
       country?: string
    }
@@ -37,7 +41,7 @@ interface CachedResult {
 
 const memoryCache = new Map<string, { data: CachedResult; timestamp: number }>()
 const CACHE_DURATION = 48 * 60 * 60 * 1000
-const REQUEST_TIMEOUT = 1500
+const REQUEST_TIMEOUT = 5000
 
 /**
  * 座標を粗く丸めてキャッシュキーを生成（キャッシュヒット率最大化）
@@ -79,7 +83,11 @@ interface LocationData {
       city?: string
       town?: string
       village?: string
+      municipality?: string
+      city_district?: string
+      suburb?: string
       county?: string
+      province?: string
       state?: string
       country?: string
    }
@@ -93,7 +101,7 @@ async function fetchLocationData(
    latitude: number,
    longitude: number,
    lang: string,
-): Promise<LocationData> {
+): Promise<LocationData | null> {
    // 1. OpenStreetMap Nominatim（メイン）
    try {
       const nominatimUrl = new URL(
@@ -165,13 +173,12 @@ async function fetchLocationData(
       }
    } catch {}
 
-   // 3. フォールバック: 軽量な地域推定
-   return {
-      address: {
-         country: "Unknown",
-      },
-      display_name: "Unknown Location",
-   }
+   // 両方失敗。失敗結果はキャッシュせず、次のリクエストで取り直す
+   return null
+}
+
+function getFallbackLabel(lang: string): string {
+   return lang.startsWith("ja") ? "不明な地域" : "Unknown Location"
 }
 
 /**
@@ -230,7 +237,10 @@ function formatLocationResult(
    data: LocationData,
    latitude: number,
    longitude: number,
+   lang: string,
 ): CachedResult {
+   const fallbackLabel = getFallbackLabel(lang)
+
    return {
       latitude,
       longitude,
@@ -240,10 +250,14 @@ function formatLocationResult(
          data.address?.city ||
          data.address?.town ||
          data.address?.village ||
+         data.address?.municipality ||
+         data.address?.city_district ||
+         data.address?.suburb ||
          data.address?.county ||
+         data.address?.province ||
          data.address?.state ||
          data.address?.country ||
-         "Unknown Location",
+         fallbackLabel,
    }
 }
 
@@ -279,14 +293,15 @@ function createTimeoutFallbackResponse(
             request.nextUrl.searchParams.get("lon") || "0",
          ),
          address: {},
-         displayName: "Location",
-         locationName: "Unknown Location",
+         displayName: "",
+         locationName: getFallbackLabel(
+            request.nextUrl.searchParams.get("lang") || "ja",
+         ),
       },
       {
          status: 200,
          headers: {
-            "Cache-Control":
-               "public, s-maxage=3600, stale-while-revalidate=7200",
+            "Cache-Control": "no-store",
             "X-Cache": "TIMEOUT-FALLBACK",
          },
       },
@@ -300,7 +315,7 @@ export async function GET(
       const { searchParams } = new URL(request.url)
       const lat = searchParams.get("lat")
       const lon = searchParams.get("lon")
-      const lang = searchParams.get("lang") || "en"
+      const lang = searchParams.get("lang") || "ja"
 
       // パラメータの検証
       const validation = validateParameters(lat, lon)
@@ -323,8 +338,26 @@ export async function GET(
       // APIから取得
       const data = await fetchLocationData(latitude, longitude, lang)
 
+      if (!data) {
+         return NextResponse.json(
+            {
+               latitude,
+               longitude,
+               address: {},
+               displayName: "",
+               locationName: getFallbackLabel(lang),
+            },
+            {
+               headers: {
+                  "Cache-Control": "no-store",
+                  "X-Cache": "FAILED",
+               },
+            },
+         )
+      }
+
       // レスポンスデータの構造化
-      const result = formatLocationResult(data, latitude, longitude)
+      const result = formatLocationResult(data, latitude, longitude, lang)
 
       // メモリキャッシュに保存
       memoryCache.set(cacheKey, { data: result, timestamp: now })

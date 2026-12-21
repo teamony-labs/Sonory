@@ -1,14 +1,19 @@
 import type { Metadata, Viewport } from "next"
-import localFont from "next/font/local"
+import { Lexend, Noto_Sans_JP } from "next/font/google"
 import { Toaster } from "@/components/atoms/Toaster"
 import "./globals.css"
 import { Providers } from "./providers"
 
-const arialRoundedMTPro = localFont({
-   src: "../../public/fonts/Arial-Rounded-MT-Pro-Bold.woff2",
-   weight: "700",
-   style: "normal",
-   variable: "--font-arial-rounded-mt-pro",
+const lexend = Lexend({
+   subsets: ["latin"],
+   variable: "--font-lexend",
+   display: "swap",
+   adjustFontFallback: false,
+})
+
+const notoSansJP = Noto_Sans_JP({
+   preload: false,
+   variable: "--font-noto-sans-jp",
    display: "swap",
 })
 
@@ -115,7 +120,7 @@ export default function RootLayout({
             <script type="application/ld+json">{jsonLd}</script>
          </head>
          <body
-            className={`${arialRoundedMTPro.variable} touch-manipulation antialiased`}
+            className={`${lexend.variable} ${notoSansJP.variable} touch-manipulation antialiased`}
          >
             <Providers>{children}</Providers>
             <Toaster />

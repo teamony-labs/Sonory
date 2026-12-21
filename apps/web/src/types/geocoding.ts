@@ -7,7 +7,7 @@ export interface ReverseGeocodingRequest {
    lat: number
    /** 経度 */
    lon: number
-   /** 言語コード（デフォルト: en） */
+   /** 言語コード（デフォルト: ja） */
    lang?: string
 }
 
@@ -21,7 +21,11 @@ export interface ReverseGeocodingResponse {
       city?: string
       town?: string
       village?: string
+      municipality?: string
+      city_district?: string
+      suburb?: string
       county?: string
+      province?: string
       state?: string
       country?: string
       [key: string]: string | undefined

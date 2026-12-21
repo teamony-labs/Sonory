@@ -37,7 +37,7 @@ const LocationDisplayComponent = function LocationDisplay({
 
    // クエリキーを安定化
    const queryKey = useMemo(
-      () => ["location", roundedLat, roundedLon],
+      () => ["location", "ja", roundedLat, roundedLon],
       [roundedLat, roundedLon],
    )
 
@@ -46,7 +46,7 @@ const LocationDisplayComponent = function LocationDisplay({
       if (!latitude || !longitude) return ""
 
       const response = await fetch(
-         `/api/geocoding/reverse?lat=${latitude}&lon=${longitude}&lang=en`,
+         `/api/geocoding/reverse?lat=${latitude}&lon=${longitude}&lang=ja`,
          {
             headers: {
                Accept: "application/json",
@@ -88,12 +88,12 @@ const LocationDisplayComponent = function LocationDisplay({
       gcTime: 4 * 60 * 60 * 1000,
       // 座標が有効な場合のみクエリを実行
       enabled,
-      // エラー時の再試行を無効化
-      retry: false,
+      // 一時的な失敗は数回だけ自動で取り直す
+      retry: 2,
       // 各種自動再取得を無効化
       refetchOnWindowFocus: false,
       refetchOnMount: false,
-      refetchOnReconnect: false,
+      refetchOnReconnect: true,
       // ネットワークモード
       networkMode: "online",
    })
@@ -101,6 +101,8 @@ const LocationDisplayComponent = function LocationDisplay({
    const textColorClass = isDarkTime ? "text-white" : "text-neutral-900"
    const borderColorClass = isDarkTime ? "border-white" : "border-neutral-900"
    const mutedColorClass = isDarkTime ? "text-white/50" : "text-neutral-500"
+   const skeletonColorClass = isDarkTime ? "bg-white/15" : "bg-neutral-900/10"
+   const displayName = isError || !locationName ? "不明な地域" : locationName
 
    // 位置情報がない場合は何も表示しない
    const hasValidPosition = useMemo(
@@ -114,26 +116,31 @@ const LocationDisplayComponent = function LocationDisplay({
 
    return (
       <div className={`relative ${className}`}>
-         <div
-            className={`transition-opacity duration-menu ease-out ${isLoading ? "opacity-50" : "opacity-100"}`}
-         >
+         <div className="transition-opacity duration-menu ease-out">
             {isLoading ? (
-               <div className="flex items-center gap-3">
-                  <div
-                     className={`h-3 w-3 animate-pulse rounded-full ${isDarkTime ? "bg-white/50" : "bg-neutral-400"}`}
-                  />
-                  <span
-                     className={`font-bold text-5xl tracking-tight ${isDarkTime ? "text-white/50" : "text-neutral-400"}`}
-                  >
-                     Loading
-                  </span>
+               <div
+                  role="status"
+                  aria-label="地名を取得中"
+                  className="animate-pulse"
+               >
+                  <div className="inline-block">
+                     <div
+                        className={`h-12 w-40 rounded-lg sm:h-14 sm:w-52 ${skeletonColorClass}`}
+                     />
+                     <div
+                        className={`mt-2.5 h-0.5 w-full rounded-full ${skeletonColorClass}`}
+                     />
+                     <div
+                        className={`mt-3 h-4 w-44 rounded ${skeletonColorClass}`}
+                     />
+                  </div>
                </div>
             ) : (
                <div className="inline-block">
                   <h2
-                     className={`font-bold text-6xl tracking-tight ${textColorClass} pb-2 leading-none ${isError ? "text-warn-500" : ""}`}
+                     className={`font-bold text-5xl tracking-tight sm:text-6xl ${textColorClass} pb-2.5 leading-none`}
                   >
-                     {locationName}
+                     {displayName}
                   </h2>
                   <div
                      className={`h-0.5 w-full ${borderColorClass} border-b-2`}
@@ -142,11 +149,6 @@ const LocationDisplayComponent = function LocationDisplay({
                      className={`mt-3 font-bold text-sm tracking-wide ${mutedColorClass}`}
                   >
                      {latitude?.toFixed(4)}° N, {longitude?.toFixed(4)}° E
-                     {isError && (
-                        <span className="ml-2 text-xs text-warn-500">
-                           (位置情報取得エラー)
-                        </span>
-                     )}
                   </p>
                </div>
             )}
