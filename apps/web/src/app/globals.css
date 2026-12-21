@@ -30,7 +30,7 @@
 @theme inline {
    --color-background: var(--background);
    --color-foreground: var(--foreground);
-   --font-arial-rounded-mt-pro: var(--font-arial-rounded-mt-pro);
+   --font-sans: var(--font-lexend), var(--font-noto-sans-jp), sans-serif;
 
    --color-accent-300: var(--color-blue-300);
    --color-accent-400: var(--color-blue-400);
@@ -79,7 +79,7 @@
 body {
    background: var(--background);
    color: var(--foreground);
-   font-family: var(--font-arial-rounded-mt-pro), Arial, Helvetica, sans-serif;
+   font-family: var(--font-lexend), var(--font-noto-sans-jp), sans-serif;
 }
 
 /* アクセシビリティ: モーション軽減設定を尊重 */
