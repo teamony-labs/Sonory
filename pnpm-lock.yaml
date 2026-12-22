@@ -256,7 +256,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared-types
       '@tanstack/react-query':
-        specifier: ^5.108.8
+        specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       better-auth:
         specifier: ^1.7.30
