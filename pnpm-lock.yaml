@@ -308,8 +308,8 @@ importers:
         version: 5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@stayingupwind/adapter':
-        specifier: 0.6.0
-        version: 0.6.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 0.7.0
+        version: 0.7.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tailwindcss/postcss':
         specifier: 4.3.5
         version: 4.3.5
@@ -1210,8 +1210,8 @@ packages:
   '@next/env@16.5.3':
     resolution: {integrity: sha512-nbG6LWUHzmaOmclRdHMWDlSUXqnCcYGlnDjSWCWt5YeuKNsRec3GQaBuG6mdK1lDYPnGTm6eurl7qbI4rwadwA==}
 
-  '@next/routing@16.5.1':
-    resolution: {integrity: sha512-D77fnDmeMVjY/Rrpv+Mew6eAdbkg5bjqnV4iPs2x5nPOWB+lW/KvjxrjexAmqL/RNK/IZcNmFn+Bm6M6y/3zRw==}
+  '@next/routing@16.5.3':
+    resolution: {integrity: sha512-dFnrzpv8hkti5FL6tQU/ZPRq8UAC4V1EWGlLY+CFbbogvVMOzagDoZGO/DzwdDCGb27oMsHJwiYzYygqByn70Q==}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     resolution: {integrity: sha512-eLmNqQUXb15/Rxdax/VJAgumutFqlSs5pcWYFYv/34UXaI9uTaguhBcPCkSlJWzrpmtLhDWR/iF86efmmcglJA==}
@@ -2116,8 +2116,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stayingupwind/adapter@0.6.0':
-    resolution: {integrity: sha512-da0tgxTSuHEw7xTl0N2MylstZAMGF231BPzJv0fCr77oWyn/HWnaTGf2KpFlWaOeVYGeurFVqRjiKbZrf0NKEg==}
+  '@stayingupwind/adapter@0.7.0':
+    resolution: {integrity: sha512-VA0xDmili8Ry0iN7rEzYRpGhbkfI1Kj+zTsp/z+nWrs7dXYmPiZgdidSZxqzHUCV1RGHPO4uP59x5j/A/dQvig==}
     engines: {node: '>=24'}
     peerDependencies:
       next: '>=16.2.0 <17'
@@ -2125,8 +2125,11 @@ packages:
   '@stayingupwind/core@0.6.0':
     resolution: {integrity: sha512-B0z4WrwjstKQIn5BGhqBUKcXiH+Nkv/1uID6/Ywrd/aGrlXNt7xiRjNm1WeTQfRWojOImEFE762EenRLU624/g==}
 
-  '@stayingupwind/runtime@0.6.0':
-    resolution: {integrity: sha512-GcAaMyTll+Sm35R9bMO5E9/tB3uMESE+w5XKdp3XiY8Ye9GdctQ1XiO7r0INoyTQUzkwqYoXuoXTCXMMwpVfUQ==}
+  '@stayingupwind/core@0.7.0':
+    resolution: {integrity: sha512-nHQA1fE61RiJ5ZSWHUbr70y4GvN0cZxDgSp60TUUtaCJn45anw3a972zBcvr956T12dgXwjVBVu40AHBAVbNKw==}
+
+  '@stayingupwind/runtime@0.7.0':
+    resolution: {integrity: sha512-y7NqHXrJCiP0L9UegeEhMMSIYzW4+WcSJDQ6wcXHLpSupYaHOje7U6VNyLkeUIFbFsmYV6HY+1ubDJoSxuYnPA==}
     engines: {node: '>=24'}
 
   '@swc/helpers@0.5.24':
@@ -4418,7 +4421,7 @@ snapshots:
 
   '@next/env@16.5.3': {}
 
-  '@next/routing@16.5.1': {}
+  '@next/routing@16.5.3': {}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     optional: true
@@ -4954,12 +4957,12 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stayingupwind/adapter@0.6.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+  '@stayingupwind/adapter@0.7.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
-      '@stayingupwind/core': 0.6.0
-      '@stayingupwind/runtime': 0.6.0
+      '@stayingupwind/core': 0.7.0
+      '@stayingupwind/runtime': 0.7.0
       jsonc-parser: 3.3.1
       next: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       oxc-parser: 0.158.0
@@ -4968,10 +4971,12 @@ snapshots:
 
   '@stayingupwind/core@0.6.0': {}
 
-  '@stayingupwind/runtime@0.6.0':
+  '@stayingupwind/core@0.7.0': {}
+
+  '@stayingupwind/runtime@0.7.0':
     dependencies:
-      '@next/routing': 16.5.1
-      '@stayingupwind/core': 0.6.0
+      '@next/routing': 16.5.3
+      '@stayingupwind/core': 0.7.0
 
   '@swc/helpers@0.5.24': {}
 
