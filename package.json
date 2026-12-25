@@ -9,7 +9,7 @@
    "devDependencies": {
       "@types/node": "24.19.5",
       "concurrently": "10.1.0",
-      "oxfmt": "0.83.0",
+      "oxfmt": "0.84.0",
       "oxlint": "1.98.0",
       "turbo": "2.11.17",
       "typescript": "5.9.3"
