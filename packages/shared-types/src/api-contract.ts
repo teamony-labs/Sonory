@@ -14,14 +14,14 @@ export const ApiWeatherDataSchema = z.object({
 })
 
 export const AiAnalysisSchema = z.object({
-   transcription: z.string(),
+   transcription: z.string().max(2000),
    categories: z.object({
-      emotion: z.string(),
-      topic: z.string(),
-      language: z.string(),
+      emotion: z.string().max(100),
+      topic: z.string().max(200),
+      language: z.string().max(20),
       confidence: z.number().min(0).max(1),
    }),
-   summary: z.string().optional(),
+   summary: z.string().max(2000).optional(),
 })
 
 export const SoundPinAudioSchema = z.object({
@@ -95,7 +95,7 @@ export const CreatePinRequestSchema = z.object({
          duration: z.number().positive().optional(),
          timeTag: TimeTagSchema.optional(),
          title: z.string().max(200).optional(),
-         deviceInfo: z.string().optional(),
+         deviceInfo: z.string().max(500).optional(),
          weather: ApiWeatherDataSchema.optional(),
       })
       .optional(),
@@ -106,7 +106,20 @@ export const CreatePinRequestSchema = z.object({
    // 行うため、作成時点で結果が揃っている。渡さないと ai_analysis_result が
    // null のままになり、カテゴリ絞り込み（ai_analysis_result->>topic）が効かない
    aiAnalysis: AiAnalysisSchema.optional(),
-   deviceInfo: z.string().optional(),
+   deviceInfo: z.string().max(500).optional(),
+})
+
+/**
+ * multipart の `metadata` フィールド（JSON 文字列）を展開した後のスキーマ。
+ * `POST /api/pins/upload` は `CreatePinRequestSchema` を通らないため、ここで同じ制約を課す。
+ */
+export const UploadPinMetadataSchema = z.object({
+   duration: z.number().positive().max(600).optional(),
+   timeTag: TimeTagSchema.optional(),
+   title: z.string().max(200).optional(),
+   deviceInfo: z.string().max(500).optional(),
+   weather: ApiWeatherDataSchema.optional(),
+   aiAnalysis: AiAnalysisSchema.optional(),
 })
 
 export const NearbyPinsQueryParamsSchema = z.object({
@@ -150,4 +163,5 @@ export type ApiWeatherData = z.infer<typeof ApiWeatherDataSchema>
 export type ApiError = z.infer<typeof ApiErrorSchema>
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>
 export type CreatePinRequest = z.infer<typeof CreatePinRequestSchema>
+export type UploadPinMetadata = z.infer<typeof UploadPinMetadataSchema>
 export type NearbyPinsQuery = z.infer<typeof NearbyPinsQuerySchema>
