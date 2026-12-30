@@ -95,7 +95,8 @@ export class PinRepository {
          },
          status: row.status,
          ...(row.title !== null ? { title: row.title } : {}),
-         ...(row.deviceInfo !== null
+         // deviceInfo は User-Agent など端末の指紋になりうるので所有者にだけ返す
+         ...(isOwner && row.deviceInfo !== null
             ? { metadata: { deviceInfo: row.deviceInfo } }
             : {}),
          createdAt: row.createdAt,
