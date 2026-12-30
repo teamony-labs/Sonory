@@ -142,8 +142,11 @@ export class PinService extends BaseService {
          source !== null &&
          this.userId !== undefined &&
          source.userId === this.userId
+      // 削除済みは所有者にも配信しない。論理削除した音声が残り続けるのを防ぐ
       const isVisible =
-         source !== null && (source.status === "active" || isOwner)
+         source !== null &&
+         source.status !== "deleted" &&
+         (source.status === "active" || isOwner)
 
       if (!source || !isVisible) {
          throw new APIException(

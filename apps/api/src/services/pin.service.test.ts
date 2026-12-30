@@ -114,6 +114,20 @@ describe("PinService.getAudioUrl", () => {
       })
    })
 
+   it("削除済みピンは所有者でも404を投げる", async () => {
+      findAudioSourceMock.mockResolvedValue({
+         userId: "owner-1",
+         status: "deleted",
+         filePath: "pins/pin-4/audio.webm",
+      })
+
+      const service = new PinService(createFakeContext("owner-1"))
+
+      await expect(service.getAudioUrl("pin-4")).rejects.toMatchObject({
+         statusCode: 404,
+      })
+   })
+
    it("ファイルパスが求まらない場合は500を投げる", async () => {
       findAudioSourceMock.mockResolvedValue({
          userId: null,
