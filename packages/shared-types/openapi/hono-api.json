@@ -1933,8 +1933,10 @@
                   "schema": {
                      "type": "array",
                      "items": {
-                        "type": "string"
-                     }
+                        "type": "string",
+                        "maxLength": 200
+                     },
+                     "maxItems": 20
                   },
                   "required": false,
                   "name": "categories",

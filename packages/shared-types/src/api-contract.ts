@@ -122,19 +122,23 @@ export const UploadPinMetadataSchema = z.object({
    aiAnalysis: AiAnalysisSchema.optional(),
 })
 
+// D1 のバインド上限（100）に収まるよう、カテゴリは 20 件まで。
+// リポジトリは 1 カテゴリにつき 2 回バインドする（topic と title）ため、5 + 2 * 20 = 45。
+export const MAX_CATEGORIES = 20
+
 export const NearbyPinsQueryParamsSchema = z.object({
    north: z.coerce.number().min(-90).max(90),
    south: z.coerce.number().min(-90).max(90),
    east: z.coerce.number().min(-180).max(180),
    west: z.coerce.number().min(-180).max(180),
    limit: z.coerce.number().positive().max(100).optional(),
-   categories: z.array(z.string()).optional(),
+   categories: z.array(z.string().max(200)).max(MAX_CATEGORIES).optional(),
 })
 
 export const NearbyPinsQuerySchema = z.object({
    bounds: MapBoundsSchema,
    limit: z.number().positive().max(100).default(50),
-   categories: z.array(z.string()).optional(),
+   categories: z.array(z.string().max(200)).max(MAX_CATEGORIES).optional(),
 })
 
 export const PinAudioUrlSchema = z.object({
