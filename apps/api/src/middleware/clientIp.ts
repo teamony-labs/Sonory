@@ -1,34 +1,23 @@
-import { PROXY_HEADERS } from "@sonory/shared-types"
+import { PROXY_HEADERS, verifyProxyIp } from "@sonory/shared-types"
 import type { AppContext } from "../types/api"
-
-// 長さ以外で処理時間が変わらないように、全バイトを比べてから判定する
-function constantTimeEqual(a: string, b: string): boolean {
-   const encoder = new TextEncoder()
-   const left = encoder.encode(a)
-   const right = encoder.encode(b)
-   let diff = left.length ^ right.length
-   const length = Math.max(left.length, right.length)
-   for (let i = 0; i < length; i++) {
-      diff |= (left[i] ?? 0) ^ (right[i] ?? 0)
-   }
-   return diff === 0
-}
 
 /**
  * レート制限で利用者を数えるための IP。
- * Web の中継が正しい共有シークレットを付けたときだけ、中継が伝えた IP を信用する。
+ * Web の中継が IP と時刻に正しい HMAC を付けたときだけ、中継が伝えた IP を信用する。
+ * シークレットそのものは送らないので、ヘッダーが漏れても IP を詐称できない。
  */
-export function clientIp(c: Pick<AppContext, "req" | "env">): string {
+export async function clientIp(
+   c: Pick<AppContext, "req" | "env">,
+): Promise<string> {
    const secret = c.env.API_PROXY_SECRET
-   const presented = c.req.header(PROXY_HEADERS.SECRET)
    const proxiedIp = c.req.header(PROXY_HEADERS.CLIENT_IP)
-   if (
-      secret &&
-      presented &&
-      proxiedIp &&
-      constantTimeEqual(secret, presented)
-   ) {
-      return proxiedIp
+   const timestampRaw = c.req.header(PROXY_HEADERS.TIMESTAMP)
+   const signature = c.req.header(PROXY_HEADERS.SIGNATURE)
+   if (secret && proxiedIp && timestampRaw && signature) {
+      const timestamp = Number(timestampRaw)
+      if (await verifyProxyIp(secret, proxiedIp, timestamp, signature)) {
+         return proxiedIp
+      }
    }
    return c.req.header("cf-connecting-ip") || "unknown"
 }
@@ -59,6 +48,8 @@ function rateLimitAddress(ip: string): string {
 /**
  * レート制限で数える単位。IPv4 はアドレス、IPv6 は先頭 /64
  */
-export function rateLimitKey(c: Pick<AppContext, "req" | "env">): string {
-   return rateLimitAddress(clientIp(c))
+export async function rateLimitKey(
+   c: Pick<AppContext, "req" | "env">,
+): Promise<string> {
+   return rateLimitAddress(await clientIp(c))
 }

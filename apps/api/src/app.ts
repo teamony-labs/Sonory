@@ -81,10 +81,10 @@ export function createApp(): OpenAPIHono<{
 
    // Better Auth（匿名ログイン・Google OAuth・セッション管理）
    app.use("/api/auth/*", rateLimits.default)
-   app.on(["GET", "POST"], "/api/auth/*", (c) => {
+   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
       const auth = createAuth(c.env)
       const headers = new Headers(c.req.raw.headers)
-      headers.set("cf-connecting-ip", clientIp(c))
+      headers.set("cf-connecting-ip", await clientIp(c))
       return auth.handler(new Request(c.req.raw, { headers }))
    })
 
