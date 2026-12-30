@@ -32,7 +32,13 @@ export function createApp(): OpenAPIHono<{
 }> {
    const app = new OpenAPIHono<{ Bindings: Env; Variables: Variables }>()
 
-   app.use("*", requestId())
+   // クライアントが付けた X-Request-ID は信用せず、常にサーバーで採番する。
+   // ログ相関 ID を攻撃者に固定させないため、headerName を渡さず生成値だけを使う
+   app.use("*", requestId({ headerName: "" }))
+   app.use("*", async (c, next) => {
+      c.header("X-Request-ID", c.get("requestId"))
+      await next()
+   })
    app.use("*", timing())
    app.onError(errorHandler)
 
