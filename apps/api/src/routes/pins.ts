@@ -4,10 +4,12 @@ import {
    ApiSuccessWithMetaResponseSchema,
    CreatePinRequestSchema,
    ERROR_CODES,
+   LocationCoordinatesSchema,
    type NearbyPinsQuery,
    NearbyPinsQueryParamsSchema,
    PinAudioUrlSchema,
    SoundPinApiSchema,
+   UploadPinMetadataSchema,
 } from "@sonory/shared-types"
 import {
    AudioFileSchema,
@@ -16,7 +18,7 @@ import {
    requiresSession,
 } from "../lib/openapi"
 import { optionalAuth, requireAuth } from "../middleware/auth"
-import { APIException } from "../middleware/error"
+import { APIException, BACKEND_ERROR_CODES } from "../middleware/error"
 import { rateLimits } from "../middleware/rateLimit"
 import { onOpenAPIValidationError } from "../middleware/validation"
 import { AudioService } from "../services/audio.service"
@@ -29,6 +31,34 @@ import {
 import { logger } from "../utils/logger"
 
 type CreatePinRequest = Parameters<PinService["createPin"]>[0]
+
+/**
+ * multipart の JSON 文字列フィールドをパースして zod で検証する。
+ * パース失敗も検証失敗も 400 にまとめ、入力値や内部の例外メッセージを返さない。
+ */
+function parseJsonField<T>(
+   raw: string | undefined,
+   schema: {
+      safeParse: (
+         value: unknown,
+      ) => { success: true; data: T } | { success: false; error: unknown }
+   },
+   field: string,
+   code: string,
+): T {
+   let parsed: unknown
+   try {
+      parsed = raw === undefined || raw === "" ? {} : JSON.parse(raw)
+   } catch {
+      throw new APIException(code, `${field} が JSON として不正です`, 400)
+   }
+
+   const result = schema.safeParse(parsed)
+   if (!result.success) {
+      throw new APIException(code, `${field} の形式が不正です`, 400)
+   }
+   return result.data
+}
 
 const app = new OpenAPIHono<{ Bindings: Env; Variables: Variables }>({
    defaultHook: onOpenAPIValidationError,
@@ -224,89 +254,74 @@ app.openapi(uploadPinRoute, async (c) => {
    const service = new PinService(c)
    const audioService = new AudioService(c)
 
-   try {
-      const {
-         audio: audioFile,
-         location: locationStr,
-         metadata: metadataStr,
-      } = c.req.valid("form")
+   const {
+      audio: audioFile,
+      location: locationStr,
+      metadata: metadataStr,
+   } = c.req.valid("form")
 
-      if (!locationStr) {
-         throw new APIException(
-            ERROR_CODES.INVALID_LOCATION,
-            "位置情報が必要です",
-         )
-      }
+   const location = parseJsonField(
+      locationStr,
+      LocationCoordinatesSchema,
+      "location",
+      ERROR_CODES.INVALID_LOCATION,
+   )
+   const metadata = parseJsonField(
+      metadataStr,
+      UploadPinMetadataSchema,
+      "metadata",
+      BACKEND_ERROR_CODES.INVALID_REQUEST,
+   )
 
-      const location = JSON.parse(locationStr)
-      const metadata = metadataStr ? JSON.parse(metadataStr) : {}
+   logger.info("音声ファイルアップロード開始", {
+      fileName: audioFile.name,
+      fileSize: audioFile.size,
+      fileType: audioFile.type,
+   })
 
-      if (!location || !location.lat || !location.lng) {
-         throw new APIException(
-            ERROR_CODES.INVALID_LOCATION,
-            "位置情報が必要です",
-         )
-      }
+   const uploadResult = await audioService.uploadAudio(audioFile)
 
-      logger.info("音声ファイルアップロード開始", {
-         fileName: audioFile.name,
-         fileSize: audioFile.size,
-         fileType: audioFile.type,
-      })
+   logger.info("音声ファイルアップロード完了", {
+      audioId: uploadResult.audioId,
+      audioUrl: uploadResult.audioUrl,
+   })
 
-      const uploadResult = await audioService.uploadAudio(audioFile)
-
-      logger.info("音声ファイルアップロード完了", {
-         audioId: uploadResult.audioId,
-         audioUrl: uploadResult.audioUrl,
-      })
-
-      let audioFormat: "webm" | "mp3" | "wav" = "webm"
-      if (audioFile.type.includes("mp3")) {
-         audioFormat = "mp3"
-      } else if (audioFile.type.includes("wav")) {
-         audioFormat = "wav"
-      }
-
-      const pinData = {
-         location: {
-            lat: location.lat,
-            lng: location.lng,
-            accuracy: location.accuracy,
-         },
-         audio: {
-            url: uploadResult.audioUrl,
-            duration: metadata.duration || 10,
-            format: audioFormat,
-         },
-         audio_file_path: uploadResult.audioFilePath,
-         // クライアントが metadata に載せてきた解析結果を保存する
-         ...(metadata.aiAnalysis ? { aiAnalysis: metadata.aiAnalysis } : {}),
-         weather: metadata.weather,
-         timeTag: metadata.timeTag,
-         title: metadata.title,
-         deviceInfo: metadata.deviceInfo,
-      }
-
-      const pin = await service.createPin(pinData)
-
-      return c.json(
-         {
-            success: true as const,
-            data: pin,
-         },
-         200,
-      )
-   } catch (error) {
-      if (error instanceof APIException) {
-         throw error
-      }
-
-      throw new APIException(
-         ERROR_CODES.INTERNAL_SERVER_ERROR,
-         error instanceof Error ? error.message : "ピン作成に失敗しました",
-      )
+   let audioFormat: "webm" | "mp3" | "wav" = "webm"
+   if (audioFile.type.includes("mp3")) {
+      audioFormat = "mp3"
+   } else if (audioFile.type.includes("wav")) {
+      audioFormat = "wav"
    }
+
+   const pinData = {
+      location: {
+         lat: location.lat,
+         lng: location.lng,
+         accuracy: location.accuracy,
+      },
+      audio: {
+         url: uploadResult.audioUrl,
+         duration: metadata.duration ?? 10,
+         format: audioFormat,
+      },
+      audio_file_path: uploadResult.audioFilePath,
+      // クライアントが metadata に載せてきた解析結果を保存する
+      ...(metadata.aiAnalysis ? { aiAnalysis: metadata.aiAnalysis } : {}),
+      weather: metadata.weather,
+      timeTag: metadata.timeTag,
+      title: metadata.title,
+      deviceInfo: metadata.deviceInfo,
+   }
+
+   const pin = await service.createPin(pinData)
+
+   return c.json(
+      {
+         success: true as const,
+         data: pin,
+      },
+      200,
+   )
 })
 
 app.openapi(nearbyPinsRoute, async (c) => {

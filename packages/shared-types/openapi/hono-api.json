@@ -821,7 +821,8 @@
                                     "maxLength": 200
                                  },
                                  "deviceInfo": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "maxLength": 500
                                  },
                                  "weather": {
                                     "type": "object",
@@ -892,19 +893,23 @@
                               "type": "object",
                               "properties": {
                                  "transcription": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "maxLength": 2000
                                  },
                                  "categories": {
                                     "type": "object",
                                     "properties": {
                                        "emotion": {
-                                          "type": "string"
+                                          "type": "string",
+                                          "maxLength": 100
                                        },
                                        "topic": {
-                                          "type": "string"
+                                          "type": "string",
+                                          "maxLength": 200
                                        },
                                        "language": {
-                                          "type": "string"
+                                          "type": "string",
+                                          "maxLength": 20
                                        },
                                        "confidence": {
                                           "type": "number",
@@ -920,7 +925,8 @@
                                     ]
                                  },
                                  "summary": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "maxLength": 2000
                                  }
                               },
                               "required": [
@@ -929,7 +935,8 @@
                               ]
                            },
                            "deviceInfo": {
-                              "type": "string"
+                              "type": "string",
+                              "maxLength": 500
                            }
                         },
                         "required": [
@@ -1048,19 +1055,23 @@
                                        "type": "object",
                                        "properties": {
                                           "transcription": {
-                                             "type": "string"
+                                             "type": "string",
+                                             "maxLength": 2000
                                           },
                                           "categories": {
                                              "type": "object",
                                              "properties": {
                                                 "emotion": {
-                                                   "type": "string"
+                                                   "type": "string",
+                                                   "maxLength": 100
                                                 },
                                                 "topic": {
-                                                   "type": "string"
+                                                   "type": "string",
+                                                   "maxLength": 200
                                                 },
                                                 "language": {
-                                                   "type": "string"
+                                                   "type": "string",
+                                                   "maxLength": 20
                                                 },
                                                 "confidence": {
                                                    "type": "number",
@@ -1076,7 +1087,8 @@
                                              ]
                                           },
                                           "summary": {
-                                             "type": "string"
+                                             "type": "string",
+                                             "maxLength": 2000
                                           }
                                        },
                                        "required": [
@@ -1519,19 +1531,23 @@
                                        "type": "object",
                                        "properties": {
                                           "transcription": {
-                                             "type": "string"
+                                             "type": "string",
+                                             "maxLength": 2000
                                           },
                                           "categories": {
                                              "type": "object",
                                              "properties": {
                                                 "emotion": {
-                                                   "type": "string"
+                                                   "type": "string",
+                                                   "maxLength": 100
                                                 },
                                                 "topic": {
-                                                   "type": "string"
+                                                   "type": "string",
+                                                   "maxLength": 200
                                                 },
                                                 "language": {
-                                                   "type": "string"
+                                                   "type": "string",
+                                                   "maxLength": 20
                                                 },
                                                 "confidence": {
                                                    "type": "number",
@@ -1547,7 +1563,8 @@
                                              ]
                                           },
                                           "summary": {
-                                             "type": "string"
+                                             "type": "string",
+                                             "maxLength": 2000
                                           }
                                        },
                                        "required": [
@@ -2035,19 +2052,23 @@
                                           "type": "object",
                                           "properties": {
                                              "transcription": {
-                                                "type": "string"
+                                                "type": "string",
+                                                "maxLength": 2000
                                              },
                                              "categories": {
                                                 "type": "object",
                                                 "properties": {
                                                    "emotion": {
-                                                      "type": "string"
+                                                      "type": "string",
+                                                      "maxLength": 100
                                                    },
                                                    "topic": {
-                                                      "type": "string"
+                                                      "type": "string",
+                                                      "maxLength": 200
                                                    },
                                                    "language": {
-                                                      "type": "string"
+                                                      "type": "string",
+                                                      "maxLength": 20
                                                    },
                                                    "confidence": {
                                                       "type": "number",
@@ -2063,7 +2084,8 @@
                                                 ]
                                              },
                                              "summary": {
-                                                "type": "string"
+                                                "type": "string",
+                                                "maxLength": 2000
                                              }
                                           },
                                           "required": [
