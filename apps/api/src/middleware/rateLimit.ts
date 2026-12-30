@@ -23,7 +23,9 @@ function rateLimitExceeded(retryAfterSeconds: number): APIException {
  */
 export const rateLimit = (binding: RateLimitBinding): AppMiddleware => {
    return async (c, next) => {
-      const { success } = await c.env[binding].limit({ key: rateLimitKey(c) })
+      const { success } = await c.env[binding].limit({
+         key: await rateLimitKey(c),
+      })
       if (!success) throw rateLimitExceeded(BINDING_PERIOD_SECONDS)
       await next()
    }
@@ -39,7 +41,7 @@ export const strictRateLimit = (
 ): AppMiddleware => {
    return async (c, next) => {
       const limiter = c.env.STRICT_RATE_LIMITER.getByName(
-         `${name}:${rateLimitKey(c)}`,
+         `${name}:${await rateLimitKey(c)}`,
       )
       const { allowed, retryAfterSeconds } = await limiter.hit(limit, windowMs)
       if (!allowed) throw rateLimitExceeded(retryAfterSeconds)

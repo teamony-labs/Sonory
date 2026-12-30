@@ -34,9 +34,14 @@ export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES]
 
 /**
  * Web の /api 中継が、利用者の IP を API に伝えるヘッダー。
- * 中継を通ると API から見える接続元は Web のホストになるため、共有シークレットと組で渡す。
+ * 中継を通ると API から見える接続元は Web のホストになるため、共有シークレットで
+ * 署名した値と組で渡す。シークレットそのものは送らず、IP と時刻の HMAC を送る。
  */
 export const PROXY_HEADERS = {
    CLIENT_IP: "x-sonory-client-ip",
-   SECRET: "x-sonory-proxy-secret",
+   TIMESTAMP: "x-sonory-proxy-timestamp",
+   SIGNATURE: "x-sonory-proxy-signature",
 } as const
+
+/** 中継の署名が有効な時間（ミリ秒）。リプレイの窓を狭める */
+export const PROXY_SIGNATURE_TTL_MS = 60_000

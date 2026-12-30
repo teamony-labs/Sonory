@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { signProxyIp } from "@sonory/shared-types"
 import { NextRequest } from "next/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { GET, POST } from "./route"
@@ -112,7 +113,7 @@ describe("/api/[...path] の中継", () => {
       expect(encoded.headers.get("content-encoding")).toBeNull()
    })
 
-   it("x-forwarded-for の先頭を利用者の IP として、共有シークレットと一緒に渡す", async () => {
+   it("x-forwarded-for の先頭を利用者の IP として、署名と一緒に渡す", async () => {
       vi.stubEnv("API_PROXY_SECRET", "s3cret")
       const fetchMock = stubUpstream(new Response("{}"))
 
@@ -121,14 +122,20 @@ describe("/api/[...path] の中継", () => {
             headers: {
                "x-forwarded-for": "203.0.113.7, 10.0.0.1",
                "x-sonory-client-ip": "1.2.3.4",
-               "x-sonory-proxy-secret": "guess",
+               "x-sonory-proxy-signature": "guess",
             },
          }),
       )
 
       const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
       expect(headers.get("x-sonory-client-ip")).toBe("203.0.113.7")
-      expect(headers.get("x-sonory-proxy-secret")).toBe("s3cret")
+      const timestamp = Number(headers.get("x-sonory-proxy-timestamp"))
+      expect(Number.isFinite(timestamp)).toBe(true)
+      expect(headers.get("x-sonory-proxy-signature")).toBe(
+         await signProxyIp("s3cret", "203.0.113.7", timestamp),
+      )
+      // シークレットそのものは送らない
+      expect(headers.get("x-sonory-proxy-secret")).toBeNull()
    })
 
    it("シークレットが無ければ、利用者が付けた中継用ヘッダーも渡さない", async () => {
@@ -140,14 +147,15 @@ describe("/api/[...path] の中継", () => {
             headers: {
                "x-forwarded-for": "203.0.113.7",
                "x-sonory-client-ip": "1.2.3.4",
-               "x-sonory-proxy-secret": "guess",
+               "x-sonory-proxy-signature": "guess",
             },
          }),
       )
 
       const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
       expect(headers.get("x-sonory-client-ip")).toBeNull()
-      expect(headers.get("x-sonory-proxy-secret")).toBeNull()
+      expect(headers.get("x-sonory-proxy-timestamp")).toBeNull()
+      expect(headers.get("x-sonory-proxy-signature")).toBeNull()
    })
 
    it("Access のサービストークンを付け、Web 側の Access の Cookie は外す", async () => {

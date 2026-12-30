@@ -9,6 +9,7 @@ export * from "./audio.js"
 export * from "./generated/index.js"
 export * from "./location.js"
 export * from "./openapi.js"
+export * from "./proxy-signature.js"
 
 // 音声ピン関連
 export * from "./soundPin.js"
