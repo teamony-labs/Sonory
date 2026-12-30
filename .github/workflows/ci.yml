@@ -11,7 +11,9 @@ permissions:
    contents: read
 
 concurrency:
-   group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+   # ランナーが消えて queued のまま残った実行がグループを塞ぐことがあるため、
+   # グループ名に世代を付けて古い実行と衝突しないようにする
+   group: ci-v2-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
