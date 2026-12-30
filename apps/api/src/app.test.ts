@@ -70,6 +70,17 @@ describe("API のリクエスト保護", () => {
       expect(await res.text()).toBe("192.0.2.1")
    })
 
+   it("クライアントが付けた X-Request-ID を反射せず、サーバーで採番する", async () => {
+      const res = await app.request(
+         "/",
+         { headers: { "x-request-id": "injected-id-123" } },
+         {},
+      )
+      const requestId = res.headers.get("x-request-id")
+      expect(requestId).not.toBe("injected-id-123")
+      expect(requestId).toMatch(/^[0-9a-f-]{36}$/)
+   })
+
    it("5xx では内部のエラーメッセージと詳細を返さない", async () => {
       const testApp = createApp()
       testApp.get("/failure", () => {
