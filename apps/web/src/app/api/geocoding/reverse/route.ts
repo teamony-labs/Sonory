@@ -4,6 +4,7 @@ import type {
    ReverseGeocodingError,
    ReverseGeocodingResponse,
 } from "@/types/geocoding"
+import { FixedWindowRateLimiter } from "@/utils/rate-limit"
 
 // Node.js Runtimeを使用（外部API接続のため）
 export const runtime = "nodejs"
@@ -42,6 +43,16 @@ interface CachedResult {
 const memoryCache = new Map<string, { data: CachedResult; timestamp: number }>()
 const CACHE_DURATION = 48 * 60 * 60 * 1000
 const REQUEST_TIMEOUT = 5000
+
+// 外部 API（Nominatim / BigDataCloud）を叩くので、利用者ごとに 30 回/分に抑える
+const rateLimiter = new FixedWindowRateLimiter(30, 60_000)
+
+function clientIp(request: NextRequest): string {
+   // ホスト（Arkor のエッジ / next dev）が x-forwarded-for を実際の接続元で付け直している
+   return (
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+   )
+}
 
 /**
  * 座標を粗く丸めてキャッシュキーを生成（キャッシュヒット率最大化）
@@ -311,6 +322,17 @@ function createTimeoutFallbackResponse(
 export async function GET(
    request: NextRequest,
 ): Promise<NextResponse<ReverseGeocodingResponse | ReverseGeocodingError>> {
+   const decision = rateLimiter.hit(clientIp(request))
+   if (!decision.allowed) {
+      return NextResponse.json(
+         { error: "Too many requests" },
+         {
+            status: 429,
+            headers: { "Retry-After": String(decision.retryAfterSeconds) },
+         },
+      )
+   }
+
    try {
       const { searchParams } = new URL(request.url)
       const lat = searchParams.get("lat")
