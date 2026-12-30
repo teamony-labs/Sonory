@@ -207,7 +207,7 @@ importers:
   apps/api:
     dependencies:
       '@hono/zod-openapi':
-        specifier: ^1.7.0
+        specifier: ^1.7.1
         version: 1.7.1(hono@4.13.28)(zod@4.6.7)
       '@sonory/shared-types':
         specifier: workspace:*
