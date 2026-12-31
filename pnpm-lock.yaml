@@ -207,8 +207,8 @@ importers:
   apps/api:
     dependencies:
       '@hono/zod-openapi':
-        specifier: ^1.7.1
-        version: 1.7.1(hono@4.13.28)(zod@4.6.7)
+        specifier: ^1.7.2
+        version: 1.7.3(hono@4.13.28)(zod@4.6.7)
       '@sonory/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -866,8 +866,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@hono/zod-openapi@1.7.1':
-    resolution: {integrity: sha512-gUPCziW7Aq+t2W1axxj4q6KtJGTiRCuNVEf0WIofAbgFKmyorBWXxpgxfbaHosbWkQZDGmXJ0Rd53swdD1lvkA==}
+  '@hono/zod-openapi@1.7.3':
+    resolution: {integrity: sha512-sz3KtEuEFM8jCo9Vi7HdT2RFF6hvv8ZWWQGw2ZmncU1BleLf42DlGg8H+xLdjmCFDuX706qYIVYa/r/3y9BoHA==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
       hono: '>=4.13.18'
@@ -2146,9 +2146,6 @@ packages:
   '@stayingupwind/core@0.10.0':
     resolution: {integrity: sha512-BkjS/rkNLMEkGcvJ9ssXGVXAQpKU0e95ouXmoS8RLH6kDnJNyIHcdiDCO0yF2tOANbVagrUIkwLs+eRPmjPxTQ==}
 
-  '@stayingupwind/core@0.9.0':
-    resolution: {integrity: sha512-Zgpn0e7bN7XHXSYsWKE+vmf4sh/4YcVtP5NNoDq9y/eJ4HpGKBoE2eT7y54x0dyKunNmV3w3qfbM6TVN/o9Hzg==}
-
   '@stayingupwind/runtime@0.10.0':
     resolution: {integrity: sha512-716N4LQOzYpX3Enzr8FivPrCS6DVgnWoF7yloHH5KRpT5LGJxANr9v4kC8Fzox7vcugYYB4FbMXB43Z8za52+A==}
     engines: {node: '>=24'}
@@ -3222,6 +3219,7 @@ packages:
 
   openapi-typescript@7.13.0:
     resolution: {integrity: sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==}
+    deprecated: openapi-typescript is in maintenance mode, and will not be getting any new updates or security fixes. please move to an alternative package.
     hasBin: true
     peerDependencies:
       typescript: ^5.x
@@ -4215,7 +4213,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@hono/zod-openapi@1.7.1(hono@4.13.28)(zod@4.6.7)':
+  '@hono/zod-openapi@1.7.3(hono@4.13.28)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
       '@hono/zod-validator': 0.9.3(hono@4.13.28)(zod@4.6.7)
@@ -5022,8 +5020,6 @@ snapshots:
       smol-toml: 1.9.1
 
   '@stayingupwind/core@0.10.0': {}
-
-  '@stayingupwind/core@0.9.0': {}
 
   '@stayingupwind/runtime@0.10.0':
     dependencies:
