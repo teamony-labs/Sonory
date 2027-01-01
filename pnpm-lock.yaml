@@ -308,8 +308,8 @@ importers:
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@stayingupwind/adapter':
-        specifier: 0.10.0
-        version: 0.10.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 0.11.0
+        version: 0.11.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@tailwindcss/postcss':
         specifier: 4.3.5
         version: 4.3.5
@@ -2137,8 +2137,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stayingupwind/adapter@0.10.0':
-    resolution: {integrity: sha512-kV6FwAUeKdO5QNGCfoa2JlUYa4aKCTmouH/mciy++5UeJOPQvy6KYZSPg34nBvQbZvCN7IYgiS7K97C6BJPr4w==}
+  '@stayingupwind/adapter@0.11.0':
+    resolution: {integrity: sha512-TNJD/xmKcIET1PS8vx6TVB+EKNPOlZiwkGG09zdbXXOzQsd3p5zOBJpBJ/dBjA6NlqL/rBtMP6LoG+gQtVL3jQ==}
     engines: {node: '>=24'}
     peerDependencies:
       next: '>=16.2.0 <17'
@@ -2146,8 +2146,11 @@ packages:
   '@stayingupwind/core@0.10.0':
     resolution: {integrity: sha512-BkjS/rkNLMEkGcvJ9ssXGVXAQpKU0e95ouXmoS8RLH6kDnJNyIHcdiDCO0yF2tOANbVagrUIkwLs+eRPmjPxTQ==}
 
-  '@stayingupwind/runtime@0.10.0':
-    resolution: {integrity: sha512-716N4LQOzYpX3Enzr8FivPrCS6DVgnWoF7yloHH5KRpT5LGJxANr9v4kC8Fzox7vcugYYB4FbMXB43Z8za52+A==}
+  '@stayingupwind/core@0.11.0':
+    resolution: {integrity: sha512-G4Fw9fjH13xRja2fdyGMK8qPGi5UDEKfJqkJggIvOc6b/mP1uy6Wxo8Hgdkk7po1D6IR4s6vqKcffqx/b53XNg==}
+
+  '@stayingupwind/runtime@0.11.0':
+    resolution: {integrity: sha512-bFfNXSJyxOmLhnldxUqjGll/iYC3+72nqEsabq2Y+TlQfYB28vx/QUTlhqkAgmPjiJ559W8tj6jc7nhf4VFNxg==}
     engines: {node: '>=24'}
 
   '@swc/helpers@0.5.24':
@@ -5007,12 +5010,12 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stayingupwind/adapter@0.10.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+  '@stayingupwind/adapter@0.11.0(next@16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
-      '@stayingupwind/core': 0.10.0
-      '@stayingupwind/runtime': 0.10.0
+      '@stayingupwind/core': 0.11.0
+      '@stayingupwind/runtime': 0.11.0
       jsonc-parser: 3.3.1
       next: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       oxc-parser: 0.158.0
@@ -5021,10 +5024,12 @@ snapshots:
 
   '@stayingupwind/core@0.10.0': {}
 
-  '@stayingupwind/runtime@0.10.0':
+  '@stayingupwind/core@0.11.0': {}
+
+  '@stayingupwind/runtime@0.11.0':
     dependencies:
       '@next/routing': 16.5.3
-      '@stayingupwind/core': 0.10.0
+      '@stayingupwind/core': 0.11.0
 
   '@swc/helpers@0.5.24': {}
 
